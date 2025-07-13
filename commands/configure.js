@@ -6,7 +6,7 @@ const path = require('path');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('configure')
-        .setDescription('Configure Vexium token settings (Admin only)')
+        .setDescription('Configure Vexium token settings (Bot owner only)')
         .addSubcommand(subcommand =>
             subcommand
                 .setName('token')
@@ -22,13 +22,14 @@ module.exports = {
                 .setName('test')
                 .setDescription('Test token distribution system')
         )
-        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator), // Still shows admin-only in Discord, but code enforces bot owner
 
     async execute(interaction) {
-        // Check if user is admin
-        if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+        // Check if user is the bot owner (only you can configure the global token)
+        const botOwnerId = process.env.BOT_OWNER_ID || '1314695471157022822'; // Your Discord user ID
+        if (interaction.user.id !== botOwnerId) {
             return await interaction.reply({
-                content: '❌ You need Administrator permissions to use this command.',
+                content: '❌ Only the bot owner can configure token settings. This affects the global economy across all servers.',
                 ephemeral: true
             });
         }
@@ -92,7 +93,8 @@ async function handleStatusCheck(interaction) {
     const tokenInfo = await vexiumService.getTokenInfo();
     
     const embed = new EmbedBuilder()
-        .setTitle('🔧 Vexium Configuration Status')
+        .setTitle('🔧 Vexium Global Configuration Status')
+        .setDescription('This configuration affects the economy system across all servers where the bot is used.')
         .setColor('#4a90e2')
         .setTimestamp();
 
@@ -126,10 +128,13 @@ async function handleStatusCheck(interaction) {
 
     const allConfigured = mintConfigured.includes('✅') && treasuryConfigured.includes('✅') && privateKeyConfigured.includes('✅');
     
-    embed.setDescription(allConfigured ? 
-        '✅ **All settings configured! Real token distribution is active.**' : 
-        '⚠️ **Configuration incomplete. Token distribution is simulated.**'
-    );
+    embed.addFields({
+        name: '🌐 Global Status',
+        value: allConfigured ? 
+            '✅ **All settings configured! Real token distribution is active across all servers.**' : 
+            '⚠️ **Configuration incomplete. Token distribution is simulated across all servers.**',
+        inline: false
+    });
 
     await interaction.reply({ embeds: [embed], ephemeral: true });
 }
@@ -232,13 +237,14 @@ async function handleTokenConfigModal(interaction) {
         await vexiumService.initializeToken();
 
         const embed = new EmbedBuilder()
-            .setTitle('✅ Token Configuration Saved')
-            .setDescription('Your Vexium token settings have been successfully configured!')
+            .setTitle('✅ Global Token Configuration Saved')
+            .setDescription('Your Vexium token settings have been successfully configured across all servers!')
             .addFields(
                 { name: '🪙 Token Mint', value: `\`${mintAddress}\``, inline: false },
                 { name: '🏦 Treasury Wallet', value: `\`${treasuryWallet}\``, inline: false },
                 { name: '🔐 Private Key', value: '✅ Securely stored', inline: false },
-                { name: '📡 Status', value: 'Real token distribution is now active!', inline: false }
+                { name: '🌐 Global Status', value: 'Real token distribution is now active in all servers!', inline: false },
+                { name: '💡 Impact', value: 'All daily/work commands across every server now distribute real tokens from your supply', inline: false }
             )
             .setColor('#00ff88')
             .setTimestamp();

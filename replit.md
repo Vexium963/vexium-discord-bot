@@ -9,6 +9,7 @@ This is a Discord bot built with Discord.js that implements a comprehensive econ
 Preferred communication style: Simple, everyday language.
 Command format: Both slash commands (/) and prefix commands (,) supported for accessibility.
 Wallet linking: Users prefer seamless wallet address input functionality.
+Token configuration: Only bot owner can configure global token settings (not server admins).
 
 ## System Architecture
 
