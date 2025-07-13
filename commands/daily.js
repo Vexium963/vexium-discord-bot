@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
-const TatsuDesignSystem = require('../utils/tatsuDesign');
+const VisualDesignSystem = require('../utils/visualDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -134,28 +134,20 @@ module.exports = {
             const sparkleEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '✨';
             const walletEmoji = interaction.client.customEmojis?.getAnimatedEmoji('wallet_open') || '💼';
             
-            // Initialize Tatsu design system
-            const design = new TatsuDesignSystem();
+            // Initialize enhanced visual design system
+            const design = new VisualDesignSystem();
             
-            // Create Tatsu-style daily reward card
-            const embed = new EmbedBuilder()
-                .setTitle(`${design.emojis.success} Daily Reward Claimed!`)
-                .setDescription(`${design.emojis.success} You've successfully claimed your daily Vexium tokens!`)
-                .setColor(design.colors.success)
-                .setThumbnail(interaction.user.displayAvatarURL())
-                .addFields(
-                    { name: `${design.emojis.currency} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
-                    { name: `${design.emojis.fire} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
-                    { name: `${design.emojis.gem} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
-                    { name: `${design.emojis.daily} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                    { name: `${design.emojis.currency} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
-                    { name: `${design.emojis.arrow_right} Next Claim`, value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
-                )
-                .setTimestamp()
-                .setFooter({
-                    text: `Vexium Economy • ${interaction.user.username}`,
-                    iconURL: interaction.user.displayAvatarURL()
-                });
+            // Create premium daily reward card with enhanced visuals
+            const rewardData = {
+                baseReward: tokenManager.usdToTokens(baseUsdReward),
+                streakBonus: tokenManager.usdToTokens(streakBonusUsd),
+                totalEarned: distribution.netAmount,
+                streak: newStreak,
+                newBalance: distribution.newBalance,
+                nextClaim: tomorrow.getTime()
+            };
+
+            const embed = design.createDailyRewardCard(interaction.user, rewardData);
 
             // Add transaction info if real distribution occurred
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {

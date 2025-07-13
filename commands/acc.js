@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
-const TatsuDesignSystem = require('../utils/tatsuDesign');
+const VisualDesignSystem = require('../utils/visualDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,39 +40,20 @@ module.exports = {
         const tokenBalance = await tokenManager.getBalance(interaction.user.id);
         const walletBalance = tokenBalance.success ? tokenBalance.balance : 0;
 
-        // Initialize Tatsu design system
-        const design = new TatsuDesignSystem();
+        // Initialize enhanced visual design system
+        const design = new VisualDesignSystem();
         
-        // Create user data object for profile card
+        // Create user data object for premium banking card
         const userData = {
             balance: walletBalance,
             bankBalance: parseFloat(bankAccount.balance),
-            level: user.level || 1,
-            dailyStreak: user.dailyStreak || 0,
             creditScore: bankAccount.creditScore,
             accountNumber: bankAccount.accountNumber,
             interestRate: parseFloat(bankAccount.interestRate)
         };
 
-        // Create Tatsu-style banking card
-        const accountEmbed = new EmbedBuilder()
-            .setTitle(`${design.emojis.bank} Banking Account`)
-            .setDescription(`**Account Holder:** ${interaction.user.username}\n**Account Number:** \`${bankAccount.accountNumber}\``)
-            .addFields(
-                { name: `${design.emojis.currency} Wallet Balance`, value: `${design.formatNumber(walletBalance)} Vexium`, inline: true },
-                { name: `${design.emojis.bank} Bank Balance`, value: `${design.formatNumber(parseFloat(bankAccount.balance))} Vexium`, inline: true },
-                { name: `${design.emojis.stats} Interest Rate`, value: `${(parseFloat(bankAccount.interestRate) * 100).toFixed(2)}%`, inline: true },
-                { name: `${design.emojis.premium} Credit Score`, value: `${bankAccount.creditScore}/850`, inline: true },
-                { name: `${design.emojis.gem} Total Assets`, value: `${design.formatNumber(walletBalance + parseFloat(bankAccount.balance))} Vexium`, inline: true },
-                { name: `${design.emojis.fire} Credit Rating`, value: this.getCreditRating(bankAccount.creditScore), inline: true }
-            )
-            .setColor(design.colors.primary)
-            .setThumbnail(interaction.user.displayAvatarURL())
-            .setTimestamp()
-            .setFooter({
-                text: `Vexium Banking • ${interaction.user.username}`,
-                iconURL: interaction.user.displayAvatarURL()
-            });
+        // Create premium banking card with banners and enhanced visuals
+        const accountEmbed = design.createBankingCard(interaction.user, userData);
 
         await interaction.reply({ embeds: [accountEmbed], ephemeral: true });
 

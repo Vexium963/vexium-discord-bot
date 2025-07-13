@@ -241,8 +241,11 @@ class TatsuDesignSystem {
             const discordButton = new ButtonBuilder()
                 .setCustomId(button.id)
                 .setLabel(button.label)
-                .setStyle(this.getButtonStyle(button.style))
-                .setEmoji(button.emoji);
+                .setStyle(this.getButtonStyle(button.style));
+
+            if (button.emoji) {
+                discordButton.setEmoji(button.emoji);
+            }
 
             if (button.disabled) {
                 discordButton.setDisabled(true);

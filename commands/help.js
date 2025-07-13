@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const TatsuDesignSystem = require('../utils/tatsuDesign');
+const VisualDesignSystem = require('../utils/visualDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,82 +40,52 @@ module.exports = {
 async function showMainHelp(interaction) {
     console.log('showMainHelp called for user:', interaction.user.tag);
     
-    // Initialize Tatsu design system
-    const design = new TatsuDesignSystem();
+    // Initialize enhanced visual design system
+    const design = new VisualDesignSystem();
     
-    const helpEmbed = design.createHelpCard('Main Menu', [
-        { name: 'Economy', description: 'Daily rewards, work, balance' },
-        { name: 'Banking', description: 'Account, deposits, loans, investments' },
-        { name: 'Marketplace', description: 'Buy, sell, auction items' },
-        { name: 'Profile', description: 'User profiles, customization' },
-        { name: 'Risk', description: 'Rob, heist, gambling' },
-        { name: 'NFT', description: 'Create, trade, collections' },
-        { name: 'Utility', description: 'Wallet, leaderboard, purge' },
-        { name: 'Admin', description: 'Server management' }
-    ])
-    .setTitle(`${design.emojis.help} Vexium Bot Commands`)
-    .setDescription('Choose a category below to view available commands\n\n**Command Formats:** `/command` or `,command`')
-    .addFields(
-        {
-            name: `${design.emojis.currency} Economy`,
-            value: 'Daily rewards, work, balance',
-            inline: true
-        },
-        {
-            name: `${design.emojis.bank} Banking`,
-            value: 'Account, deposits, loans, investments',
-            inline: true
-        },
-        {
-            name: `${design.emojis.shop} Marketplace`,
-            value: 'Buy, sell, auction items',
-            inline: true
-        },
-        {
-            name: `${design.emojis.card} Profile`,
-            value: 'User profiles, customization',
-            inline: true
-        },
-        {
-            name: `${design.emojis.fire} Risk`,
-            value: 'Rob, heist, gambling',
-            inline: true
-        },
-        {
-            name: `${design.emojis.gem} NFT`,
-            value: 'Create, trade, collections',
-            inline: true
-        },
-        {
-            name: `${design.emojis.settings} Utility`,
-            value: 'Wallet, leaderboard, purge',
-            inline: true
-        },
-        {
-            name: `${design.emojis.crown} Admin`,
-            value: 'Server management',
-            inline: true
-        }
-    )
-    .setFooter({ text: 'Click a category button below to view commands' });
+    // Create premium help menu with banners and enhanced visuals
+    const helpEmbed = design.createHelpMenu(interaction.user);
 
-    // Create category buttons using Tatsu design system
-    const buttons = [
-        { id: 'help_economy', label: '💰 Economy', style: 'secondary' },
-        { id: 'help_banking', label: '🏦 Banking', style: 'secondary' },
-        { id: 'help_marketplace', label: '🛒 Marketplace', style: 'secondary' },
-        { id: 'help_profile', label: '👤 Profile', style: 'secondary' }
-    ];
-    
-    const row1 = design.createButtons(buttons);
+    // Create category buttons
+    const row1 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_economy')
+                .setLabel('💰 Economy')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_banking')
+                .setLabel('🏦 Banking')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_marketplace')
+                .setLabel('🛒 Marketplace')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_profile')
+                .setLabel('👤 Profile')
+                .setStyle(ButtonStyle.Secondary)
+        );
 
-    const buttons2 = [
-        { id: 'help_risk', label: '🎲 Risk', style: 'secondary' },
-        { id: 'help_nft', label: '🎨 NFT', style: 'secondary' },
-        { id: 'help_utility', label: '🔧 Utility', style: 'secondary' }
-    ];
-    
-    const row2 = design.createButtons(buttons2);
+    const row2 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_risk')
+                .setLabel('🎲 Risk')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_nft')
+                .setLabel('🎨 NFT')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_utility')
+                .setLabel('🔧 Utility')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_admin')
+                .setLabel('⚙️ Admin')
+                .setStyle(ButtonStyle.Secondary)
+        );
 
     console.log('Sending help embed with', [row1, row2].length, 'component rows');
     
