@@ -46,7 +46,7 @@ module.exports = {
             server = await storage.createServer({
                 guildId: interaction.guild.id,
                 name: interaction.guild.name,
-                economy_enabled: false
+                economyEnabled: false
             });
         }
 
@@ -60,7 +60,7 @@ module.exports = {
                 }
 
                 await storage.updateServer(interaction.guild.id, {
-                    economy_enabled: true
+                    economyEnabled: true
                 });
 
                 const enableEmbed = new EmbedBuilder()
@@ -85,7 +85,7 @@ module.exports = {
                 }
 
                 await storage.updateServer(interaction.guild.id, {
-                    economy_enabled: false
+                    economyEnabled: false
                 });
 
                 const disableEmbed = new EmbedBuilder()
@@ -102,7 +102,7 @@ module.exports = {
                     .setTitle('🏦 Economy System Status')
                     .setDescription(`**Server:** ${interaction.guild.name}`)
                     .addFields(
-                        { name: 'Economy Status', value: server.economy_enabled ? '✅ Enabled' : '❌ Disabled' },
+                        { name: 'Economy Status', value: server.economyEnabled ? '✅ Enabled' : '❌ Disabled' },
                         { name: 'Registered Users', value: 'Loading...', inline: true },
                         { name: 'Active Wallets', value: 'Loading...', inline: true },
                         { name: 'Marketplace Listings', value: 'Loading...', inline: true }

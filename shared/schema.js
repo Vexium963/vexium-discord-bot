@@ -44,6 +44,7 @@ const servers = pgTable('servers', {
   id: serial('id').primaryKey(),
   guildId: text('guild_id').unique().notNull(),
   name: text('name').notNull(),
+  economyEnabled: boolean('economy_enabled').default(false),
   ticketCategoryId: text('ticket_category_id'),
   verifiedRoleId: text('verified_role_id'),
   isActive: boolean('is_active').default(true),
