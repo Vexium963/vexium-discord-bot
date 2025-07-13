@@ -43,6 +43,11 @@ module.exports = {
             .setFooter({ text: 'Hex format: #RRGGBB (6 characters, 0-9 and A-F)' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        try {
+            await interaction.reply({ embeds: [embed] });
+        } catch (error) {
+            console.error('Error in hexcolor command:', error);
+            await interaction.reply({ content: 'Error loading color picker. Please try again.', ephemeral: true });
+        }
     }
 };

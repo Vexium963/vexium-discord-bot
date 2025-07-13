@@ -108,25 +108,42 @@ module.exports = {
                 const userBadges = await storage.getUserBadges(user.id);
                 const displayBadges = userBadges.slice(0, 5); // Show first 5 badges
                 
+                // Get wallet to check verification status
+                const wallet = await storage.getWallet(user.id);
+                const isVerified = wallet && wallet.is_linked;
+                
+                // Theme-based customization
+                const themes = {
+                    ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
+                    sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
+                    forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
+                    neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
+                    royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
+                    fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
+                    default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
+                };
+                
+                const currentTheme = themes[profile.profile_theme] || themes.default;
+                
                 const profileEmbed = new EmbedBuilder()
-                    .setTitle(`${profile.custom_title || '👤'} ${targetUser.username}'s Profile`)
+                    .setTitle(`${currentTheme.emoji} ${profile.custom_title || '👤'} ${targetUser.username}'s Profile`)
                     .setThumbnail(targetUser.displayAvatarURL())
-                    .setColor(profile.favorite_color || '#0099ff');
+                    .setColor(profile.favorite_color || currentTheme.color);
 
                 // Add profile banner if available
                 if (profile.profile_banner) {
                     profileEmbed.setImage(profile.profile_banner);
                 }
 
-                // Basic profile information
+                // Basic profile information with emojis
                 profileEmbed.addFields(
-                    { name: 'Name', value: `${profile.first_name || 'Not set'} ${profile.last_name || ''}`.trim() || 'Not set', inline: true },
-                    { name: 'Age', value: profile.age?.toString() || 'Not set', inline: true },
-                    { name: 'Gender', value: profile.gender || 'Not set', inline: true },
-                    { name: 'Race', value: profile.race || 'Not set', inline: true },
-                    { name: 'Location', value: profile.location || 'Not set', inline: true },
-                    { name: 'Theme', value: profile.profile_theme || 'default', inline: true },
-                    { name: 'Verified', value: user.is_verified ? '✅ Yes' : '❌ No', inline: true }
+                    { name: '👤 Name', value: `${profile.first_name || 'Not set'} ${profile.last_name || ''}`.trim() || 'Not set', inline: true },
+                    { name: '🎂 Age', value: profile.age?.toString() || 'Not set', inline: true },
+                    { name: '⚧️ Gender', value: profile.gender || 'Not set', inline: true },
+                    { name: '🌍 Race', value: profile.race || 'Not set', inline: true },
+                    { name: '📍 Location', value: profile.location || 'Not set', inline: true },
+                    { name: '🎨 Theme', value: `${currentTheme.emoji} ${profile.profile_theme || 'default'}`, inline: true },
+                    { name: '🔗 Verified', value: isVerified ? '✅ Wallet Linked' : '❌ Link Wallet', inline: true }
                 );
 
                 // Add custom status if available
@@ -136,7 +153,7 @@ module.exports = {
 
                 // Add biography
                 if (profile.biography) {
-                    profileEmbed.addFields({ name: 'Biography', value: profile.biography, inline: false });
+                    profileEmbed.addFields({ name: '📖 Biography', value: profile.biography, inline: false });
                 }
 
                 // Add badges section
@@ -157,7 +174,8 @@ module.exports = {
                     profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
                 }
 
-                profileEmbed.setTimestamp();
+                profileEmbed.setTimestamp()
+                    .setFooter({ text: currentTheme.footer });
 
                 await interaction.reply({ embeds: [profileEmbed] });
                 break;
