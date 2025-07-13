@@ -732,8 +732,7 @@ async function handleCreateIdentity(interaction) {
             fullName: null,
             age: null,
             gender: null,
-            race: null,
-            location: null
+            race: null
         });
     }
 
@@ -748,8 +747,7 @@ async function handleCreateIdentity(interaction) {
             { name: '👤 Full Name', value: session.fullName ? `✅ ${session.fullName}` : '❌ Not set', inline: true },
             { name: '🎂 Age', value: session.age ? `✅ ${session.age}` : '❌ Not set', inline: true },
             { name: '👤 Gender', value: session.gender ? `✅ ${session.gender}` : '❌ Not set', inline: true },
-            { name: '🌍 Race/Ethnicity', value: session.race ? `✅ ${session.race}` : '❌ Not set', inline: true },
-            { name: '📍 Location', value: session.location ? `✅ ${session.location}` : '❌ Not set', inline: true }
+            { name: '🌍 Race/Ethnicity', value: session.race ? `✅ ${session.race}` : '❌ Not set', inline: true }
         )
         .setColor('#9945ff')
         .setTimestamp();
@@ -779,12 +777,7 @@ async function handleCreateIdentity(interaction) {
                 .setLabel('Race/Ethnicity')
                 .setDescription(session.race ? `✅ ${session.race}` : '❌ Not set')
                 .setValue('race')
-                .setEmoji('🌍'),
-            new StringSelectMenuOptionBuilder()
-                .setLabel('Location')
-                .setDescription(session.location ? `✅ ${session.location}` : '❌ Not set')
-                .setValue('location')
-                .setEmoji('📍')
+                .setEmoji('🌍')
         );
 
     const actionRow1 = new ActionRowBuilder().addComponents(selectMenu);
@@ -796,7 +789,7 @@ async function handleCreateIdentity(interaction) {
                 .setLabel('Complete Identity')
                 .setStyle(ButtonStyle.Success)
                 .setEmoji('🎉')
-                .setDisabled(!(session.fullName && session.age && session.gender && session.race && session.location))
+                .setDisabled(!(session.fullName && session.age && session.gender && session.race))
         );
 
     await interaction.reply({ 
@@ -837,13 +830,6 @@ async function handleIdentityCategorySelect(interaction) {
             inputId: 'race',
             label: 'Race/Ethnicity',
             placeholder: 'Enter your race/ethnicity'
-        },
-        location: {
-            title: 'Your Location',
-            customId: 'location_modal',
-            inputId: 'location',
-            label: 'Location (City, State/Country)',
-            placeholder: 'Enter your location'
         }
     };
 
