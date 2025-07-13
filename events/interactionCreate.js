@@ -2145,8 +2145,29 @@ async function handleDemoButtons(interaction) {
         if (customId === 'demo_ripple') {
             try {
                 await interaction.deferUpdate();
-                await microInteractionManager.createRippleEffect(interaction, 'demo_ripple');
-                await microInteractionManager.createNotification(interaction, 'Ripple effect completed!', 'success');
+                
+                // Show ripple animation
+                const rippleFrames = ['◯', '◉', '●', '◯', '○'];
+                
+                for (let i = 0; i < rippleFrames.length; i++) {
+                    const frame = rippleFrames[i];
+                    const embed = new EmbedBuilder()
+                        .setTitle(`${frame} Ripple Effect Demo`)
+                        .setDescription('**What you\'re experiencing:**\n• Ripple animation effect\n• Smooth visual transitions\n• Interactive feedback\n• Enhanced user experience')
+                        .setColor('#e74c3c')
+                        .setTimestamp();
+                    
+                    await interaction.editReply({ embeds: [embed] });
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                }
+                
+                const finalEmbed = new EmbedBuilder()
+                    .setTitle('✅ Ripple Effect Complete!')
+                    .setDescription('Animation demonstration finished successfully')
+                    .setColor('#27ae60')
+                    .setTimestamp();
+                await interaction.editReply({ embeds: [finalEmbed] });
+                
             } catch (error) {
                 console.error('Ripple effect error:', error);
                 try {
@@ -2158,8 +2179,29 @@ async function handleDemoButtons(interaction) {
         } else if (customId === 'demo_pulse') {
             try {
                 await interaction.deferUpdate();
-                await microInteractionManager.createPulseEffect(interaction, 'demo_pulse');
-                await microInteractionManager.createNotification(interaction, 'Pulse animation completed!', 'success');
+                
+                // Show pulse animation
+                const pulseFrames = ['💙', '💜', '💛', '💚', '❤️'];
+                
+                for (let i = 0; i < pulseFrames.length; i++) {
+                    const frame = pulseFrames[i];
+                    const embed = new EmbedBuilder()
+                        .setTitle(`${frame} Pulse Effect Demo`)
+                        .setDescription('**What you\'re experiencing:**\n• Pulsing color animation\n• Heartbeat-like rhythm\n• Smooth color transitions\n• Visual engagement')
+                        .setColor('#9b59b6')
+                        .setTimestamp();
+                    
+                    await interaction.editReply({ embeds: [embed] });
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
+                const finalEmbed = new EmbedBuilder()
+                    .setTitle('✅ Pulse Effect Complete!')
+                    .setDescription('Animation demonstration finished successfully')
+                    .setColor('#3498db')
+                    .setTimestamp();
+                await interaction.editReply({ embeds: [finalEmbed] });
+                
             } catch (error) {
                 console.error('Pulse effect error:', error);
                 try {
@@ -2171,13 +2213,29 @@ async function handleDemoButtons(interaction) {
         } else if (customId === 'demo_loading') {
             try {
                 await interaction.deferUpdate();
-                await animationManager.animateLoading(interaction, 3000, 8);
+                
+                // Show loading animation directly without using animateLoading
+                const loadingFrames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+                
+                for (let i = 0; i < 8; i++) {
+                    const frame = loadingFrames[i % loadingFrames.length];
+                    const embed = new EmbedBuilder()
+                        .setTitle(`${frame} Loading Demo...`)
+                        .setDescription(`Animation progress: ${Math.round((i + 1) / 8 * 100)}%`)
+                        .setColor('#3498db')
+                        .setTimestamp();
+                    
+                    await interaction.editReply({ embeds: [embed] });
+                    await new Promise(resolve => setTimeout(resolve, 400));
+                }
+                
                 const finalEmbed = new EmbedBuilder()
                     .setTitle('✅ Loading Complete!')
-                    .setDescription('Animation demonstration finished successfully')
+                    .setDescription('Animation demonstration finished successfully\n\n**What you experienced:**\n• Animated loading spinner\n• Progress indicator\n• Smooth transitions\n• Visual feedback')
                     .setColor('#00ff88')
                     .setTimestamp();
-                await animationManager.editMessage(interaction, { embeds: [finalEmbed] });
+                await interaction.editReply({ embeds: [finalEmbed] });
+                
             } catch (error) {
                 console.error('Loading effect error:', error);
                 try {

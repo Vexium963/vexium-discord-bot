@@ -507,13 +507,14 @@ class OnboardingService {
         if (count === 0) {
             embed.setDescription('You haven\'t earned any badges yet! Complete onboarding steps to earn your first badges.');
             embed.addFields({
-                name: '📋 Available Badges',
-                value: this.getAvailableBadgesInfo(),
+                name: '📋 Complete these steps to earn badges',
+                value: '• `/daily` - Claim daily reward (Early Adopter badge)\n• `/work` - Complete work tasks (Hard Worker badge)\n• `/acc` - Open bank account (Banker badge)\n• `/profile` - Customize profile (Profile Creator badge)\n• Continue onboarding to unlock more badges!',
                 inline: false
             });
         } else {
             embed.setDescription(`You have earned ${count} badge${count !== 1 ? 's' : ''}!`);
             
+            // Only show actually earned badges
             badges.forEach(badge => {
                 const rarityEmoji = this.getRarityEmoji(badge.rarity);
                 embed.addFields({
