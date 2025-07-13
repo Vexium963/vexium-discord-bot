@@ -45,20 +45,39 @@ module.exports = {
                 .setTimestamp();
 
             if (treasuryBalance === 0) {
-                embed.addFields({
-                    name: '⚠️ Action Required',
-                    value: 'Treasury wallet has no Vexium tokens. Transfer tokens to enable real distributions.',
-                    inline: false
-                });
+                embed.addFields(
+                    {
+                        name: '⚠️ No Tokens Found',
+                        value: 'Treasury wallet has no Vexium tokens or no token account exists.',
+                        inline: false
+                    },
+                    {
+                        name: '🔧 Setup Steps',
+                        value: '1. Create/mint Vexium tokens to your treasury wallet\n2. Set up liquidity pool (typically 40% of supply)\n3. Keep 60% in treasury for bot distributions\n4. Transfer distribution tokens to treasury wallet',
+                        inline: false
+                    },
+                    {
+                        name: '💡 Token Creation',
+                        value: 'When creating a token, you control the initial mint. You don\'t automatically get 100% - you need to mint tokens to your treasury wallet first.',
+                        inline: false
+                    }
+                );
             } else {
                 const dailyReward = tokenManager.usdToTokens(tokenManager.USD_REWARDS.DAILY);
                 const estimatedDays = Math.floor(treasuryBalance / dailyReward);
                 
-                embed.addFields({
-                    name: '📊 Estimated Usage',
-                    value: `Approximately ${estimatedDays} daily rewards remaining`,
-                    inline: false
-                });
+                embed.addFields(
+                    {
+                        name: '📊 Estimated Usage',
+                        value: `Approximately ${estimatedDays} daily rewards remaining`,
+                        inline: false
+                    },
+                    {
+                        name: '🚀 Status',
+                        value: 'Treasury is funded and ready for real token distributions!',
+                        inline: false
+                    }
+                );
             }
 
             await interaction.editReply({ embeds: [embed] });
