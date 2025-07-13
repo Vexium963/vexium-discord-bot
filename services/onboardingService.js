@@ -236,7 +236,14 @@ class OnboardingService {
                 return { success: false, error: 'Invalid step' };
             }
 
-            const completedSteps = JSON.parse(progress.stepsCompleted || '[]');
+            let completedSteps = [];
+            try {
+                completedSteps = JSON.parse(progress.stepsCompleted || '[]');
+            } catch (error) {
+                console.error('Error parsing completed steps, resetting:', error);
+                completedSteps = [];
+            }
+            
             if (completedSteps.includes(stepId)) {
                 return { success: false, error: 'Step already completed' };
             }
@@ -266,8 +273,13 @@ class OnboardingService {
                 );
             }
 
-            // Award badge
-            await this.awardBadge(userId, step.badge, step.title);
+            // Award badge with celebration
+            const badgeResult = await this.awardBadge(userId, step.badge, step.title);
+            
+            // Show badge celebration animation if first time earning
+            if (badgeResult && badgeResult.success && !badgeResult.alreadyEarned) {
+                await this.showBadgeCelebration(userId, step.badge, step.title);
+            }
 
             // Play sound effect
             if (this.soundEffects) {
@@ -508,7 +520,7 @@ class OnboardingService {
             embed.setDescription('You haven\'t earned any badges yet! Complete onboarding steps to earn your first badges.');
             embed.addFields({
                 name: '📋 Complete these steps to earn badges',
-                value: '• `/daily` - Claim daily reward (Early Adopter badge)\n• `/work` - Complete work tasks (Hard Worker badge)\n• `/acc` - Open bank account (Banker badge)\n• `/profile` - Customize profile (Profile Creator badge)\n• Continue onboarding to unlock more badges!',
+                value: '• `/daily` - Claim daily reward (🌟 Early Adopter badge)\n• `/work` - Complete work tasks (💼 Hard Worker badge)\n• `/acc` - Open bank account (🏦 Banker badge)\n• `/profile` - Customize profile (👤 Profile Creator badge)\n• Continue onboarding to unlock more badges!',
                 inline: false
             });
         } else {
@@ -559,6 +571,15 @@ class OnboardingService {
             .join('\n');
         
         return badgeList || 'Complete onboarding steps to discover badges!';
+    }
+
+    /**
+     * Show badge celebration animation
+     */
+    async showBadgeCelebration(userId, badgeId, stepTitle) {
+        // This will be called when a user earns their first badge
+        // The animation will be shown in the command that triggered the badge
+        console.log(`🎉 Badge earned: ${badgeId} for ${stepTitle}`);
     }
 
     /**

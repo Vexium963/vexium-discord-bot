@@ -363,7 +363,24 @@ module.exports = {
 
                 // Complete onboarding step if applicable
                 if (interaction.client.onboardingService) {
-                    await interaction.client.onboardingService.completeStep(interaction.user.id, 'work_activity');
+                    const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'work_activity');
+                    
+                    // Show badge celebration if earned for first time
+                    if (stepResult && stepResult.success && stepResult.badge) {
+                        setTimeout(async () => {
+                            const badgeEmbed = new EmbedBuilder()
+                                .setTitle('🎉 Badge Earned!')
+                                .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
+                                .addFields(
+                                    { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
+                                    { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
+                                )
+                                .setColor('#ffd700')
+                                .setTimestamp();
+                            
+                            await interaction.followUp({ embeds: [badgeEmbed] });
+                        }, 2000);
+                    }
                 }
             }
             
