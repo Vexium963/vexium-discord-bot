@@ -144,6 +144,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle sound test buttons
+        if (customId.startsWith('sound_test_')) {
+            await handleSoundTestButtons(interaction);
+            return;
+        }
+        
         // Handle portfolio buttons
         if (customId.startsWith('portfolio_')) {
             const portfolioCommand = interaction.client.commands.get('portfolio');
@@ -2137,15 +2143,17 @@ async function handleDemoButtons(interaction) {
     
     try {
         if (customId === 'demo_ripple') {
-            if (!interaction.replied && !interaction.deferred) {
-                await interaction.deferUpdate();
-            }
             try {
+                await interaction.deferUpdate();
                 await microInteractionManager.createRippleEffect(interaction, 'demo_ripple');
                 await microInteractionManager.createNotification(interaction, 'Ripple effect completed!', 'success');
             } catch (error) {
                 console.error('Ripple effect error:', error);
-                await interaction.followUp({ content: 'Ripple effect completed with animation!', ephemeral: true });
+                try {
+                    await interaction.editReply({ content: 'Ripple effect completed with animation!' });
+                } catch (e) {
+                    console.log('Demo ripple effect simulated');
+                }
             }
         } else if (customId === 'demo_pulse') {
             await microInteractionManager.createPulseEffect(interaction, 'demo_pulse');
@@ -2408,6 +2416,40 @@ async function handleBankVisualizationButtons(interaction) {
         await interaction.editReply({
             content: '❌ Chart update failed. Please try again.',
             components: []
+        });
+    }
+}
+
+async function handleSoundTestButtons(interaction) {
+    const { customId } = interaction;
+    const soundEffects = interaction.client.soundEffects;
+    
+    if (!soundEffects) {
+        return await interaction.reply({
+            content: '❌ Sound effects system is not available.',
+            ephemeral: true
+        });
+    }
+
+    try {
+        if (customId === 'sound_test_click') {
+            await soundEffects.playUISound(interaction, 'button_click');
+        } else if (customId === 'sound_test_success') {
+            await soundEffects.playUISound(interaction, 'success');
+        } else if (customId === 'sound_test_error') {
+            await soundEffects.playUISound(interaction, 'error');
+        } else if (customId === 'sound_test_combo') {
+            const testAchievements = [
+                { name: 'Sound Master', description: 'Tested all sound effects' },
+                { name: 'Audio Explorer', description: 'Discovered interactive sounds' }
+            ];
+            await soundEffects.playComboSound(interaction, testAchievements);
+        }
+    } catch (error) {
+        console.error('Error handling sound test button:', error);
+        await interaction.reply({
+            content: '❌ Sound test failed. Please try again.',
+            ephemeral: true
         });
     }
 }

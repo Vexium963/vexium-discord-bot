@@ -438,6 +438,17 @@ export class DatabaseStorage implements IStorage {
 
         return dataToUpdate;
     }
+
+    async updateUserBalance(userId: number, newBalance: number): Promise<void> {
+        try {
+            await this.db.update(users)
+                .set({ balance: newBalance.toString() })
+                .where(eq(users.id, userId));
+        } catch (error) {
+            console.error('Error updating user balance:', error);
+            throw error;
+        }
+    }
 }
 
 export const storage = new DatabaseStorage();

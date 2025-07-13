@@ -69,6 +69,10 @@ client.onboardingService = new OnboardingService(client);
 const ProgressionService = require('./services/progressionService');
 client.progressionService = new ProgressionService(client);
 
+// Initialize Sound Effects System
+const SoundEffects = require('./utils/soundEffects');
+client.soundEffects = new SoundEffects();
+
 // Initialize Animation Manager
 const AnimationManager = require('./utils/animations');
 client.animationManager = new AnimationManager();
