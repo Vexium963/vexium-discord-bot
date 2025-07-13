@@ -3,14 +3,8 @@ const { Keypair, PublicKey } = require('@solana/web3.js');
 const fs = require('fs');
 const path = require('path');
 
-// Import bs58 with fallback
-let bs58;
-try {
-    bs58 = require('bs58');
-} catch (e) {
-    console.error('bs58 not available:', e.message);
-    bs58 = null;
-}
+// Import bs58 with proper handling
+const bs58 = require('bs58').default || require('bs58');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -235,7 +229,7 @@ async function handleTokenConfigModal(interaction) {
         }
         
         // Try Base58 format if not already successful
-        if (!testKeypair && bs58) {
+        if (!testKeypair) {
             try {
                 const decoded = bs58.decode(privateKey);
                 if (decoded.length === 64) {
@@ -246,8 +240,6 @@ async function handleTokenConfigModal(interaction) {
             } catch (bs58Error) {
                 formatAttempts.push(`Base58: ${bs58Error.message}`);
             }
-        } else if (!testKeypair && !bs58) {
-            formatAttempts.push('Base58: Library not available');
         }
         
         // Try Hex format if not already successful
