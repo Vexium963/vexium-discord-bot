@@ -289,6 +289,36 @@ const nftMarketplaceListingsRelations = relations(nftMarketplaceListings, ({ one
   highestBidder: one(users, { fields: [nftMarketplaceListings.highestBidderId], references: [users.id] }),
 }));
 
+// Onboarding and Achievement Tables
+const onboardingProgress = pgTable('onboarding_progress', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  currentStep: integer('current_step').default(0),
+  isCompleted: boolean('is_completed').default(false),
+  stepsCompleted: text('steps_completed').default('[]'),
+  badgesEarned: text('badges_earned').default('[]'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const achievementBadges = pgTable('achievement_badges', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  icon: text('icon').notNull(),
+  rarity: text('rarity').notNull(),
+  category: text('category').notNull(),
+  requirements: text('requirements').default('{}'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+const userAchievementBadges = pgTable('user_achievement_badges', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  badgeId: integer('badge_id').references(() => achievementBadges.id).notNull(),
+  earnedAt: timestamp('earned_at').defaultNow(),
+});
+
 module.exports = {
   users,
   profiles,
@@ -304,6 +334,9 @@ module.exports = {
   nfts,
   nftTransfers,
   nftMarketplaceListings,
+  onboardingProgress,
+  achievementBadges,
+  userAchievementBadges,
   usersRelations,
   profilesRelations,
   walletsRelations,
