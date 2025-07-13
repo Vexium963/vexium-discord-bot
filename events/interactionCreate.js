@@ -3127,7 +3127,7 @@ async function handleRealEstateButtons(interaction) {
         }
 
         // Show purchase confirmation with payment options
-        const interestRate = 0.02; // 2% interest
+        const interestRate = 0.12; // 12% interest
         const totalWithInterest = property.price * (1 + interestRate);
         const monthlyPayment = Math.ceil(totalWithInterest / 36);
         
@@ -3137,7 +3137,7 @@ async function handleRealEstateButtons(interaction) {
             .addFields(
                 { name: '💰 Full Price', value: `$${property.price}`, inline: true },
                 { name: '📅 Monthly Payment', value: `$${monthlyPayment} x 36 months`, inline: true },
-                { name: '📊 Total with Financing', value: `$${Math.ceil(totalWithInterest)} (includes 2% interest)`, inline: true }
+                { name: '📊 Total with Financing', value: `$${Math.ceil(totalWithInterest)} (includes 12% interest)`, inline: true }
             )
             .setColor('#5865F2')
             .setTimestamp();
@@ -3261,8 +3261,8 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
             usdPrice = property.price;
             tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462;
         } else {
-            // Monthly payment with 2% interest
-            const interestRate = 0.02; // 2% interest
+            // Monthly payment with 12% interest
+            const interestRate = 0.12; // 12% interest
             const totalWithInterest = property.price * (1 + interestRate);
             usdPrice = Math.ceil(totalWithInterest / 36);
             tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462;
@@ -3314,11 +3314,11 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
             .setTimestamp();
 
         if (paymentType === 'monthly') {
-            const interestRate = 0.02; // 2% interest
+            const interestRate = 0.12; // 12% interest
             const totalWithInterest = property.price * (1 + interestRate);
             successEmbed.addFields({
                 name: '📅 Payment Plan',
-                value: `Monthly payments of $${usdPrice} for 36 months\nRemaining payments: 35\nTotal cost: $${Math.ceil(totalWithInterest)} (includes 2% interest)`,
+                value: `Monthly payments of $${usdPrice} for 36 months\nRemaining payments: 35\nTotal cost: $${Math.ceil(totalWithInterest)} (includes 12% interest)`,
                 inline: false
             });
         }

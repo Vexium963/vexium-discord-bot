@@ -307,8 +307,8 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Complete Filter Integration**: Filter system works with all 18 properties across 4 categories
 - **Enhanced Business Spacing**: Business listings now use single field with clear separators for better readability
 - **Purchase Confirmation System**: Added dual payment options with full purchase or 36-month financing
-- **Monthly Payment Plans**: Properties can be purchased with monthly payments over 36 months with 2% interest
-- **Interest Calculation**: Monthly financing includes 2% interest on total amount (e.g., $500 property = $510 total with interest)
+- **Monthly Payment Plans**: Properties can be purchased with monthly payments over 36 months with 12% interest
+- **Interest Calculation**: Monthly financing includes 12% interest on total amount (e.g., $500 property = $560 total with interest)
 - **Purchase Confirmation UI**: Interactive confirmation embed showing full price, monthly payment, and total financing costs with interest
 - **Payment Type Tracking**: Database tracks purchase type (full payment vs financing) in marketplace listings
 - **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy)
