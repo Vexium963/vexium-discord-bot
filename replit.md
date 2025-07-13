@@ -304,7 +304,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Monthly Income Tracking**: Business investments display both purchase price and monthly return rates
 - **Next Payout Simulation**: Income dashboard shows projected payout dates and token amounts
 - **Complete Filter Integration**: Filter system works with all 18 properties across 4 categories
-- **Total Commands**: 53 commands now available with advanced real estate marketplace functionality
+- **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy)
 
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts
