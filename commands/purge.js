@@ -221,7 +221,7 @@ module.exports = {
                     fromUserId: user.id,
                     toUserId: null,
                     amount: '0',
-                    transactionType: 'purge_messages',
+                    type: 'admin_action',
                     description: `Purged ${deletedCount} messages${targetUser ? ` from ${targetUser.tag}` : ''} in ${channel.name}`,
                     status: 'completed'
                 });
