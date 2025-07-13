@@ -187,10 +187,14 @@ class TatsuDesignSystem {
             .setTimestamp();
 
         let description = '';
-        users.forEach((user, index) => {
-            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
-            description += `${medal} <@${user.discordId}> - ${this.formatNumber(user.balance)} Vexium\n`;
-        });
+        if (users.length > 0) {
+            users.forEach((user, index) => {
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                description += `${medal} <@${user.discordId}> - ${this.formatNumber(user.balance)} Vexium\n`;
+            });
+        } else {
+            description = 'No leaderboard data available yet.';
+        }
 
         embed.setDescription(description);
 
