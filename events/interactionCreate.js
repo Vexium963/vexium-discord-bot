@@ -5,6 +5,8 @@ const { rateLimiter } = require('../utils/security');
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
+        console.log('Interaction received:', interaction.type, interaction.customId || 'no-customId');
+        
         // Handle slash commands
         if (interaction.isChatInputCommand()) {
             await handleSlashCommand(interaction);
@@ -97,6 +99,7 @@ async function handleSlashCommand(interaction) {
 
 async function handleButtonInteraction(interaction) {
     const customId = interaction.customId;
+    console.log('Button interaction detected:', customId);
     
     try {
         // Handle help command buttons
