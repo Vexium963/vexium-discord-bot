@@ -39,7 +39,7 @@ module.exports = {
                 }
             )
             .setColor('#9945ff')
-            .setImage('https://i.imgur.com/Vj8bKPE.png')
+            .setImage('https://i.imgur.com/nVfJpPE.png')
             .setFooter({ text: 'Hex format: #RRGGBB (6 characters, 0-9 and A-F)' })
             .setTimestamp();
 

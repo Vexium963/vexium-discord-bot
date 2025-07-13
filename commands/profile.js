@@ -110,7 +110,8 @@ module.exports = {
                 
                 // Get wallet to check verification status
                 const wallet = await storage.getWallet(user.id);
-                const isVerified = wallet && wallet.is_linked;
+                console.log('Wallet data for verification:', wallet);
+                const isVerified = wallet && wallet.isLinked && wallet.phantomAddress;
                 
                 // Theme-based customization
                 const themes = {
