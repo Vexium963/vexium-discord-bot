@@ -55,7 +55,7 @@ module.exports = {
         };
 
         // Create Tatsu-style banking card
-        const accountEmbed = design.createProfileCard(interaction.user, userData)
+        const accountEmbed = new EmbedBuilder()
             .setTitle(`${design.emojis.bank} Banking Account`)
             .setDescription(`**Account Holder:** ${interaction.user.username}\n**Account Number:** \`${bankAccount.accountNumber}\``)
             .addFields(
@@ -66,9 +66,13 @@ module.exports = {
                 { name: `${design.emojis.gem} Total Assets`, value: `${design.formatNumber(walletBalance + parseFloat(bankAccount.balance))} Vexium`, inline: true },
                 { name: `${design.emojis.fire} Credit Rating`, value: this.getCreditRating(bankAccount.creditScore), inline: true }
             )
-            .setColor('#0099ff')
+            .setColor(design.colors.primary)
             .setThumbnail(interaction.user.displayAvatarURL())
-            .setTimestamp();
+            .setTimestamp()
+            .setFooter({
+                text: `Vexium Banking • ${interaction.user.username}`,
+                iconURL: interaction.user.displayAvatarURL()
+            });
 
         await interaction.reply({ embeds: [accountEmbed], ephemeral: true });
 

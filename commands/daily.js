@@ -138,21 +138,24 @@ module.exports = {
             const design = new TatsuDesignSystem();
             
             // Create Tatsu-style daily reward card
-            const embed = design.createEconomyCard(
-                'Daily Reward Claimed!',
-                `${design.emojis.success} You've successfully claimed your daily Vexium tokens!`,
-                distribution.netAmount,
-                interaction.user,
-                'success'
-            )
-            .addFields(
-                { name: `${design.emojis.currency} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
-                { name: `${design.emojis.fire} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
-                { name: `${design.emojis.gem} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
-                { name: `${design.emojis.daily} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                { name: `${design.emojis.currency} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
-                { name: `${design.emojis.arrow_right} Next Claim`, value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
-            );
+            const embed = new EmbedBuilder()
+                .setTitle(`${design.emojis.success} Daily Reward Claimed!`)
+                .setDescription(`${design.emojis.success} You've successfully claimed your daily Vexium tokens!`)
+                .setColor(design.colors.success)
+                .setThumbnail(interaction.user.displayAvatarURL())
+                .addFields(
+                    { name: `${design.emojis.currency} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
+                    { name: `${design.emojis.fire} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
+                    { name: `${design.emojis.gem} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
+                    { name: `${design.emojis.daily} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
+                    { name: `${design.emojis.currency} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
+                    { name: `${design.emojis.arrow_right} Next Claim`, value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
+                )
+                .setTimestamp()
+                .setFooter({
+                    text: `Vexium Economy • ${interaction.user.username}`,
+                    iconURL: interaction.user.displayAvatarURL()
+                });
 
             // Add transaction info if real distribution occurred
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {

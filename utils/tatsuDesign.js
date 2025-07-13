@@ -73,10 +73,10 @@ class TatsuDesignSystem {
             stats: '📊',
             settings: '⚙️',
             help: '❓',
-            arrow_right: '▶️',
-            arrow_left: '◀️',
             gem: '💎',
             fire: '🔥',
+            arrow_right: '➡️',
+            arrow_left: '◀️',
             star: '⭐',
             crown: '👑'
         };
