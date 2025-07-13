@@ -63,8 +63,9 @@ module.exports = {
 
             // Update bank account balance
             const newBalance = parseFloat(depositAccount.balance) + depositAmount;
-            await storage.updateBankingAccount(depositAccount.id, {
-                balance: newBalance.toString()
+            await storage.updateBankingAccount(user.id, {
+                balance: newBalance.toString(),
+                lastDepositDate: new Date()
             });
 
             // Create transaction record
@@ -81,8 +82,8 @@ module.exports = {
                 .setTitle('✅ Deposit All Successful')
                 .setDescription(`Successfully deposited all your Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Amount Deposited', value: `${depositAmount.toFixed(8)} Vexium`, inline: true },
-                    { name: '🏦 New Bank Balance', value: `${newBalance.toFixed(8)} Vexium`, inline: true }
+                    { name: '💰 Amount Deposited', value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
+                    { name: '🏦 New Bank Balance', value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
                 )
                 .setColor('#00ff00')
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })

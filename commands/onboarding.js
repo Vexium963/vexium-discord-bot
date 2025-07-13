@@ -3,27 +3,23 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('onboarding')
-        .setDescription('🎯 Start your gamified onboarding experience with achievement badges')
+        .setDescription('Gamified onboarding experience with achievement badges')
         .addSubcommand(subcommand =>
             subcommand
                 .setName('start')
-                .setDescription('Begin the onboarding journey')
-        )
+                .setDescription('Begin your Vexium onboarding journey'))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('progress')
-                .setDescription('Check your onboarding progress')
-        )
+                .setDescription('Check your onboarding progress'))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('badges')
-                .setDescription('View your achievement badges')
-        )
+                .setDescription('View your achievement badges'))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('skip')
-                .setDescription('Skip the onboarding process')
-        ),
+                .setDescription('Skip the onboarding process')),
 
     async execute(interaction) {
         const subcommand = interaction.options.getSubcommand();
@@ -31,7 +27,7 @@ module.exports = {
         
         if (!onboardingService) {
             return await interaction.reply({
-                content: '❌ Onboarding service is not available.',
+                content: '❌ Onboarding system is not available at the moment.',
                 ephemeral: true
             });
         }
@@ -50,11 +46,6 @@ module.exports = {
                 case 'skip':
                     await handleSkipOnboarding(interaction, onboardingService);
                     break;
-                default:
-                    await interaction.reply({
-                        content: '❌ Unknown subcommand.',
-                        ephemeral: true
-                    });
             }
         } catch (error) {
             console.error('Error in onboarding command:', error);
@@ -69,59 +60,62 @@ module.exports = {
 async function handleStartOnboarding(interaction, onboardingService) {
     const result = await onboardingService.startOnboarding(interaction.user.id);
     
-    if (result.alreadyCompleted) {
-        const embed = new EmbedBuilder()
-            .setTitle('🎉 Onboarding Already Complete')
-            .setDescription('You\'ve already completed the onboarding experience!')
-            .setColor('#27ae60')
-            .addFields({
-                name: '🏆 What\'s Available',
-                value: 'Use `/onboarding badges` to view your earned badges',
-                inline: false
-            })
-            .setTimestamp();
-
-        return await interaction.reply({ embeds: [embed] });
+    if (!result.success) {
+        if (result.error === 'User not found') {
+            return await interaction.reply({
+                content: '❌ Please use /start to create your account first.',
+                ephemeral: true
+            });
+        }
+        
+        return await interaction.reply({
+            content: `❌ ${result.error}`,
+            ephemeral: true
+        });
     }
 
-    if (result.success) {
-        const progress = await onboardingService.getOnboardingProgress(interaction.user.id);
-        const embed = onboardingService.createOnboardingEmbed(progress.currentStepData, progress);
-        const buttons = onboardingService.createOnboardingButtons(progress.currentStepData);
-
+    // Get current progress to show initial state
+    const progressResult = await onboardingService.getProgress(interaction.user.id);
+    
+    if (progressResult.success) {
+        const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
+        const buttons = onboardingService.createOnboardingButtons(progressResult.progress);
+        
         await interaction.reply({
             embeds: [embed],
             components: [buttons]
+        });
+        
+        // Play welcome sound effect
+        if (interaction.client.soundEffects) {
+            setTimeout(async () => {
+                await interaction.client.soundEffects.playMilestoneSound(interaction, 'first_time', {
+                    title: 'Welcome to Vexium!',
+                    description: 'Your onboarding journey has begun!'
+                });
+            }, 1000);
+        }
+    } else {
+        await interaction.reply({
+            content: '✅ Onboarding started! Use `/onboarding progress` to check your status.',
+            ephemeral: true
         });
     }
 }
 
 async function handleProgressCheck(interaction, onboardingService) {
-    const progress = await onboardingService.getOnboardingProgress(interaction.user.id);
+    const progressResult = await onboardingService.getProgress(interaction.user.id);
     
-    if (!progress) {
-        const embed = new EmbedBuilder()
-            .setTitle('📋 No Onboarding Progress')
-            .setDescription('You haven\'t started onboarding yet!')
-            .setColor('#e74c3c')
-            .addFields({
-                name: '🚀 Get Started',
-                value: 'Use `/onboarding start` to begin your journey',
-                inline: false
-            })
-            .setTimestamp();
-
-        return await interaction.reply({ embeds: [embed] });
+    if (!progressResult.success) {
+        return await interaction.reply({
+            content: '❌ You haven\'t started onboarding yet. Use `/onboarding start` to begin!',
+            ephemeral: true
+        });
     }
-
-    if (progress.completed) {
-        const embed = await onboardingService.createCompletionEmbed(interaction.user.id);
-        return await interaction.reply({ embeds: [embed] });
-    }
-
-    const embed = onboardingService.createOnboardingEmbed(progress.currentStepData, progress);
-    const buttons = onboardingService.createOnboardingButtons(progress.currentStepData);
-
+    
+    const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
+    const buttons = onboardingService.createOnboardingButtons(progressResult.progress);
+    
     await interaction.reply({
         embeds: [embed],
         components: [buttons]
@@ -129,29 +123,60 @@ async function handleProgressCheck(interaction, onboardingService) {
 }
 
 async function handleBadgeDisplay(interaction, onboardingService) {
-    const storage = require('../server/storage');
-    const userBadges = await storage.getUserBadges(interaction.user.id);
+    const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
     
-    const embed = onboardingService.createBadgeDisplayEmbed(userBadges);
+    if (!badgesResult.success) {
+        return await interaction.reply({
+            content: '❌ Unable to retrieve your badges. Please try again.',
+            ephemeral: true
+        });
+    }
     
-    await interaction.reply({ embeds: [embed] });
+    const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
+    
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('onboarding_progress')
+                .setLabel('Check Progress')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('📊'),
+            new ButtonBuilder()
+                .setCustomId('onboarding_start')
+                .setLabel('Continue Onboarding')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🚀')
+        );
+    
+    await interaction.reply({
+        embeds: [embed],
+        components: [actionRow]
+    });
 }
 
 async function handleSkipOnboarding(interaction, onboardingService) {
     const result = await onboardingService.skipOnboarding(interaction.user.id);
     
-    if (result.success) {
-        const embed = new EmbedBuilder()
-            .setTitle('⏭️ Onboarding Skipped')
-            .setDescription('You\'ve skipped the onboarding experience.')
-            .setColor('#95a5a6')
-            .addFields({
-                name: '📝 Note',
-                value: 'You can still explore all features and earn achievement badges!',
-                inline: false
-            })
-            .setTimestamp();
-
-        await interaction.reply({ embeds: [embed] });
+    if (!result.success) {
+        return await interaction.reply({
+            content: `❌ ${result.error}`,
+            ephemeral: true
+        });
     }
-}
+    
+    const embed = new EmbedBuilder()
+        .setTitle('⏭️ Onboarding Skipped')
+        .setDescription('You have successfully skipped the onboarding process. You can still explore all features of Vexium!')
+        .addFields(
+            { name: '🎯 Get Started', value: 'Use `/help` to see all available commands', inline: true },
+            { name: '💰 Earn Tokens', value: 'Try `/daily` and `/work` to start earning', inline: true },
+            { name: '🏦 Banking', value: 'Use `/acc` to open your bank account', inline: true }
+        )
+        .setColor('#ffa500')
+        .setFooter({ text: 'You can always check your badges with /onboarding badges' })
+        .setTimestamp();
+    
+    await interaction.reply({
+        embeds: [embed]
+    });
+};

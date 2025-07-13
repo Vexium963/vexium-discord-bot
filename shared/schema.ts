@@ -505,6 +505,43 @@ export const insuranceClaims = pgTable('insurance_claims', {
     updatedAt: timestamp('updated_at').defaultNow()
 });
 
+// Onboarding progress tracking
+export const onboardingProgress = pgTable('onboarding_progress', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).unique().notNull(),
+    currentStep: varchar('current_step', { length: 50 }).notNull(),
+    completedSteps: jsonb('completed_steps').default([]),
+    totalSteps: integer('total_steps').default(8),
+    startedAt: timestamp('started_at').defaultNow(),
+    completedAt: timestamp('completed_at'),
+    skipped: boolean('skipped').default(false),
+    badges: jsonb('badges').default([]),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Achievement badges
+export const achievementBadges = pgTable('achievement_badges', {
+    id: serial('id').primaryKey(),
+    badgeId: varchar('badge_id', { length: 50 }).unique().notNull(),
+    name: varchar('name', { length: 100 }).notNull(),
+    description: text('description'),
+    emoji: varchar('emoji', { length: 10 }),
+    rarity: varchar('rarity', { length: 20 }).default('common'),
+    category: varchar('category', { length: 50 }),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// User achievement badges (many-to-many relationship)
+export const userAchievementBadges = pgTable('user_achievement_badges', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    badgeId: varchar('badge_id', { length: 50 }).references(() => achievementBadges.badgeId).notNull(),
+    reason: text('reason'),
+    awardedAt: timestamp('awarded_at').defaultNow(),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
 // Activity Relations
 export const userActivitiesRelations = relations(userActivities, ({ one }) => ({
     user: one(users, { fields: [userActivities.userId], references: [users.id] })

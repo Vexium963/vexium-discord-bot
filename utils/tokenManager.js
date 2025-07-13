@@ -101,7 +101,7 @@ class TokenManager {
             const currentBalance = parseFloat(user.balance) || 0;
             const newBalance = currentBalance - amount;
             
-            await storage.updateUserBalance(user.id, newBalance);
+            await storage.updateUser(user.id, { balance: newBalance.toString() });
 
             return {
                 success: true,
