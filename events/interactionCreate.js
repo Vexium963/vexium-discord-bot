@@ -166,6 +166,12 @@ async function handleButtonInteraction(interaction) {
             await handleAccountDeletion(interaction);
             return;
         }
+
+        // Handle profile customization buttons
+        if (customId.startsWith('customize_') || customId.startsWith('badge_') || customId.startsWith('settings_')) {
+            await handleProfileCustomizationButtons(interaction);
+            return;
+        }
         
 
         
@@ -241,6 +247,12 @@ async function handleModalSubmit(interaction) {
             return;
         }
         
+        // Handle profile customization modals
+        if (customId === 'theme_modal' || customId === 'color_modal' || customId === 'title_modal' || customId === 'status_modal') {
+            await handleProfileCustomizationModals(interaction);
+            return;
+        }
+
         // Handle identity creation modals
         if (customId.endsWith('_modal')) {
             await handleFieldModal(interaction);
@@ -1466,6 +1478,238 @@ async function handleWalletUnlinkButtons(interaction) {
         console.error('Error handling wallet unlink buttons:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your request.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleProfileCustomizationButtons(interaction) {
+    const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
+    const customId = interaction.customId;
+    
+    try {
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found in database.',
+                ephemeral: true
+            });
+        }
+
+        const profile = await storage.getProfile(user.id);
+        if (!profile) {
+            return await interaction.reply({
+                content: '❌ You need to create a profile first. Use `/profile create`.',
+                ephemeral: true
+            });
+        }
+
+        switch (customId) {
+            case 'customize_theme':
+                const themeModal = new ModalBuilder()
+                    .setCustomId('theme_modal')
+                    .setTitle('Change Profile Theme');
+
+                const themeInput = new TextInputBuilder()
+                    .setCustomId('theme_name')
+                    .setLabel('Theme Name')
+                    .setStyle(TextInputStyle.Short)
+                    .setPlaceholder('Enter theme name (e.g., ocean, sunset, forest)')
+                    .setRequired(true);
+
+                const themeRow = new ActionRowBuilder().addComponents(themeInput);
+                themeModal.addComponents(themeRow);
+
+                await interaction.showModal(themeModal);
+                break;
+
+            case 'customize_color':
+                const colorModal = new ModalBuilder()
+                    .setCustomId('color_modal')
+                    .setTitle('Change Favorite Color');
+
+                const colorInput = new TextInputBuilder()
+                    .setCustomId('color_value')
+                    .setLabel('Color (Hex Code)')
+                    .setStyle(TextInputStyle.Short)
+                    .setPlaceholder('#9945ff')
+                    .setRequired(true);
+
+                const colorRow = new ActionRowBuilder().addComponents(colorInput);
+                colorModal.addComponents(colorRow);
+
+                await interaction.showModal(colorModal);
+                break;
+
+            case 'customize_title':
+                const titleModal = new ModalBuilder()
+                    .setCustomId('title_modal')
+                    .setTitle('Set Custom Title');
+
+                const titleInput = new TextInputBuilder()
+                    .setCustomId('title_value')
+                    .setLabel('Custom Title')
+                    .setStyle(TextInputStyle.Short)
+                    .setPlaceholder('Enter your custom title')
+                    .setMaxLength(100)
+                    .setRequired(false);
+
+                const titleRow = new ActionRowBuilder().addComponents(titleInput);
+                titleModal.addComponents(titleRow);
+
+                await interaction.showModal(titleModal);
+                break;
+
+            case 'customize_status':
+                const statusModal = new ModalBuilder()
+                    .setCustomId('status_modal')
+                    .setTitle('Set Custom Status');
+
+                const statusInput = new TextInputBuilder()
+                    .setCustomId('status_value')
+                    .setLabel('Custom Status')
+                    .setStyle(TextInputStyle.Short)
+                    .setPlaceholder('Enter your custom status')
+                    .setMaxLength(200)
+                    .setRequired(false);
+
+                const statusRow = new ActionRowBuilder().addComponents(statusInput);
+                statusModal.addComponents(statusRow);
+
+                await interaction.showModal(statusModal);
+                break;
+
+            default:
+                await interaction.reply({
+                    content: '❌ Unknown customization option.',
+                    ephemeral: true
+                });
+        }
+
+    } catch (error) {
+        console.error('Error handling profile customization button:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing your request.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleProfileCustomizationModals(interaction) {
+    const { EmbedBuilder } = require('discord.js');
+    const customId = interaction.customId;
+    
+    try {
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found in database.',
+                ephemeral: true
+            });
+        }
+
+        switch (customId) {
+            case 'theme_modal':
+                const themeName = interaction.fields.getTextInputValue('theme_name');
+                
+                // Update profile theme
+                await storage.updateProfile(user.id, {
+                    profileTheme: themeName
+                });
+
+                const themeEmbed = new EmbedBuilder()
+                    .setTitle('🎭 Theme Updated!')
+                    .setDescription(`Your profile theme has been changed to **${themeName}**`)
+                    .setColor('#9945ff')
+                    .setTimestamp();
+
+                await interaction.reply({
+                    embeds: [themeEmbed],
+                    ephemeral: true
+                });
+                break;
+
+            case 'color_modal':
+                const colorValue = interaction.fields.getTextInputValue('color_value');
+                
+                // Validate hex color
+                if (!/^#[0-9A-F]{6}$/i.test(colorValue)) {
+                    return await interaction.reply({
+                        content: '❌ Invalid color format. Please use a valid hex color (e.g., #9945ff)',
+                        ephemeral: true
+                    });
+                }
+
+                // Update profile color
+                await storage.updateProfile(user.id, {
+                    favoriteColor: colorValue
+                });
+
+                const colorEmbed = new EmbedBuilder()
+                    .setTitle('🎨 Color Updated!')
+                    .setDescription(`Your favorite color has been changed to **${colorValue}**`)
+                    .setColor(colorValue)
+                    .setTimestamp();
+
+                await interaction.reply({
+                    embeds: [colorEmbed],
+                    ephemeral: true
+                });
+                break;
+
+            case 'title_modal':
+                const titleValue = interaction.fields.getTextInputValue('title_value');
+                
+                // Update profile title
+                await storage.updateProfile(user.id, {
+                    customTitle: titleValue || null
+                });
+
+                const titleEmbed = new EmbedBuilder()
+                    .setTitle('📝 Title Updated!')
+                    .setDescription(titleValue ? `Your custom title has been set to **${titleValue}**` : 'Your custom title has been removed')
+                    .setColor('#9945ff')
+                    .setTimestamp();
+
+                await interaction.reply({
+                    embeds: [titleEmbed],
+                    ephemeral: true
+                });
+                break;
+
+            case 'status_modal':
+                const statusValue = interaction.fields.getTextInputValue('status_value');
+                
+                // Update profile status
+                await storage.updateProfile(user.id, {
+                    customStatus: statusValue || null
+                });
+
+                const statusEmbed = new EmbedBuilder()
+                    .setTitle('💬 Status Updated!')
+                    .setDescription(statusValue ? `Your custom status has been set to **${statusValue}**` : 'Your custom status has been removed')
+                    .setColor('#9945ff')
+                    .setTimestamp();
+
+                await interaction.reply({
+                    embeds: [statusEmbed],
+                    ephemeral: true
+                });
+                break;
+
+            default:
+                await interaction.reply({
+                    content: '❌ Unknown customization modal.',
+                    ephemeral: true
+                });
+        }
+
+    } catch (error) {
+        console.error('Error handling profile customization modal:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing your customization.',
             ephemeral: true
         });
     }

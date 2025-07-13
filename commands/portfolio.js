@@ -273,7 +273,7 @@ module.exports = {
 
         if (portfolioName) {
             // Show specific portfolio
-            const portfolio = portfolios.find(p => p.name.toLowerCase() === portfolioName.toLowerCase());
+            const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
             if (!portfolio) {
                 return await interaction.reply({
                     content: '❌ Portfolio not found.',
@@ -407,7 +407,7 @@ module.exports = {
         const amount = interaction.options.getNumber('amount');
 
         const portfolios = await storage.getUserPortfolios(user.id);
-        const portfolio = portfolios.find(p => p.name.toLowerCase() === portfolioName.toLowerCase());
+        const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
         
         if (!portfolio) {
             return await interaction.reply({
@@ -498,7 +498,7 @@ module.exports = {
     async handleRebalancePortfolio(interaction, user) {
         const portfolioName = interaction.options.getString('portfolio');
         const portfolios = await storage.getUserPortfolios(user.id);
-        const portfolio = portfolios.find(p => p.name.toLowerCase() === portfolioName.toLowerCase());
+        const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
         
         if (!portfolio) {
             return await interaction.reply({
@@ -600,7 +600,7 @@ module.exports = {
 
         let targetPortfolios = portfolios;
         if (portfolioName) {
-            const portfolio = portfolios.find(p => p.name.toLowerCase() === portfolioName.toLowerCase());
+            const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
             if (!portfolio) {
                 return await interaction.reply({
                     content: '❌ Portfolio not found.',
