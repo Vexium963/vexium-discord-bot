@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits } = require('discord.js');
 const { storage } = require('../server/storage');
 
 module.exports = {
@@ -45,55 +45,76 @@ module.exports = {
                 });
             }
 
-            // Start linking process
-            const linkingEmbed = new EmbedBuilder()
-                .setTitle('🔗 Link Phantom Wallet')
-                .setDescription('To link your Phantom wallet, please follow these steps:')
+            // Create wallet linking ticket
+            const guild = interaction.guild;
+            const member = interaction.member;
+            
+            // Create ticket channel
+            const ticketChannel = await guild.channels.create({
+                name: `wallet-${user.username}-${Date.now()}`,
+                type: ChannelType.GuildText,
+                parent: null,
+                permissionOverwrites: [
+                    {
+                        id: guild.id,
+                        deny: [PermissionFlagsBits.ViewChannel]
+                    },
+                    {
+                        id: member.id,
+                        allow: [
+                            PermissionFlagsBits.ViewChannel,
+                            PermissionFlagsBits.SendMessages,
+                            PermissionFlagsBits.ReadMessageHistory
+                        ]
+                    }
+                ]
+            });
+
+            // Create ticket in database
+            await storage.createTicket({
+                channelId: ticketChannel.id,
+                userId: user.id,
+                guildId: guild.id,
+                type: 'wallet_linking',
+                status: 'open'
+            });
+
+            // Send wallet linking instructions in ticket
+            const walletEmbed = new EmbedBuilder()
+                .setTitle('🔗 Wallet Linking')
+                .setDescription('Welcome to your wallet linking ticket! Please follow these steps:')
                 .addFields(
-                    { name: 'Step 1', value: 'Open your Phantom wallet', inline: false },
-                    { name: 'Step 2', value: 'Copy your wallet address', inline: false },
-                    { name: 'Step 3', value: 'Select "Enter Wallet Address" from the dropdown', inline: false },
-                    { name: 'Step 4', value: 'Paste your address and click confirm', inline: false }
+                    { name: '📱 Step 1', value: 'Open your Phantom wallet app or browser extension', inline: false },
+                    { name: '📋 Step 2', value: 'Copy your wallet address (it starts with letters/numbers)', inline: false },
+                    { name: '💬 Step 3', value: 'Paste your wallet address in this channel', inline: false },
+                    { name: '✅ Step 4', value: 'I will verify and link your wallet automatically', inline: false }
+                )
+                .addFields(
+                    { name: '⚠️ Important', value: 'Only paste your PUBLIC wallet address, never your private key or seed phrase!', inline: false },
+                    { name: '🔐 Security', value: 'Your wallet address is safe to share - it\'s like your account number', inline: false }
                 )
                 .setColor('#9945ff')
                 .setTimestamp();
 
-            const selectMenu = new StringSelectMenuBuilder()
-                .setCustomId('wallet_action_select')
-                .setPlaceholder('Choose an action...')
-                .addOptions([
-                    {
-                        label: 'Enter Wallet Address',
-                        description: 'Input your Phantom wallet address',
-                        value: 'enter_address',
-                        emoji: '📝'
-                    },
-                    {
-                        label: 'Cancel Linking',
-                        description: 'Cancel the wallet linking process',
-                        value: 'cancel_linking',
-                        emoji: '❌'
-                    }
-                ]);
+            const closeButton = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('close_ticket')
+                        .setLabel('Close Ticket')
+                        .setStyle(ButtonStyle.Danger)
+                        .setEmoji('🔒')
+                );
 
-            const linkingRow = new ActionRowBuilder()
-                .addComponents(selectMenu);
-
-            await interaction.reply({
-                embeds: [linkingEmbed],
-                components: [linkingRow],
-                ephemeral: true
+            await ticketChannel.send({
+                content: `<@${user.discordId}> Your wallet linking ticket has been created!`,
+                embeds: [walletEmbed],
+                components: [closeButton]
             });
 
-            // Store linking session
-            if (!interaction.client.linkingSessions) {
-                interaction.client.linkingSessions = new Map();
-            }
-            
-            interaction.client.linkingSessions.set(interaction.user.id, {
-                userId: user.id,
-                walletId: wallet.id,
-                stage: 'awaiting_address'
+            // Reply to user with ticket info
+            await interaction.reply({
+                content: `✅ Wallet linking ticket created! Please check ${ticketChannel} to link your Phantom wallet.`,
+                ephemeral: true
             });
 
         } catch (error) {

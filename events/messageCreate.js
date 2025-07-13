@@ -151,9 +151,28 @@ async function handleGuildMessage(message) {
             return;
         }
         
-        // Handle linkwallet command specially for modal support
+        // Handle linkwallet command specially for ticket creation
         if (commandName === 'linkwallet') {
-            return await message.reply('📱 **Wallet Linking**\n\nFor the best experience with wallet linking, please use the slash command: `/linkwallet`\n\nThis ensures the wallet address input modal works correctly and provides a secure way to link your Phantom wallet.');
+            // Create a mock interaction for the linkwallet command to create a ticket
+            const mockInteraction = {
+                user: message.author,
+                member: message.member,
+                guild: message.guild,
+                channel: message.channel,
+                client: message.client,
+                reply: async (content) => {
+                    if (typeof content === 'string') {
+                        return await message.reply(content);
+                    } else if (content.embeds) {
+                        return await message.reply({ embeds: content.embeds });
+                    } else {
+                        return await message.reply(content);
+                    }
+                }
+            };
+            
+            await command.execute(mockInteraction);
+            return;
         }
         
         // Create a mock interaction object for compatibility with existing commands
@@ -266,11 +285,139 @@ async function handleNonCommandMessage(message) {
 }
 
 async function handleTicketMessage(message, ticket) {
+    const { EmbedBuilder } = require('discord.js');
+    
     try {
         // Only handle messages in active tickets
         if (ticket.status !== 'open') return;
         
-        // Don't respond to the ticket creator's first message
+        // Handle wallet linking ticket messages
+        if (ticket.type === 'wallet_linking' && ticket.userId === message.author.id) {
+            const user = await storage.getUserByDiscordId(message.author.id);
+            if (!user) return;
+            
+            const content = message.content.trim();
+            
+            // Check if message looks like a wallet address (32-44 characters, alphanumeric)
+            if (content.length >= 32 && content.length <= 44 && /^[1-9A-HJ-NP-Za-km-z]+$/.test(content)) {
+                try {
+                    // Get user's wallet
+                    let wallet = await storage.getWallet(user.id);
+                    if (!wallet) {
+                        wallet = await storage.createWallet({
+                            userId: user.id,
+                            balance: '0',
+                            phantomAddress: null,
+                            isLinked: false
+                        });
+                    }
+                    
+                    // Check if wallet is already linked
+                    if (wallet.isLinked) {
+                        const alreadyLinkedEmbed = new EmbedBuilder()
+                            .setTitle('❌ Wallet Already Linked')
+                            .setDescription(`You already have a linked Phantom wallet: \`${wallet.phantomAddress}\``)
+                            .setColor('#ff0000')
+                            .setTimestamp();
+                        
+                        await message.reply({ embeds: [alreadyLinkedEmbed] });
+                        return;
+                    }
+                    
+                    // Link the wallet
+                    await storage.updateWallet(user.id, {
+                        phantomAddress: content,
+                        isLinked: true
+                    });
+                    
+                    const successEmbed = new EmbedBuilder()
+                        .setTitle('✅ Wallet Linked Successfully!')
+                        .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
+                        .addFields(
+                            { name: '🔗 Phantom Address', value: `\`${content}\``, inline: false },
+                            { name: '💰 Current Balance', value: `${wallet.balance || '0'} VXM`, inline: true },
+                            { name: '🎯 What\'s Next?', value: 'Use `/balance` to check your VXM balance\nUse `/help` to see all available commands', inline: false }
+                        )
+                        .setColor('#00ff00')
+                        .setTimestamp();
+                    
+                    await message.reply({ embeds: [successEmbed] });
+                    
+                    // Close the ticket after successful linking
+                    setTimeout(async () => {
+                        try {
+                            await storage.updateTicket(ticket.channelId, { status: 'closed' });
+                            await message.channel.send('🔒 This ticket will be closed in 30 seconds...');
+                            
+                            setTimeout(async () => {
+                                try {
+                                    await message.channel.delete();
+                                } catch (error) {
+                                    console.error('Error deleting wallet ticket channel:', error);
+                                }
+                            }, 30000);
+                        } catch (error) {
+                            console.error('Error closing wallet ticket:', error);
+                        }
+                    }, 5000);
+                    
+                } catch (error) {
+                    console.error('Error linking wallet:', error);
+                    
+                    const errorEmbed = new EmbedBuilder()
+                        .setTitle('❌ Wallet Linking Failed')
+                        .setDescription('An error occurred while linking your wallet. Please try again.')
+                        .setColor('#ff0000')
+                        .setTimestamp();
+                    
+                    await message.reply({ embeds: [errorEmbed] });
+                }
+            } else if (content.length > 10) {
+                // If message is long enough but doesn't match wallet format
+                const invalidEmbed = new EmbedBuilder()
+                    .setTitle('❌ Invalid Wallet Address')
+                    .setDescription('The address you provided doesn\'t appear to be a valid Phantom wallet address.')
+                    .addFields(
+                        { name: '📋 Required Format', value: 'Phantom wallet addresses are 32-44 characters long and contain only letters and numbers', inline: false },
+                        { name: '🔍 Example', value: '`9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM`', inline: false },
+                        { name: '🔄 Try Again', value: 'Please copy your wallet address from Phantom and paste it here', inline: false }
+                    )
+                    .setColor('#ff9900')
+                    .setTimestamp();
+                
+                await message.reply({ embeds: [invalidEmbed] });
+            }
+            return;
+        }
+        
+        // Handle verification ticket messages
+        if (ticket.type === 'verification' && ticket.userId === message.author.id) {
+            const user = await storage.getUserByDiscordId(message.author.id);
+            if (!user) return;
+            
+            const content = message.content.toLowerCase().trim();
+            
+            // Check for verification responses
+            if (content.includes('yes') || content.includes('confirm') || content.includes('verified')) {
+                // Mark user as verified
+                await storage.updateUser(user.id, { isVerified: true });
+                
+                const successEmbed = new EmbedBuilder()
+                    .setTitle('✅ Verification Successful')
+                    .setDescription('Your account has been verified!')
+                    .addFields(
+                        { name: '🎉 Welcome to Vexium!', value: 'You now have full access to all economy features.', inline: false },
+                        { name: '💰 Next Steps', value: 'Use `/profile` to set up your profile\nUse `/balance` to check your VXM balance', inline: false }
+                    )
+                    .setColor('#00ff00')
+                    .setTimestamp();
+                
+                await message.reply({ embeds: [successEmbed] });
+            }
+            return;
+        }
+        
+        // Don't respond to the ticket creator's other messages
         if (ticket.userId === message.author.id) return;
         
         // If this is a staff member responding, mark them as assigned
