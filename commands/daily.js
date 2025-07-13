@@ -22,8 +22,19 @@ module.exports = {
             // Check if user has a linked wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
+                const noWalletEmbed = new EmbedBuilder()
+                    .setTitle('🔗 Wallet Required')
+                    .setDescription('Link your Phantom wallet to claim daily rewards!')
+                    .addFields(
+                        { name: '💎 Daily Rewards', value: '$0.50 base + streak bonus', inline: true },
+                        { name: '🔥 Streak Bonus', value: '+$0.05 per day (max $2.50)', inline: true },
+                        { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
+                    )
+                    .setColor('#ff6b6b')
+                    .setTimestamp();
+                
                 return await interaction.reply({
-                    content: '❌ You need to link your Phantom wallet first to claim daily rewards. Use `,linkwallet` to get started.',
+                    embeds: [noWalletEmbed],
                     ephemeral: true
                 });
             }
@@ -40,8 +51,19 @@ module.exports = {
                 const hours = Math.floor(timeUntilReset / (1000 * 60 * 60));
                 const minutes = Math.floor((timeUntilReset % (1000 * 60 * 60)) / (1000 * 60));
                 
+                const cooldownEmbed = new EmbedBuilder()
+                    .setTitle('⏰ Daily Reward Claimed')
+                    .setDescription('You\'ve already claimed your daily reward today!')
+                    .addFields(
+                        { name: '🔄 Next Claim', value: `${hours}h ${minutes}m`, inline: true },
+                        { name: '🔥 Current Streak', value: `${currentStreak || 0} days`, inline: true },
+                        { name: '💡 Tip', value: 'Come back tomorrow for more rewards!', inline: true }
+                    )
+                    .setColor('#ffa500')
+                    .setTimestamp();
+                
                 return await interaction.reply({
-                    content: `❌ You've already claimed your daily reward today! Come back in ${hours}h ${minutes}m.`,
+                    embeds: [cooldownEmbed],
                     ephemeral: true
                 });
             }

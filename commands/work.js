@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { storage } = require('../server/storage');
 
 // Work activities with USD-based rewards and cooldowns
@@ -8,6 +8,7 @@ const getWorkActivities = (tokenManager) => [
         usdReward: [0.20, 0.30], 
         cooldown: 2 * 60 * 60 * 1000, 
         emoji: '⛏️',
+        description: 'Mine digital gold in the blockchain',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.10;
             return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
@@ -18,6 +19,7 @@ const getWorkActivities = (tokenManager) => [
         usdReward: [0.25, 0.40], 
         cooldown: 3 * 60 * 60 * 1000, 
         emoji: '📈',
+        description: 'Make profitable trades in the market',
         getTokenReward: () => {
             const usdAmount = 0.25 + Math.random() * 0.15;
             return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
@@ -28,6 +30,7 @@ const getWorkActivities = (tokenManager) => [
         usdReward: [0.35, 0.50], 
         cooldown: 4 * 60 * 60 * 1000, 
         emoji: '💻',
+        description: 'Write code and build applications',
         getTokenReward: () => {
             const usdAmount = 0.35 + Math.random() * 0.15;
             return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
@@ -38,6 +41,7 @@ const getWorkActivities = (tokenManager) => [
         usdReward: [0.15, 0.25], 
         cooldown: 1 * 60 * 60 * 1000, 
         emoji: '🏦',
+        description: 'Validate transactions and earn rewards',
         getTokenReward: () => {
             const usdAmount = 0.15 + Math.random() * 0.10;
             return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
@@ -48,6 +52,7 @@ const getWorkActivities = (tokenManager) => [
         usdReward: [0.20, 0.35], 
         cooldown: 90 * 60 * 1000, 
         emoji: '🌾',
+        description: 'Harvest tokens from DeFi protocols',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.15;
             return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
@@ -58,19 +63,7 @@ const getWorkActivities = (tokenManager) => [
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('work')
-        .setDescription('Work to earn Vexium tokens')
-        .addStringOption(option =>
-            option.setName('activity')
-                .setDescription('Choose your work activity')
-                .setRequired(false)
-                .addChoices(
-                    { name: '⛏️ Mining (50-150 VXM, 2h cooldown)', value: 'mining' },
-                    { name: '📈 Trading (75-200 VXM, 3h cooldown)', value: 'trading' },
-                    { name: '💻 Coding (100-250 VXM, 4h cooldown)', value: 'coding' },
-                    { name: '🏦 Staking (25-75 VXM, 1h cooldown)', value: 'staking' },
-                    { name: '🌾 Farming (40-120 VXM, 1.5h cooldown)', value: 'farming' }
-                )
-        ),
+        .setDescription('💼 Work to earn Vexium - Choose from various jobs!'),
 
     async execute(interaction) {
         try {
@@ -88,142 +81,254 @@ module.exports = {
             // Check if user has a linked wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
+                const noWalletEmbed = new EmbedBuilder()
+                    .setTitle('🔗 Wallet Required')
+                    .setDescription('You need to link your Phantom wallet to start working!')
+                    .addFields(
+                        { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
+                    )
+                    .setColor('#ff6b6b');
+                
                 return await interaction.reply({
-                    content: '❌ You need to link your Phantom wallet first to work and earn tokens. Use `,linkwallet` to get started.',
+                    embeds: [noWalletEmbed],
                     ephemeral: true
                 });
             }
 
-            const activityName = interaction.options.getString('activity');
-            
-            // If no activity specified, show available activities
-            if (!activityName) {
-                const tokenManager = interaction.client.tokenManager;
-                const workActivities = getWorkActivities(tokenManager);
-                
-                const embed = new EmbedBuilder()
-                    .setTitle('💼 Work Activities')
-                    .setDescription('Choose an activity to start working and earning Vexium tokens!')
-                    .setColor('#4a90e2')
-                    .setTimestamp();
-
-                workActivities.forEach(activity => {
-                    const cooldownHours = activity.cooldown / (1000 * 60 * 60);
-                    const minTokens = tokenManager.usdToTokens(activity.usdReward[0]);
-                    const maxTokens = tokenManager.usdToTokens(activity.usdReward[1]);
-                    
-                    embed.addFields({
-                        name: `${activity.emoji} ${activity.name}`,
-                        value: `**Reward:** ${minTokens}-${maxTokens} Vexium\n**Cooldown:** ${cooldownHours}h`,
-                        inline: true
-                    });
-                });
-
-                embed.addFields({
-                    name: '📝 How to Work',
-                    value: 'Use `/work activity:[activity]` or `,work [activity]` to start working!',
-                    inline: false
-                });
-
-                return await interaction.reply({ embeds: [embed] });
-            }
-
-            // Get token manager and work activities
             const tokenManager = interaction.client.tokenManager;
             const workActivities = getWorkActivities(tokenManager);
             
-            // Find the selected activity
-            const activity = workActivities.find(a => a.name.toLowerCase() === activityName.toLowerCase());
-            if (!activity) {
-                return await interaction.reply({
-                    content: '❌ Invalid activity. Use `/work` to see available activities.',
-                    ephemeral: true
-                });
-            }
-
-            // Check cooldown
-            const lastWork = wallet.lastWorkTimes ? JSON.parse(wallet.lastWorkTimes) : {};
-            const lastWorkTime = lastWork[activityName] ? new Date(lastWork[activityName]) : null;
-            const now = new Date();
+            // Show interactive job selection
+            const currentPage = 0;
+            const currentJob = workActivities[currentPage];
             
-            if (lastWorkTime && (now - lastWorkTime) < activity.cooldown) {
-                const timeLeft = activity.cooldown - (now - lastWorkTime);
-                const hours = Math.floor(timeLeft / (1000 * 60 * 60));
-                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-                
-                return await interaction.reply({
-                    content: `❌ You're still recovering from ${activity.name}! Try again in ${hours}h ${minutes}m.`,
-                    ephemeral: true
-                });
-            }
-
-            // Calculate random USD reward and convert to tokens
-            const rewardData = activity.getTokenReward();
-            const { usdAmount, tokenAmount } = rewardData;
-            
-            // Distribute real tokens using token manager with USD amount
-            const distribution = await tokenManager.addTokens(
-                interaction.user.id,
-                tokenAmount,
-                `Work reward - ${activity.name}`,
-                'work_reward',
-                usdAmount
-            );
-            
-            if (!distribution.success) {
-                return await interaction.reply({
-                    content: `❌ Failed to distribute tokens: ${distribution.error}`,
-                    ephemeral: true
-                });
-            }
-
-            // Update work times
-            lastWork[activityName] = now.toISOString();
-            
-            await storage.updateWallet(user.id, {
-                lastWorkTimes: JSON.stringify(lastWork)
-            });
-
-            // Work completion messages
-            const workMessages = {
-                mining: ['You struck digital gold!', 'Your pickaxe found precious tokens!', 'The mines were generous today!'],
-                trading: ['Your trades were profitable!', 'Market timing was perfect!', 'You made some smart moves!'],
-                coding: ['Your code compiled successfully!', 'Bug-free deployment achieved!', 'The client loved your work!'],
-                staking: ['Your stake rewards came in!', 'Passive income generated!', 'Your tokens worked for you!'],
-                farming: ['Your crops yielded well!', 'The harvest was bountiful!', 'Nature provided generously!']
-            };
-
-            const message = workMessages[activityName][Math.floor(Math.random() * workMessages[activityName].length)];
-            const nextAvailable = new Date(now.getTime() + activity.cooldown);
-
             const embed = new EmbedBuilder()
-                .setTitle(`${activity.emoji} Work Complete!`)
-                .setDescription(message)
+                .setTitle('💼 Choose Your Work')
+                .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
                 .addFields(
-                    { name: '💼 Activity', value: activity.name, inline: true },
-                    { name: '💰 Earned', value: `${distribution.netAmount} Vexium`, inline: true },
-                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
-                    { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false }
+                    { name: '💰 Reward', value: `$${currentJob.usdReward[0].toFixed(2)} - $${currentJob.usdReward[1].toFixed(2)}`, inline: true },
+                    { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
+                    { name: '📊 Page', value: `${currentPage + 1} / ${workActivities.length}`, inline: true }
                 )
-                .setColor('#00ff88')
-                .setTimestamp()
-                .setFooter({ text: 'Keep working to build your Vexium fortune!' });
+                .setColor('#4a90e2')
+                .setFooter({ text: 'Use buttons to browse jobs and select one!' })
+                .setTimestamp();
 
-            // Add transaction info if real distribution occurred
-            if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {
-                embed.addFields({
-                    name: '🔗 Transaction', 
-                    value: `[View on Solscan](${distribution.explorerUrl})`,
-                    inline: false
-                });
-            }
+            const buttons = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`work_prev_${currentPage}`)
+                        .setLabel('◀️ Previous')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(currentPage === 0),
+                    new ButtonBuilder()
+                        .setCustomId(`work_select_${currentJob.name.toLowerCase()}_${currentPage}`)
+                        .setLabel(`${currentJob.emoji} Work Here!`)
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId(`work_next_${currentPage}`)
+                        .setLabel('Next ▶️')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setDisabled(currentPage === workActivities.length - 1)
+                );
 
-            await interaction.reply({ embeds: [embed] });
+            return await interaction.reply({
+                embeds: [embed],
+                components: [buttons]
+            });
 
         } catch (error) {
             console.error('Error in work command:', error);
             await interaction.reply({
-                content: '❌ An error occurred while working. Please try again.',
+                content: '❌ An error occurred while processing your work request.',
+                ephemeral: true
+            });
+        }
+    },
+
+    async handleWorkButton(interaction) {
+        const [action, param1, param2] = interaction.customId.split('_').slice(1);
+        
+        try {
+            let user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    discriminator: interaction.user.discriminator,
+                    avatarUrl: interaction.user.displayAvatarURL()
+                });
+            }
+
+            const tokenManager = interaction.client.tokenManager;
+            const workActivities = getWorkActivities(tokenManager);
+            
+            if (action === 'prev' || action === 'next') {
+                const currentPage = parseInt(param1);
+                const newPage = action === 'prev' ? currentPage - 1 : currentPage + 1;
+                
+                if (newPage < 0 || newPage >= workActivities.length) return;
+                
+                const currentJob = workActivities[newPage];
+                
+                const embed = new EmbedBuilder()
+                    .setTitle('💼 Choose Your Work')
+                    .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
+                    .addFields(
+                        { name: '💰 Reward', value: `$${currentJob.usdReward[0].toFixed(2)} - $${currentJob.usdReward[1].toFixed(2)}`, inline: true },
+                        { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
+                        { name: '📊 Page', value: `${newPage + 1} / ${workActivities.length}`, inline: true }
+                    )
+                    .setColor('#4a90e2')
+                    .setFooter({ text: 'Use buttons to browse jobs and select one!' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId(`work_prev_${newPage}`)
+                            .setLabel('◀️ Previous')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setDisabled(newPage === 0),
+                        new ButtonBuilder()
+                            .setCustomId(`work_select_${currentJob.name.toLowerCase()}_${newPage}`)
+                            .setLabel(`${currentJob.emoji} Work Here!`)
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId(`work_next_${newPage}`)
+                            .setLabel('Next ▶️')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setDisabled(newPage === workActivities.length - 1)
+                    );
+
+                await interaction.update({
+                    embeds: [embed],
+                    components: [buttons]
+                });
+                
+            } else if (action === 'select') {
+                const activityName = param1;
+                const activity = workActivities.find(a => a.name.toLowerCase() === activityName);
+                
+                if (!activity) {
+                    return await interaction.reply({
+                        content: '❌ Invalid activity selected.',
+                        ephemeral: true
+                    });
+                }
+
+                // Check if user has a linked wallet
+                const wallet = await storage.getWallet(user.id);
+                if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
+                    const noWalletEmbed = new EmbedBuilder()
+                        .setTitle('🔗 Wallet Required')
+                        .setDescription('You need to link your Phantom wallet to start working!')
+                        .addFields(
+                            { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
+                        )
+                        .setColor('#ff6b6b');
+                    
+                    return await interaction.reply({
+                        embeds: [noWalletEmbed],
+                        ephemeral: true
+                    });
+                }
+
+                // Check cooldown
+                const lastWork = wallet.lastWorkTimes ? JSON.parse(wallet.lastWorkTimes) : {};
+                const lastWorkTime = lastWork[activityName] ? new Date(lastWork[activityName]) : null;
+                const now = new Date();
+                
+                if (lastWorkTime && (now - lastWorkTime) < activity.cooldown) {
+                    const timeLeft = activity.cooldown - (now - lastWorkTime);
+                    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    const cooldownEmbed = new EmbedBuilder()
+                        .setTitle('⏰ Still On Cooldown')
+                        .setDescription(`You're still recovering from ${activity.name}!`)
+                        .addFields(
+                            { name: '⏱️ Time Left', value: `${hours}h ${minutes}m`, inline: true },
+                            { name: '💡 Tip', value: 'Try a different job or come back later!', inline: true }
+                        )
+                        .setColor('#ffa500');
+                    
+                    return await interaction.reply({
+                        embeds: [cooldownEmbed],
+                        ephemeral: true
+                    });
+                }
+
+                // Calculate reward
+                const rewardData = activity.getTokenReward();
+                const { usdAmount, tokenAmount } = rewardData;
+                
+                // Distribute real tokens
+                const distribution = await tokenManager.addTokens(
+                    interaction.user.id,
+                    tokenAmount,
+                    `Work reward - ${activity.name}`,
+                    'work_reward',
+                    usdAmount
+                );
+                
+                if (!distribution.success) {
+                    return await interaction.reply({
+                        content: `❌ Failed to distribute tokens: ${distribution.error}`,
+                        ephemeral: true
+                    });
+                }
+
+                // Update work times
+                lastWork[activityName] = now.toISOString();
+                await storage.updateWallet(user.id, {
+                    lastWorkTimes: JSON.stringify(lastWork)
+                });
+
+                // Create transaction record
+                await storage.createTransaction({
+                    fromUserId: null,
+                    toUserId: user.id,
+                    amount: tokenAmount.toString(),
+                    type: 'work_reward',
+                    description: `Work reward - ${activity.name}`,
+                    status: 'completed'
+                });
+
+                // Success messages
+                const workMessages = {
+                    mining: ['🎯 You struck digital gold!', '💎 Found precious tokens in the blockchain!', '⚡ The mining rig was profitable today!'],
+                    trading: ['📊 Your trades were profitable!', '🎯 Perfect market timing!', '💹 Smart trading decisions paid off!'],
+                    coding: ['🚀 Your code deployed successfully!', '✅ Bug-free implementation achieved!', '💻 The client loved your work!'],
+                    staking: ['🏦 Validation rewards earned!', '💰 Passive income generated!', '🔐 Your stake secured the network!'],
+                    farming: ['🌾 Harvest was bountiful!', '🚜 DeFi protocols yielded well!', '🌱 Your farming strategy worked!']
+                };
+
+                const randomMessage = workMessages[activityName.toLowerCase()][Math.floor(Math.random() * workMessages[activityName.toLowerCase()].length)];
+
+                // Success embed
+                const successEmbed = new EmbedBuilder()
+                    .setTitle(`${activity.emoji} Work Complete!`)
+                    .setDescription(randomMessage)
+                    .addFields(
+                        { name: '💰 Earned', value: `${tokenAmount.toFixed(2)} Vexium`, inline: true },
+                        { name: '💵 USD Value', value: `$${usdAmount.toFixed(2)}`, inline: true },
+                        { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true }
+                    )
+                    .setColor('#00ff00')
+                    .setFooter({ text: 'Keep grinding! 💪' })
+                    .setTimestamp();
+
+                await interaction.update({
+                    embeds: [successEmbed],
+                    components: []
+                });
+            }
+            
+        } catch (error) {
+            console.error('Error handling work button:', error);
+            await interaction.reply({
+                content: '❌ An error occurred while processing your work.',
                 ephemeral: true
             });
         }

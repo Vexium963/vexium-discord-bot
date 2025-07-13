@@ -99,6 +99,15 @@ async function handleButtonInteraction(interaction) {
     const customId = interaction.customId;
     
     try {
+        // Handle work buttons
+        if (customId.startsWith('work_')) {
+            const workCommand = interaction.client.commands.get('work');
+            if (workCommand && workCommand.handleWorkButton) {
+                await workCommand.handleWorkButton(interaction);
+            }
+            return;
+        }
+        
         // Handle ticket system buttons
         if (customId.startsWith('start_verification') || customId === 'close_ticket') {
             if (customId === 'close_ticket') {
