@@ -40,12 +40,12 @@ const REAL_ESTATE_CATEGORIES = {
         name: '🏢 Businesses',
         emoji: '🏢',
         items: [
-            { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 9 },
-            { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 15 },
-            { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 36 },
-            { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 70 },
-            { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 105 },
-            { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 450 }
+            { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 8 },
+            { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 20 },
+            { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 50 },
+            { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 90 },
+            { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 140 },
+            { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 500 }
         ]
     }
 };
@@ -138,6 +138,11 @@ module.exports = {
             subcommand
                 .setName('income')
                 .setDescription('💰 View income from your business properties')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('sell')
+                .setDescription('💵 Sell your real estate properties')
         ),
 
     async execute(interaction) {
@@ -178,6 +183,9 @@ module.exports = {
                 break;
             case 'income':
                 await handleBusinessIncome(interaction, user, wallet, tatsuDesign);
+                break;
+            case 'sell':
+                await handleSellProperty(interaction, user, wallet, tatsuDesign);
                 break;
         }
     }
@@ -604,24 +612,22 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
                 if (businessData) {
                     const monthlyReturn = businessData.monthlyReturn;
                     const investment = parseFloat(purchase.price);
-                    const roi = ((monthlyReturn * 12) / investment * 100).toFixed(1);
                     
                     totalMonthlyIncome += monthlyReturn;
                     totalInvestment += investment;
                     
                     businessList += `${businessData.emoji} **${purchase.title}**\n`;
                     businessList += `💰 Investment: $${investment}\n`;
-                    businessList += `📈 Monthly: $${monthlyReturn} (${roi}% ROI)\n\n`;
+                    businessList += `📈 Monthly: $${monthlyReturn}\n\n`;
                 }
             });
 
-            const totalRoi = ((totalMonthlyIncome * 12) / totalInvestment * 100).toFixed(1);
             const yearlyIncome = totalMonthlyIncome * 12;
 
             embed.addFields(
                 {
                     name: '📊 Portfolio Summary',
-                    value: `**Total Investment:** $${totalInvestment.toFixed(2)}\n**Monthly Income:** $${totalMonthlyIncome}\n**Yearly Income:** $${yearlyIncome}\n**Portfolio ROI:** ${totalRoi}%`,
+                    value: `**Total Investment:** $${totalInvestment.toFixed(2)}\n**Monthly Income:** $${totalMonthlyIncome}\n**Yearly Income:** $${yearlyIncome}`,
                     inline: false
                 },
                 {
@@ -671,6 +677,107 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
         console.error('Error displaying business income:', error);
         await interaction.reply({
             content: '❌ Error loading business income report. Please try again.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleSellProperty(interaction, user, wallet, tatsuDesign) {
+    try {
+        // Get user's real estate purchases
+        const purchases = await storage.getUserPurchases(user.id, 'real_estate');
+        
+        if (purchases.length === 0) {
+            const embed = new EmbedBuilder()
+                .setTitle('❌ No Properties to Sell')
+                .setDescription('You don\'t own any real estate properties yet.\n\nUse `/realestate browse` to purchase properties first.')
+                .setColor('#ED4245')
+                .setTimestamp();
+            
+            await interaction.reply({ embeds: [embed] });
+            return;
+        }
+
+        // Calculate inflation rates based on time owned (simple inflation system)
+        const now = new Date();
+        const propertiesWithInflation = purchases.map(purchase => {
+            const purchaseDate = new Date(purchase.createdAt);
+            const monthsOwned = Math.floor((now - purchaseDate) / (1000 * 60 * 60 * 24 * 30));
+            
+            // Inflation rate: 0.5% per month (6% annually)
+            const inflationRate = monthsOwned * 0.005;
+            const originalPrice = parseFloat(purchase.price);
+            const immediateValue = originalPrice * 0.8; // 80% immediate sell value
+            const inflatedValue = originalPrice * (1 + inflationRate);
+            
+            return {
+                ...purchase,
+                originalPrice,
+                immediateValue,
+                inflatedValue,
+                monthsOwned,
+                inflationRate: inflationRate * 100 // Convert to percentage
+            };
+        });
+
+        // Create sell property selection menu
+        const sellOptions = propertiesWithInflation.map((property, index) => {
+            const profit = property.inflatedValue > property.originalPrice ? 
+                `+$${(property.inflatedValue - property.originalPrice).toFixed(2)}` : 
+                `$${property.inflatedValue.toFixed(2)}`;
+            
+            return {
+                label: property.title,
+                value: `sell_${index}`,
+                description: `Immediate: $${property.immediateValue.toFixed(2)} | Inflated: ${profit}`,
+                emoji: property.emoji || '🏠'
+            };
+        });
+
+        const sellMenu = new StringSelectMenuBuilder()
+            .setCustomId('property_sell_select')
+            .setPlaceholder('Select a property to sell...')
+            .addOptions(sellOptions);
+
+        const embed = new EmbedBuilder()
+            .setTitle('💵 Sell Real Estate Properties')
+            .setDescription('Choose a property to sell. You have two options:\n\n' +
+                '🔥 **Immediate Sale**: Sell now for 80% of original price\n' +
+                '📈 **Market Value**: Wait for inflation to increase value over time\n\n' +
+                '*Inflation Rate: 0.5% per month (6% annually)*')
+            .setColor('#2B2D31')
+            .setTimestamp();
+
+        // Add properties overview
+        let propertiesOverview = '';
+        propertiesWithInflation.forEach(property => {
+            const isProfit = property.inflatedValue > property.originalPrice;
+            const profitText = isProfit ? 
+                `📈 **Profit**: +$${(property.inflatedValue - property.originalPrice).toFixed(2)}` :
+                `📉 **Value**: $${property.inflatedValue.toFixed(2)}`;
+            
+            propertiesOverview += `${property.emoji || '🏠'} **${property.title}**\n`;
+            propertiesOverview += `💰 **Original**: $${property.originalPrice.toFixed(2)}\n`;
+            propertiesOverview += `🔥 **Immediate**: $${property.immediateValue.toFixed(2)}\n`;
+            propertiesOverview += `${profitText}\n`;
+            propertiesOverview += `⏰ **Owned**: ${property.monthsOwned} months\n\n`;
+        });
+
+        embed.addFields({
+            name: '🏘️ Your Properties',
+            value: propertiesOverview,
+            inline: false
+        });
+
+        const row = new ActionRowBuilder()
+            .addComponents(sellMenu);
+
+        await interaction.reply({ embeds: [embed], components: [row] });
+
+    } catch (error) {
+        console.error('Error displaying sell properties:', error);
+        await interaction.reply({
+            content: '❌ Error loading your properties. Please try again.',
             ephemeral: true
         });
     }
