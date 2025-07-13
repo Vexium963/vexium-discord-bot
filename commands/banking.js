@@ -155,6 +155,16 @@ module.exports = {
             });
         }
 
+        // Check if user has linked wallet for real token operations
+        if (!wallet.isLinked && (subcommand === 'deposit' || subcommand === 'withdraw' || subcommand === 'loan' || subcommand === 'repay' || subcommand === 'invest' || subcommand === 'stake')) {
+            return await interaction.reply({
+                content: '❌ You need to link your Phantom wallet first to use banking services. Use `,linkwallet` to get started.',
+                ephemeral: true
+            });
+        }
+
+        const tokenManager = interaction.client.tokenManager;
+
         switch (subcommand) {
             case 'account':
                 let bankAccount = await storage.getBankingAccount(user.id);
@@ -171,12 +181,17 @@ module.exports = {
                     });
                 }
 
+                // Get real token balance
+                const tokenBalance = await tokenManager.getBalance(interaction.user.id);
+                const walletBalance = tokenBalance.success ? tokenBalance.balance : 0;
+
                 const accountEmbed = new EmbedBuilder()
                     .setTitle('🏦 Banking Account')
                     .setDescription(`Account holder: ${interaction.user.username}`)
                     .addFields(
                         { name: 'Account Number', value: bankAccount.accountNumber, inline: true },
-                        { name: 'Balance', value: `${bankAccount.balance} VXM`, inline: true },
+                        { name: 'Bank Balance', value: `${bankAccount.balance} VXM`, inline: true },
+                        { name: 'Wallet Balance', value: `${walletBalance.toFixed(2)} VXM`, inline: true },
                         { name: 'Interest Rate', value: `${(parseFloat(bankAccount.interestRate) * 100).toFixed(2)}%`, inline: true },
                         { name: 'Credit Score', value: bankAccount.creditScore.toString(), inline: true },
                         { name: 'Account Status', value: bankAccount.isActive ? '✅ Active' : '❌ Inactive', inline: true }
@@ -191,9 +206,11 @@ module.exports = {
             case 'deposit':
                 const depositAmount = interaction.options.getNumber('amount');
                 
-                if (parseFloat(wallet.vexiumBalance) < depositAmount) {
+                // Check if user has enough balance
+                const balanceCheck = await tokenManager.hasBalance(interaction.user.id, depositAmount);
+                if (!balanceCheck.success || !balanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: '❌ Insufficient funds in your wallet.',
+                        content: `❌ Insufficient balance. You need ${depositAmount} VXM but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
                         ephemeral: true
                     });
                 }
@@ -210,34 +227,33 @@ module.exports = {
                     });
                 }
 
-                // Update wallet balance
-                const newWalletBalance = parseFloat(wallet.vexiumBalance) - depositAmount;
-                await storage.updateWallet(user.id, {
-                    vexiumBalance: newWalletBalance.toString()
-                });
+                // Remove tokens from wallet (bank deposit)
+                const removal = await tokenManager.removeTokens(
+                    interaction.user.id,
+                    depositAmount,
+                    'Bank deposit',
+                    'bank_deposit'
+                );
+
+                if (!removal.success) {
+                    return await interaction.reply({
+                        content: `❌ Deposit failed: ${removal.error}`,
+                        ephemeral: true
+                    });
+                }
 
                 // Update bank account balance
-                const newBankBalance = parseFloat(depositAccount.balance) + depositAmount;
+                const newBankBalanceDeposit = parseFloat(depositAccount.balance) + depositAmount;
                 await storage.updateBankingAccount(user.id, {
-                    balance: newBankBalance.toString()
-                });
-
-                // Create transaction record
-                await storage.createTransaction({
-                    fromUserId: user.id,
-                    toUserId: null,
-                    amount: depositAmount.toString(),
-                    transactionType: 'bank_deposit',
-                    description: 'Bank deposit',
-                    status: 'completed'
+                    balance: newBankBalanceDeposit.toString()
                 });
 
                 const depositEmbed = new EmbedBuilder()
                     .setTitle('💰 Deposit Successful')
                     .setDescription(`You have deposited ${depositAmount} VXM into your bank account.`)
                     .addFields(
-                        { name: 'Wallet Balance', value: `${newWalletBalance} VXM`, inline: true },
-                        { name: 'Bank Balance', value: `${newBankBalance} VXM`, inline: true }
+                        { name: 'Wallet Balance', value: `${removal.newBalance.toFixed(2)} VXM`, inline: true },
+                        { name: 'Bank Balance', value: `${newBankBalanceDeposit.toFixed(2)} VXM`, inline: true }
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
@@ -269,31 +285,42 @@ module.exports = {
                     balance: newBankBalanceWithdraw.toString()
                 });
 
-                // Update wallet balance
-                const newWalletBalanceWithdraw = parseFloat(wallet.vexiumBalance) + withdrawAmount;
-                await storage.updateWallet(user.id, {
-                    vexiumBalance: newWalletBalanceWithdraw.toString()
-                });
+                // Add real tokens to wallet (bank withdrawal)
+                const addition = await tokenManager.addTokens(
+                    interaction.user.id,
+                    withdrawAmount,
+                    'Bank withdrawal',
+                    'bank_withdrawal'
+                );
 
-                // Create transaction record
-                await storage.createTransaction({
-                    fromUserId: null,
-                    toUserId: user.id,
-                    amount: withdrawAmount.toString(),
-                    transactionType: 'bank_withdrawal',
-                    description: 'Bank withdrawal',
-                    status: 'completed'
-                });
+                if (!addition.success) {
+                    // Rollback bank balance
+                    await storage.updateBankingAccount(user.id, {
+                        balance: withdrawAccount.balance
+                    });
+                    return await interaction.reply({
+                        content: `❌ Withdrawal failed: ${addition.error}`,
+                        ephemeral: true
+                    });
+                }
 
                 const withdrawEmbed = new EmbedBuilder()
                     .setTitle('💸 Withdrawal Successful')
                     .setDescription(`You have withdrawn ${withdrawAmount} VXM from your bank account.`)
                     .addFields(
-                        { name: 'Bank Balance', value: `${newBankBalanceWithdraw} VXM`, inline: true },
-                        { name: 'Wallet Balance', value: `${newWalletBalanceWithdraw} VXM`, inline: true }
+                        { name: 'Wallet Balance', value: `${addition.newBalance.toFixed(2)} VXM`, inline: true },
+                        { name: 'Bank Balance', value: `${newBankBalanceWithdraw.toFixed(2)} VXM`, inline: true }
                     )
                     .setColor('#ff9900')
                     .setTimestamp();
+
+                if (addition.txHash && !addition.txHash.startsWith('simulated_')) {
+                    withdrawEmbed.addFields({
+                        name: '🔗 Transaction', 
+                        value: `[View on Solscan](${addition.explorerUrl})`,
+                        inline: false
+                    });
+                }
 
                 await interaction.reply({ embeds: [withdrawEmbed] });
                 break;
@@ -333,21 +360,22 @@ module.exports = {
                     dueDate: new Date(Date.now() + loanTerm * 24 * 60 * 60 * 1000)
                 });
 
-                // Add loan amount to wallet
-                const newWalletBalanceLoan = parseFloat(wallet.vexiumBalance) + loanAmount;
-                await storage.updateWallet(user.id, {
-                    vexiumBalance: newWalletBalanceLoan.toString()
-                });
+                // Add loan amount as real tokens to wallet
+                const loanAddition = await tokenManager.addTokens(
+                    interaction.user.id,
+                    loanAmount,
+                    `Loan disbursement - ${loanTerm} days`,
+                    'loan_disbursement'
+                );
 
-                // Create transaction record
-                await storage.createTransaction({
-                    fromUserId: null,
-                    toUserId: user.id,
-                    amount: loanAmount.toString(),
-                    transactionType: 'loan_disbursement',
-                    description: `Loan disbursement - ${loanTerm} days`,
-                    status: 'completed'
-                });
+                if (!loanAddition.success) {
+                    // Remove the loan record if token distribution fails
+                    await storage.updateLoan(loan.id, { status: 'failed' });
+                    return await interaction.reply({
+                        content: `❌ Loan disbursement failed: ${loanAddition.error}`,
+                        ephemeral: true
+                    });
+                }
 
                 const loanEmbed = new EmbedBuilder()
                     .setTitle('📋 Loan Approved')
@@ -357,6 +385,7 @@ module.exports = {
                         { name: 'Amount', value: `${loanAmount} VXM`, inline: true },
                         { name: 'Interest Rate', value: `${(interestRate * 100).toFixed(2)}%`, inline: true },
                         { name: 'Term', value: `${loanTerm} days`, inline: true },
+                        { name: 'New Wallet Balance', value: `${loanAddition.newBalance.toFixed(2)} VXM`, inline: true },
                         { name: 'Monthly Payment', value: `${monthlyPayment.toFixed(2)} VXM`, inline: true },
                         { name: 'Due Date', value: `<t:${Math.floor(loan.dueDate.getTime() / 1000)}:F>`, inline: true }
                     )

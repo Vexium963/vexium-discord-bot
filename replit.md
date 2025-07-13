@@ -136,3 +136,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Token Manager**: Centralized token management for all commands (daily, work, risk, banking, marketplace)
 - **Risk Commands**: Updated rob, launder, slut commands to use real token transfers with penalties/rewards
 - **Bot Owner Configuration**: Configure command restricted to bot owner only, affects all servers globally
+- **Banking Integration**: Banking deposits, withdrawals, and loans now use real token transfers
+- **Marketplace Integration**: Buying items and bidding on auctions now uses real token transfers
+- **Transaction Security**: All marketplace and banking transactions include rollback mechanisms for failed token transfers
+- **Auction System**: Bidding reserves tokens and automatically refunds previous bidders using real tokens

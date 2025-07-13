@@ -134,6 +134,17 @@ module.exports = {
             });
         }
 
+        // Check if user has wallet for buy/bid commands
+        const wallet = await storage.getWallet(user.id);
+        if ((subcommand === 'buy' || subcommand === 'bid') && (!wallet || !wallet.isLinked)) {
+            return await interaction.reply({
+                content: '❌ You need to link your Phantom wallet first to buy items. Use `,linkwallet` to get started.',
+                ephemeral: true
+            });
+        }
+
+        const tokenManager = interaction.client.tokenManager;
+
         switch (subcommand) {
             case 'list':
                 const itemName = interaction.options.getString('item');
@@ -270,24 +281,28 @@ module.exports = {
                 }
 
                 const purchasePrice = parseFloat(buyListing.price);
-                if (parseFloat(buyerWallet.vexiumBalance) < purchasePrice) {
+                
+                // Check if buyer has enough balance
+                const balanceCheck = await tokenManager.hasBalance(interaction.user.id, purchasePrice);
+                if (!balanceCheck.success || !balanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: '❌ Insufficient funds. You need more VXM to make this purchase.',
+                        content: `❌ Insufficient balance. You need ${purchasePrice} VXM but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
                         ephemeral: true
                     });
                 }
 
-                // Process the purchase
-                const newBuyerBalance = parseFloat(buyerWallet.vexiumBalance) - purchasePrice;
-                await storage.updateWallet(user.id, {
-                    vexiumBalance: newBuyerBalance.toString()
-                });
+                // Process the purchase using real tokens
+                const transfer = await tokenManager.transferTokens(
+                    interaction.user.id,
+                    buyListing.sellerId,
+                    purchasePrice,
+                    `Purchase of ${buyListing.itemName}`
+                );
 
-                const sellerWallet = await storage.getWallet(buyListing.sellerId);
-                if (sellerWallet) {
-                    const newSellerBalance = parseFloat(sellerWallet.vexiumBalance) + purchasePrice;
-                    await storage.updateWallet(buyListing.sellerId, {
-                        vexiumBalance: newSellerBalance.toString()
+                if (!transfer.success) {
+                    return await interaction.reply({
+                        content: `❌ Purchase failed: ${transfer.error}`,
+                        ephemeral: true
                     });
                 }
 
@@ -295,25 +310,23 @@ module.exports = {
                     status: 'sold'
                 });
 
-                // Create transaction record
-                await storage.createTransaction({
-                    fromUserId: user.id,
-                    toUserId: buyListing.sellerId,
-                    amount: purchasePrice.toString(),
-                    transactionType: 'marketplace_purchase',
-                    description: `Purchase of ${buyListing.itemName}`,
-                    status: 'completed'
-                });
-
                 const purchaseEmbed = new EmbedBuilder()
                     .setTitle('✅ Purchase Successful')
                     .setDescription(`You have successfully purchased **${buyListing.itemName}**!`)
                     .addFields(
                         { name: 'Price Paid', value: `${purchasePrice} VXM`, inline: true },
-                        { name: 'New Balance', value: `${newBuyerBalance} VXM`, inline: true }
+                        { name: 'Your New Balance', value: `${transfer.senderBalance.toFixed(2)} VXM`, inline: true }
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
+
+                if (transfer.txHash && !transfer.txHash.startsWith('simulated_')) {
+                    purchaseEmbed.addFields({
+                        name: '🔗 Transaction', 
+                        value: `[View on Solscan](${transfer.explorerUrl})`,
+                        inline: false
+                    });
+                }
 
                 await interaction.reply({ embeds: [purchaseEmbed] });
                 break;
@@ -377,11 +390,38 @@ module.exports = {
                     });
                 }
 
-                if (parseFloat(bidderWallet.vexiumBalance) < bidAmount) {
+                // Check if bidder has enough balance for the bid
+                const bidBalanceCheck = await tokenManager.hasBalance(interaction.user.id, bidAmount);
+                if (!bidBalanceCheck.success || !bidBalanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: '❌ Insufficient funds to place this bid.',
+                        content: `❌ Insufficient balance. You need ${bidAmount} VXM but only have ${bidBalanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
                         ephemeral: true
                     });
+                }
+
+                // Reserve the bid amount (remove from bidder's balance)
+                const bidReservation = await tokenManager.removeTokens(
+                    interaction.user.id,
+                    bidAmount,
+                    `Bid on ${auction.itemName} (auction ${auctionId})`,
+                    'auction_bid'
+                );
+
+                if (!bidReservation.success) {
+                    return await interaction.reply({
+                        content: `❌ Failed to reserve bid amount: ${bidReservation.error}`,
+                        ephemeral: true
+                    });
+                }
+
+                // If there was a previous highest bidder, refund their bid
+                if (auction.highestBidderId && auction.highestBid && parseFloat(auction.highestBid) > 0) {
+                    await tokenManager.addTokens(
+                        auction.highestBidderId,
+                        parseFloat(auction.highestBid),
+                        `Bid refund for ${auction.itemName} (auction ${auctionId})`,
+                        'auction_refund'
+                    );
                 }
 
                 await storage.updateMarketplaceListing(auctionId, {
@@ -395,10 +435,19 @@ module.exports = {
                     .addFields(
                         { name: 'Your Bid', value: `${bidAmount} VXM`, inline: true },
                         { name: 'Previous Highest', value: `${currentHighestBid} VXM`, inline: true },
+                        { name: 'Your New Balance', value: `${bidReservation.newBalance.toFixed(2)} VXM`, inline: true },
                         { name: 'Auction Ends', value: `<t:${Math.floor(auction.auctionEndTime.getTime() / 1000)}:R>`, inline: true }
                     )
                     .setColor('#ffff00')
                     .setTimestamp();
+
+                if (bidReservation.txHash && !bidReservation.txHash.startsWith('simulated_')) {
+                    bidEmbed.addFields({
+                        name: '🔗 Transaction', 
+                        value: `[View on Solscan](${bidReservation.explorerUrl})`,
+                        inline: false
+                    });
+                }
 
                 await interaction.reply({ embeds: [bidEmbed] });
                 break;
