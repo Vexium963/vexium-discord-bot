@@ -57,6 +57,17 @@ module.exports = {
             yesterday.setDate(yesterday.getDate() - 1);
             const newStreak = (lastClaim && lastClaim >= yesterday) ? currentStreak + 1 : 1;
 
+            // Distribute real tokens to user's wallet
+            const vexiumService = interaction.client.vexiumService;
+            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, totalReward);
+            
+            if (!distribution.success) {
+                return await interaction.reply({
+                    content: `❌ Failed to distribute tokens: ${distribution.error}`,
+                    ephemeral: true
+                });
+            }
+
             // Update wallet with reward
             const newBalance = parseFloat(wallet.balance || '0') + totalReward;
             await storage.updateWallet(user.id, {
@@ -72,7 +83,7 @@ module.exports = {
                 type: 'reward',
                 status: 'completed',
                 description: `Daily reward claim - Day ${newStreak}`,
-                reference: `daily_${user.id}_${Date.now()}`
+                reference: distribution.txHash || `daily_${user.id}_${Date.now()}`
             });
 
             // Create success embed
@@ -90,6 +101,15 @@ module.exports = {
                 .setColor('#00ff88')
                 .setTimestamp()
                 .setFooter({ text: 'Come back tomorrow for more rewards!' });
+
+            // Add transaction info if real distribution occurred
+            if (distribution.txHash && distribution.txHash !== 'simulated_' + Date.now()) {
+                embed.addFields({
+                    name: '🔗 Transaction', 
+                    value: `[View on Solscan](${distribution.explorerUrl || `https://solscan.io/tx/${distribution.txHash}`})`,
+                    inline: false
+                });
+            }
 
             await interaction.reply({ embeds: [embed] });
 

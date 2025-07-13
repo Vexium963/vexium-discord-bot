@@ -105,6 +105,17 @@ module.exports = {
             // Calculate random reward
             const reward = Math.floor(Math.random() * (activity.reward[1] - activity.reward[0] + 1)) + activity.reward[0];
             
+            // Distribute real tokens to user's wallet
+            const vexiumService = interaction.client.vexiumService;
+            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, reward);
+            
+            if (!distribution.success) {
+                return await interaction.reply({
+                    content: `❌ Failed to distribute tokens: ${distribution.error}`,
+                    ephemeral: true
+                });
+            }
+
             // Update wallet balance
             const newBalance = parseFloat(wallet.balance || '0') + reward;
             
@@ -123,7 +134,7 @@ module.exports = {
                 type: 'reward',
                 status: 'completed',
                 description: `Work reward - ${activity.name}`,
-                reference: `work_${activityName}_${user.id}_${Date.now()}`
+                reference: distribution.txHash || `work_${activityName}_${user.id}_${Date.now()}`
             });
 
             // Work completion messages
@@ -150,6 +161,15 @@ module.exports = {
                 .setColor('#00ff88')
                 .setTimestamp()
                 .setFooter({ text: 'Keep working to build your Vexium fortune!' });
+
+            // Add transaction info if real distribution occurred
+            if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {
+                embed.addFields({
+                    name: '🔗 Transaction', 
+                    value: `[View on Solscan](${distribution.explorerUrl || `https://solscan.io/tx/${distribution.txHash}`})`,
+                    inline: false
+                });
+            }
 
             await interaction.reply({ embeds: [embed] });
 

@@ -1,5 +1,12 @@
-const { Connection, PublicKey, Transaction, SystemProgram } = require('@solana/web3.js');
-const { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } = require('@solana/spl-token');
+const { Connection, PublicKey, Transaction, SystemProgram, Keypair } = require('@solana/web3.js');
+const { 
+    getAssociatedTokenAddress, 
+    TOKEN_PROGRAM_ID, 
+    ASSOCIATED_TOKEN_PROGRAM_ID,
+    createAssociatedTokenAccountInstruction,
+    createTransferInstruction,
+    getAccount
+} = require('@solana/spl-token');
 
 class VexiumService {
     constructor() {
@@ -64,26 +71,98 @@ class VexiumService {
     async distributeTokens(recipientAddress, amount) {
         try {
             if (!this.tokenMintAddress || !this.treasuryWallet) {
-                console.log(`Simulated token distribution: ${amount} VXM to ${recipientAddress}`);
+                console.log(`⚠️ Token distribution simulated: ${amount} VXM to ${recipientAddress}`);
+                console.log('To enable real token distribution, set VEXIUM_MINT_ADDRESS and TREASURY_WALLET_ADDRESS');
                 return {
                     success: true,
                     txHash: 'simulated_' + Date.now(),
-                    message: 'Token distribution simulated (no real transaction)'
+                    message: 'Token distribution simulated - configure environment variables for real distribution'
                 };
             }
 
-            // In a real implementation, this would:
-            // 1. Create a transaction to transfer tokens from treasury to user
-            // 2. Sign with treasury wallet private key
-            // 3. Send transaction to Solana network
+            // Get treasury wallet private key from environment
+            const treasuryPrivateKey = process.env.TREASURY_PRIVATE_KEY;
+            if (!treasuryPrivateKey) {
+                throw new Error('TREASURY_PRIVATE_KEY not found in environment variables');
+            }
+
+            // Create keypair from private key
+            const treasuryKeypair = Keypair.fromSecretKey(
+                new Uint8Array(JSON.parse(treasuryPrivateKey))
+            );
+
+            const mintPublicKey = new PublicKey(this.tokenMintAddress);
+            const recipientPublicKey = new PublicKey(recipientAddress);
             
-            console.log(`Token distribution: ${amount} VXM to ${recipientAddress}`);
+            // Get associated token addresses
+            const treasuryTokenAccount = await getAssociatedTokenAddress(
+                mintPublicKey,
+                treasuryKeypair.publicKey
+            );
+            
+            const recipientTokenAccount = await getAssociatedTokenAddress(
+                mintPublicKey,
+                recipientPublicKey
+            );
+
+            // Create transaction
+            const transaction = new Transaction();
+            
+            // Check if recipient token account exists
+            let recipientAccountExists = false;
+            try {
+                await getAccount(this.connection, recipientTokenAccount);
+                recipientAccountExists = true;
+            } catch (error) {
+                // Account doesn't exist, we'll create it
+                recipientAccountExists = false;
+            }
+
+            // Create recipient token account if it doesn't exist
+            if (!recipientAccountExists) {
+                transaction.add(
+                    createAssociatedTokenAccountInstruction(
+                        treasuryKeypair.publicKey, // payer
+                        recipientTokenAccount,      // associated token account
+                        recipientPublicKey,         // owner
+                        mintPublicKey              // mint
+                    )
+                );
+            }
+
+            // Create transfer instruction
+            const transferAmount = amount * Math.pow(10, this.tokenDecimals); // Convert to smallest unit
+            transaction.add(
+                createTransferInstruction(
+                    treasuryTokenAccount,    // source
+                    recipientTokenAccount,   // destination
+                    treasuryKeypair.publicKey, // owner
+                    transferAmount
+                )
+            );
+
+            // Get recent blockhash
+            const { blockhash } = await this.connection.getLatestBlockhash();
+            transaction.recentBlockhash = blockhash;
+            transaction.feePayer = treasuryKeypair.publicKey;
+
+            // Sign and send transaction
+            transaction.sign(treasuryKeypair);
+            const signature = await this.connection.sendTransaction(transaction, [treasuryKeypair]);
+            
+            // Wait for confirmation
+            await this.connection.confirmTransaction(signature, 'confirmed');
+            
+            console.log(`✅ Successfully distributed ${amount} VXM to ${recipientAddress}`);
+            console.log(`Transaction signature: ${signature}`);
             
             return {
                 success: true,
-                txHash: 'pending_implementation',
-                message: 'Token distribution system ready for implementation'
+                txHash: signature,
+                message: `Successfully transferred ${amount} VXM tokens`,
+                explorerUrl: `https://solscan.io/tx/${signature}`
             };
+            
         } catch (error) {
             console.error('Error distributing tokens:', error);
             return {
