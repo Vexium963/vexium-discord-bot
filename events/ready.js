@@ -20,7 +20,8 @@ module.exports = {
             
             // Initialize Vexium service
             const vexiumService = new VexiumService();
-            vexiumService.startMaintenanceInterval();
+            // Initialize Vexium token system
+        await vexiumService.initializeToken();
             client.vexiumService = vexiumService;
             
             // Initialize Banking service

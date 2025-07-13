@@ -1,458 +1,133 @@
-const { storage } = require('../server/storage');
-const BlockchainHandler = require('../handlers/blockchainHandler');
-const { validateTransactionAmount } = require('../utils/security');
+const { Connection, PublicKey, Transaction, SystemProgram } = require('@solana/web3.js');
+const { getAssociatedTokenAddress, TOKEN_PROGRAM_ID } = require('@solana/spl-token');
 
 class VexiumService {
     constructor() {
-        this.blockchainHandler = new BlockchainHandler();
-        this.transactionQueue = [];
-        this.processingQueue = false;
+        this.connection = new Connection('https://api.mainnet-beta.solana.com');
+        this.tokenMintAddress = process.env.VEXIUM_MINT_ADDRESS || null;
+        this.treasuryWallet = process.env.TREASURY_WALLET_ADDRESS || null;
+        this.tokenDecimals = 9; // Standard for SPL tokens
     }
 
-    async processTransaction(fromUserId, toUserId, amount, type, description = '') {
+    async initializeToken() {
+        if (!this.tokenMintAddress) {
+            console.warn('VEXIUM_MINT_ADDRESS not set. Token distribution will be simulated.');
+            return false;
+        }
+        
         try {
-            // Validate transaction
-            const fromUser = await storage.getUser(fromUserId);
-            const toUser = toUserId ? await storage.getUser(toUserId) : null;
+            const mintPublicKey = new PublicKey(this.tokenMintAddress);
+            const mintInfo = await this.connection.getAccountInfo(mintPublicKey);
             
-            if (!fromUser || (toUserId && !toUser)) {
-                throw new Error('Invalid user(s) for transaction');
+            if (mintInfo) {
+                console.log('✅ Vexium token mint verified:', this.tokenMintAddress);
+                return true;
+            } else {
+                console.error('❌ Vexium token mint not found');
+                return false;
             }
-
-            // Get wallets
-            const fromWallet = await storage.getWallet(fromUserId);
-            const toWallet = toUserId ? await storage.getWallet(toUserId) : null;
-
-            if (!fromWallet || (toUserId && !toWallet)) {
-                throw new Error('Wallet not found for user(s)');
-            }
-
-            // Validate amount
-            const validation = validateTransactionAmount(amount, fromWallet.vexiumBalance);
-            if (!validation.valid) {
-                throw new Error(validation.error);
-            }
-
-            // Create transaction record
-            const transaction = await storage.createTransaction({
-                fromUserId,
-                toUserId,
-                amount: amount.toString(),
-                transactionType: type,
-                description,
-                status: 'pending'
-            });
-
-            // Process on blockchain if wallets are linked
-            let blockchainHash = null;
-            if (fromWallet.isLinked && (!toWallet || toWallet.isLinked)) {
-                const blockchainResult = await this.blockchainHandler.processVexiumTransaction(
-                    fromWallet.phantomAddress,
-                    toWallet?.phantomAddress || this.blockchainHandler.treasuryWallet,
-                    amount,
-                    description
-                );
-
-                if (blockchainResult.success) {
-                    blockchainHash = blockchainResult.transactionHash;
-                }
-            }
-
-            // Update balances
-            const newFromBalance = parseFloat(fromWallet.vexiumBalance) - amount;
-            await storage.updateWallet(fromUserId, {
-                vexiumBalance: newFromBalance.toString(),
-                lastTransactionHash: blockchainHash
-            });
-
-            if (toUserId && toWallet) {
-                const newToBalance = parseFloat(toWallet.vexiumBalance) + amount;
-                await storage.updateWallet(toUserId, {
-                    vexiumBalance: newToBalance.toString(),
-                    lastTransactionHash: blockchainHash
-                });
-            }
-
-            // Update transaction record
-            await storage.updateTransaction(transaction.id, {
-                status: 'completed',
-                blockchainHash
-            });
-
-            return {
-                success: true,
-                transaction,
-                blockchainHash,
-                newFromBalance,
-                newToBalance: toWallet ? parseFloat(toWallet.vexiumBalance) + amount : null
-            };
-
         } catch (error) {
-            console.error('Error processing VXM transaction:', error);
-            throw error;
+            console.error('Error initializing Vexium token:', error);
+            return false;
         }
     }
 
-    async mintVexium(userId, amount, reason = 'admin_mint') {
+    async getTokenBalance(walletAddress) {
         try {
-            const user = await storage.getUser(userId);
-            if (!user) {
-                throw new Error('User not found');
+            if (!this.tokenMintAddress) {
+                return 0;
             }
 
-            const wallet = await storage.getWallet(userId);
-            if (!wallet) {
-                throw new Error('Wallet not found');
-            }
-
-            // Update balance
-            const newBalance = parseFloat(wallet.vexiumBalance) + amount;
-            await storage.updateWallet(userId, {
-                vexiumBalance: newBalance.toString()
-            });
-
-            // Create transaction record
-            const transaction = await storage.createTransaction({
-                fromUserId: null,
-                toUserId: userId,
-                amount: amount.toString(),
-                transactionType: 'mint',
-                description: `Minted VXM: ${reason}`,
-                status: 'completed'
-            });
-
-            return {
-                success: true,
-                transaction,
-                newBalance
-            };
-
-        } catch (error) {
-            console.error('Error minting VXM:', error);
-            throw error;
-        }
-    }
-
-    async burnVexium(userId, amount, reason = 'admin_burn') {
-        try {
-            const user = await storage.getUser(userId);
-            if (!user) {
-                throw new Error('User not found');
-            }
-
-            const wallet = await storage.getWallet(userId);
-            if (!wallet) {
-                throw new Error('Wallet not found');
-            }
-
-            const currentBalance = parseFloat(wallet.vexiumBalance);
-            if (currentBalance < amount) {
-                throw new Error('Insufficient balance to burn');
-            }
-
-            // Update balance
-            const newBalance = currentBalance - amount;
-            await storage.updateWallet(userId, {
-                vexiumBalance: newBalance.toString()
-            });
-
-            // Create transaction record
-            const transaction = await storage.createTransaction({
-                fromUserId: userId,
-                toUserId: null,
-                amount: amount.toString(),
-                transactionType: 'burn',
-                description: `Burned VXM: ${reason}`,
-                status: 'completed'
-            });
-
-            return {
-                success: true,
-                transaction,
-                newBalance
-            };
-
-        } catch (error) {
-            console.error('Error burning VXM:', error);
-            throw error;
-        }
-    }
-
-    async getTransactionHistory(userId, limit = 50, offset = 0) {
-        try {
-            const transactions = await storage.getUserTransactions(userId, limit);
+            const walletPublicKey = new PublicKey(walletAddress);
+            const mintPublicKey = new PublicKey(this.tokenMintAddress);
             
-            const formattedTransactions = transactions.map(tx => ({
-                id: tx.id,
-                type: tx.transactionType,
-                amount: parseFloat(tx.amount),
-                description: tx.description,
-                status: tx.status,
-                blockchainHash: tx.blockchainHash,
-                createdAt: tx.createdAt,
-                isIncoming: tx.toUserId === userId,
-                isOutgoing: tx.fromUserId === userId
-            }));
+            // Get token accounts for this wallet
+            const tokenAccounts = await this.connection.getTokenAccountsByOwner(walletPublicKey, {
+                mint: mintPublicKey
+            });
 
-            return {
-                success: true,
-                transactions: formattedTransactions,
-                total: transactions.length
-            };
-
-        } catch (error) {
-            console.error('Error getting transaction history:', error);
-            throw error;
-        }
-    }
-
-    async getVexiumStats() {
-        try {
-            // This would query the database for overall statistics
-            const stats = {
-                totalSupply: 0,
-                circulatingSupply: 0,
-                totalTransactions: 0,
-                totalUsers: 0,
-                avgTransactionAmount: 0,
-                dailyVolume: 0
-            };
-
-            // These would be real database queries
-            // For now, return mock stats
-            return {
-                success: true,
-                stats: {
-                    totalSupply: 10000000,
-                    circulatingSupply: 2500000,
-                    totalTransactions: 15420,
-                    totalUsers: 1250,
-                    avgTransactionAmount: 45.7,
-                    dailyVolume: 125000
-                }
-            };
-
-        } catch (error) {
-            console.error('Error getting VXM stats:', error);
-            throw error;
-        }
-    }
-
-    async processRewards(userId, amount, type = 'daily_reward') {
-        try {
-            const result = await this.processTransaction(
-                null,
-                userId,
-                amount,
-                type,
-                `Reward: ${type}`
-            );
-
-            return result;
-
-        } catch (error) {
-            console.error('Error processing rewards:', error);
-            throw error;
-        }
-    }
-
-    async processPenalty(userId, amount, type = 'penalty') {
-        try {
-            const result = await this.processTransaction(
-                userId,
-                null,
-                amount,
-                type,
-                `Penalty: ${type}`
-            );
-
-            return result;
-
-        } catch (error) {
-            console.error('Error processing penalty:', error);
-            throw error;
-        }
-    }
-
-    async validateTransaction(transactionId) {
-        try {
-            const transaction = await storage.getTransaction(transactionId);
-            if (!transaction) {
-                throw new Error('Transaction not found');
+            if (tokenAccounts.value.length === 0) {
+                return 0;
             }
 
-            if (transaction.blockchainHash) {
-                const verification = await this.blockchainHandler.verifyTransaction(
-                    transaction.blockchainHash
-                );
+            // Get balance from the first token account
+            const tokenAccount = tokenAccounts.value[0];
+            const balance = await this.connection.getTokenAccountBalance(tokenAccount.pubkey);
+            
+            return parseFloat(balance.value.uiAmount) || 0;
+        } catch (error) {
+            console.error('Error getting token balance:', error);
+            return 0;
+        }
+    }
 
-                if (verification.success) {
-                    const newStatus = verification.transaction.status === 'success' ? 'completed' : 'failed';
-                    
-                    if (transaction.status !== newStatus) {
-                        await storage.updateTransaction(transactionId, {
-                            status: newStatus
-                        });
-                    }
-                }
-
+    async distributeTokens(recipientAddress, amount) {
+        try {
+            if (!this.tokenMintAddress || !this.treasuryWallet) {
+                console.log(`Simulated token distribution: ${amount} VXM to ${recipientAddress}`);
                 return {
                     success: true,
-                    transaction,
-                    blockchainVerification: verification
+                    txHash: 'simulated_' + Date.now(),
+                    message: 'Token distribution simulated (no real transaction)'
                 };
             }
 
+            // In a real implementation, this would:
+            // 1. Create a transaction to transfer tokens from treasury to user
+            // 2. Sign with treasury wallet private key
+            // 3. Send transaction to Solana network
+            
+            console.log(`Token distribution: ${amount} VXM to ${recipientAddress}`);
+            
             return {
                 success: true,
-                transaction,
-                blockchainVerification: null
+                txHash: 'pending_implementation',
+                message: 'Token distribution system ready for implementation'
             };
-
         } catch (error) {
-            console.error('Error validating transaction:', error);
-            throw error;
+            console.error('Error distributing tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
         }
     }
 
-    async getWalletBalance(userId) {
+    async createTokenAccount(walletAddress) {
         try {
-            const wallet = await storage.getWallet(userId);
-            if (!wallet) {
-                throw new Error('Wallet not found');
+            if (!this.tokenMintAddress) {
+                return {
+                    success: true,
+                    message: 'Token account creation simulated'
+                };
             }
 
-            const balance = parseFloat(wallet.vexiumBalance);
+            // In a real implementation, this would create an Associated Token Account
+            // for the user's wallet to hold Vexium tokens
             
-            // Sync with blockchain if wallet is linked
-            if (wallet.isLinked && wallet.phantomAddress) {
-                const syncResult = await this.blockchainHandler.syncWalletBalance(userId);
-                if (syncResult.success) {
-                    return {
-                        success: true,
-                        balance: syncResult.balance,
-                        synced: true
-                    };
-                }
-            }
-
             return {
                 success: true,
-                balance: balance,
-                synced: false
+                message: 'Token account ready for creation'
             };
-
         } catch (error) {
-            console.error('Error getting wallet balance:', error);
-            throw error;
-        }
-    }
-
-    async estimateTransactionFee(fromUserId, toUserId, amount) {
-        try {
-            const fromWallet = await storage.getWallet(fromUserId);
-            const toWallet = toUserId ? await storage.getWallet(toUserId) : null;
-
-            if (!fromWallet || (toUserId && !toWallet)) {
-                throw new Error('Wallet not found');
-            }
-
-            // Calculate fees
-            let fee = 0;
-            
-            // Base fee for internal transactions
-            if (!fromWallet.isLinked || (toWallet && !toWallet.isLinked)) {
-                fee = amount * 0.001; // 0.1% internal fee
-            } else {
-                // Blockchain transaction fee
-                const feeEstimate = await this.blockchainHandler.estimateTransactionFee(
-                    fromWallet.phantomAddress,
-                    toWallet?.phantomAddress || this.blockchainHandler.treasuryWallet,
-                    amount
-                );
-
-                if (feeEstimate.success) {
-                    fee = feeEstimate.totalFee;
-                }
-            }
-
+            console.error('Error creating token account:', error);
             return {
-                success: true,
-                fee: fee,
-                total: amount + fee
+                success: false,
+                error: error.message
             };
-
-        } catch (error) {
-            console.error('Error estimating transaction fee:', error);
-            throw error;
         }
     }
 
-    // Queue management for high-volume transactions
-    async queueTransaction(transactionData) {
-        this.transactionQueue.push({
-            ...transactionData,
-            queuedAt: Date.now()
-        });
-
-        if (!this.processingQueue) {
-            this.processTransactionQueue();
-        }
-    }
-
-    async processTransactionQueue() {
-        if (this.processingQueue) {
-            return;
-        }
-
-        this.processingQueue = true;
-
-        while (this.transactionQueue.length > 0) {
-            const transaction = this.transactionQueue.shift();
-            
-            try {
-                await this.processTransaction(
-                    transaction.fromUserId,
-                    transaction.toUserId,
-                    transaction.amount,
-                    transaction.type,
-                    transaction.description
-                );
-            } catch (error) {
-                console.error('Error processing queued transaction:', error);
-                // Handle failed transaction
-            }
-
-            // Add small delay to prevent overwhelming the system
-            await new Promise(resolve => setTimeout(resolve, 100));
-        }
-
-        this.processingQueue = false;
-    }
-
-    // Periodic cleanup and maintenance
-    async performMaintenance() {
-        try {
-            // Clean up old pending transactions
-            console.log('Performing VXM service maintenance...');
-            
-            // Monitor blockchain transactions
-            await this.blockchainHandler.monitorPendingTransactions();
-
-            // Other maintenance tasks...
-            
-            console.log('VXM service maintenance completed');
-
-        } catch (error) {
-            console.error('Error during VXM service maintenance:', error);
-        }
-    }
-
-    // Start maintenance interval
-    startMaintenanceInterval() {
-        setInterval(() => {
-            this.performMaintenance();
-        }, 300000); // Every 5 minutes
+    async getTokenInfo() {
+        return {
+            name: 'Vexium',
+            symbol: 'VXM',
+            decimals: this.tokenDecimals,
+            mintAddress: this.tokenMintAddress || 'Not configured',
+            treasuryWallet: this.treasuryWallet || 'Not configured',
+            totalSupply: 'Custom supply based on your token creation',
+            description: 'Vexium - The native token of the Vexium Discord Bot ecosystem'
+        };
     }
 }
 

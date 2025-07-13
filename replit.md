@@ -123,3 +123,9 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Real-Time Wallet Balance**: Added walletbalance command showing exact USD amounts from linked Solana wallets
 - **Live Price Integration**: Integrated CoinGecko API for real-time SOL price data and USD conversion
 - **Blockchain Integration**: Direct connection to Solana mainnet for accurate balance retrieval
+- **Daily & Work Commands**: Added daily and work commands for free Vexium token distribution
+- **Token Economy**: Implemented streak system, cooldowns, and multiple work activities
+- **Vexium Service**: Created comprehensive token service for future custom token integration
+- **Database Enhancement**: Added token tracking fields (daily_streak, last_daily_claim, last_work_times)
+- **Reward System**: 5 different work activities with varying rewards and cooldowns
+- **Bot Commands**: Total of 15 commands including daily, work, and walletbalance

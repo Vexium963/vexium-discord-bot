@@ -240,6 +240,71 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle daily command
+        if (commandName === 'daily') {
+            const dailyCommand = message.client.commands.get('daily');
+            if (dailyCommand) {
+                const dailyMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await dailyCommand.execute(dailyMockInteraction);
+                return;
+            }
+        }
+        
+        // Handle work command
+        if (commandName === 'work') {
+            const workCommand = message.client.commands.get('work');
+            if (workCommand) {
+                // Create mock interaction with work activity parameter
+                const workMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    },
+                    options: {
+                        getString: (name) => {
+                            if (name === 'activity') return args[0] || null;
+                            return null;
+                        }
+                    }
+                };
+                
+                await workCommand.execute(workMockInteraction);
+                return;
+            }
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,
@@ -556,6 +621,8 @@ async function handleEconomyKeywords(message) {
         'vexium',
         'economy',
         'wallet',
+        'daily',
+        'work',
         'balance',
         'verification'
     ];

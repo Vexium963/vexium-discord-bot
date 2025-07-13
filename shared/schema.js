@@ -60,6 +60,9 @@ const wallets = pgTable('wallets', {
   balance: decimal('balance', { precision: 20, scale: 8 }).default('0'),
   phantomAddress: text('phantom_address'),
   isLinked: boolean('is_linked').default(false),
+  lastDailyClaim: timestamp('last_daily_claim'),
+  dailyStreak: integer('daily_streak').default(0),
+  lastWorkTimes: text('last_work_times'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
