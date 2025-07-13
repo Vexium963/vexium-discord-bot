@@ -311,7 +311,11 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Interest Calculation**: Monthly financing includes 12% interest on total amount (e.g., $500 property = $560 total with interest)
 - **Purchase Confirmation UI**: Interactive confirmation embed showing full price, monthly payment, and total financing costs with interest
 - **Payment Type Tracking**: Database tracks purchase type (full payment vs financing) in marketplace listings
-- **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy)
+- **Property Selling System**: Complete property selling functionality with interactive menu selection and dual sale options
+- **Inflation-Based Pricing**: Properties gain value at 0.5% per month (6% annually) for market value sales
+- **Dual Sale Options**: Immediate sale (80% of original price) or market value sale (inflation-adjusted price)
+- **Property Sale Tracking**: Sold properties marked as 'sold_back' in marketplace listings for proper record keeping
+- **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy, sell)
 
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts
@@ -349,3 +353,4 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Interactive Property Browser**: Category selection menus with detailed property listings and purchase buttons
 - **Real Estate Portfolio**: Portfolio tracking system showing all user property investments and total value
 - **Purchase Integration**: Real estate purchases stored in marketplace listings with proper transaction recording
+- **Property Selling System**: Complete property selling functionality with inflation-based pricing and dual sale options (immediate vs market value)

@@ -372,6 +372,12 @@ async function handleSelectMenu(interaction) {
             return;
         }
         
+        // Handle property selling selection
+        if (customId === 'property_sell_select') {
+            await handlePropertySellSelect(interaction);
+            return;
+        }
+        
         // Default response for unknown select menus
         const { MessageFlags } = require('discord.js');
         await interaction.reply({
@@ -3074,6 +3080,21 @@ async function handleRealEstateButtons(interaction) {
         return;
     }
 
+    if (customId === 'property_sell_cancel') {
+        await interaction.update({
+            content: '❌ Property sale cancelled.',
+            embeds: [],
+            components: []
+        });
+        return;
+    }
+
+    // Handle property selling buttons
+    if (customId.startsWith('property_sell_')) {
+        await handlePropertySellButtons(interaction);
+        return;
+    }
+
     // Handle filter buttons
     if (customId.startsWith('filter_')) {
         const category = customId.split('_')[1];
@@ -3656,4 +3677,216 @@ async function handleQuickSort(interaction, sortType) {
         embeds: [embed],
         components: [row]
     });
+}
+
+async function handlePropertySellSelect(interaction) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const { storage } = require('../server/storage');
+    
+    try {
+        const selectedValue = interaction.values[0];
+        const propertyIndex = parseInt(selectedValue.split('_')[1]);
+        
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            await interaction.reply({
+                content: '❌ User not found. Please create a profile first.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            await interaction.reply({
+                content: '❌ Wallet not found. Please create a wallet first.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        // Get user's real estate purchases
+        const purchases = await storage.getUserPurchases(user.id, 'real_estate');
+        
+        if (propertyIndex >= purchases.length) {
+            await interaction.reply({
+                content: '❌ Invalid property selection.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        const selectedProperty = purchases[propertyIndex];
+        
+        // Calculate property values
+        const now = new Date();
+        const purchaseDate = new Date(selectedProperty.createdAt);
+        const monthsOwned = Math.floor((now - purchaseDate) / (1000 * 60 * 60 * 24 * 30));
+        
+        // Inflation rate: 0.5% per month (6% annually)
+        const inflationRate = monthsOwned * 0.005;
+        const originalPrice = parseFloat(selectedProperty.price);
+        const immediateValue = originalPrice * 0.8; // 80% immediate sell value
+        const inflatedValue = originalPrice * (1 + inflationRate);
+        
+        // Create sell confirmation embed
+        const sellEmbed = new EmbedBuilder()
+            .setTitle('💵 Property Sale Confirmation')
+            .setDescription(`**${selectedProperty.title}**\n${selectedProperty.description || 'Property details'}`)
+            .setColor('#2B2D31')
+            .setTimestamp()
+            .addFields(
+                { name: '💰 Original Price', value: `$${originalPrice.toFixed(2)}`, inline: true },
+                { name: '🔥 Immediate Sale', value: `$${immediateValue.toFixed(2)}`, inline: true },
+                { name: '📈 Current Value', value: `$${inflatedValue.toFixed(2)}`, inline: true },
+                { name: '⏰ Owned Duration', value: `${monthsOwned} months`, inline: true },
+                { name: '📊 Inflation Gain', value: `${(inflationRate * 100).toFixed(1)}%`, inline: true },
+                { name: '💸 Profit/Loss', value: inflatedValue > originalPrice ? `+$${(inflatedValue - originalPrice).toFixed(2)}` : `$${inflatedValue.toFixed(2)}`, inline: true }
+            );
+
+        // Create sell buttons
+        const sellButtons = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId(`property_sell_immediate_${propertyIndex}`)
+                    .setLabel(`Sell Immediately ($${immediateValue.toFixed(2)})`)
+                    .setStyle(ButtonStyle.Danger)
+                    .setEmoji('🔥'),
+                new ButtonBuilder()
+                    .setCustomId(`property_sell_market_${propertyIndex}`)
+                    .setLabel(`Sell at Market ($${inflatedValue.toFixed(2)})`)
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('📈'),
+                new ButtonBuilder()
+                    .setCustomId('property_sell_cancel')
+                    .setLabel('Cancel')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('❌')
+            );
+
+        await interaction.update({
+            embeds: [sellEmbed],
+            components: [sellButtons]
+        });
+
+    } catch (error) {
+        console.error('Error handling property sell selection:', error);
+        await interaction.reply({
+            content: '❌ Error processing property sale. Please try again.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handlePropertySellButtons(interaction) {
+    const { EmbedBuilder } = require('discord.js');
+    const { storage } = require('../server/storage');
+    
+    try {
+        const customId = interaction.customId;
+        const parts = customId.split('_');
+        const sellType = parts[2]; // 'immediate' or 'market'
+        const propertyIndex = parseInt(parts[3]);
+        
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            await interaction.reply({
+                content: '❌ User not found. Please create a profile first.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            await interaction.reply({
+                content: '❌ Wallet not found. Please create a wallet first.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        // Get user's real estate purchases
+        const purchases = await storage.getUserPurchases(user.id, 'real_estate');
+        
+        if (propertyIndex >= purchases.length) {
+            await interaction.reply({
+                content: '❌ Invalid property selection.',
+                ephemeral: true
+            });
+            return;
+        }
+
+        const propertyToSell = purchases[propertyIndex];
+        
+        // Calculate property values
+        const now = new Date();
+        const purchaseDate = new Date(propertyToSell.createdAt);
+        const monthsOwned = Math.floor((now - purchaseDate) / (1000 * 60 * 60 * 24 * 30));
+        
+        // Inflation rate: 0.5% per month (6% annually)
+        const inflationRate = monthsOwned * 0.005;
+        const originalPrice = parseFloat(propertyToSell.price);
+        const immediateValue = originalPrice * 0.8; // 80% immediate sell value
+        const inflatedValue = originalPrice * (1 + inflationRate);
+        
+        let saleValue;
+        let saleType;
+        
+        if (sellType === 'immediate') {
+            saleValue = immediateValue;
+            saleType = 'Immediate Sale';
+        } else {
+            saleValue = inflatedValue;
+            saleType = 'Market Value Sale';
+        }
+        
+        // Convert USD to tokens
+        const tokenManager = interaction.client.tokenManager;
+        const tokenAmount = tokenManager ? Math.floor(saleValue / tokenManager.getCurrentPrice()) : Math.floor(saleValue * 1000);
+        
+        // Update user's wallet balance
+        const currentBalance = parseFloat(wallet.balance || 0);
+        const newBalance = currentBalance + tokenAmount;
+        
+        await storage.updateWallet(user.id, {
+            balance: newBalance.toString()
+        });
+        
+        // Remove the property from user's purchases by updating its status
+        await storage.updateMarketplaceListing(propertyToSell.id, {
+            status: 'sold_back'
+        });
+        
+        // Create success embed
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Property Sold Successfully!')
+            .setDescription(`**${propertyToSell.title}** has been sold`)
+            .setColor('#57F287')
+            .addFields(
+                { name: '💰 Sale Price', value: `$${saleValue.toFixed(2)}`, inline: true },
+                { name: '🪙 Tokens Received', value: `${tokenAmount.toLocaleString()} Vexium`, inline: true },
+                { name: '📊 Sale Type', value: saleType, inline: true },
+                { name: '⏰ Owned Duration', value: `${monthsOwned} months`, inline: true },
+                { name: '📈 Price Change', value: saleValue > originalPrice ? `+$${(saleValue - originalPrice).toFixed(2)}` : `$${saleValue.toFixed(2)}`, inline: true },
+                { name: '💳 New Balance', value: `${newBalance.toLocaleString()} Vexium`, inline: true }
+            )
+            .setTimestamp();
+        
+        await interaction.update({
+            embeds: [successEmbed],
+            components: []
+        });
+        
+    } catch (error) {
+        console.error('Error handling property sell buttons:', error);
+        await interaction.reply({
+            content: '❌ Error processing property sale. Please try again.',
+            ephemeral: true
+        });
+    }
 }
