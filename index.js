@@ -57,6 +57,10 @@ client.tokenManager = new TokenManager(client);
 const MicroInteractionManager = require('./utils/microInteractions');
 client.microInteractionManager = new MicroInteractionManager(client);
 
+// Initialize Skeleton Loader
+const SkeletonLoader = require('./utils/skeletonLoader');
+client.skeletonLoader = new SkeletonLoader();
+
 // Initialize Animation Manager
 const AnimationManager = require('./utils/animations');
 client.animationManager = new AnimationManager();

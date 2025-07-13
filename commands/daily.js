@@ -150,20 +150,26 @@ module.exports = {
                 });
             }
 
-            // Apply fade-in animation
-            const animationManager = interaction.client.animationManager;
-            if (animationManager && animationManager.supportsAnimations(interaction)) {
-                // Show loading animation first
-                const loadingEmbed = animationManager.createLoadingEmbed('Claiming Daily Reward', 'Processing your daily claim...');
-                await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
-                
-                // Wait for effect
-                await animationManager.sleep(700);
-                
-                // Show final result
-                await animationManager.editMessage(interaction, { embeds: [embed] });
-            } else {
-                // Fallback for unsupported interaction types
+            // Apply fade-in animation with fallback
+            const animationManager = interaction.client && interaction.client.animationManager;
+            try {
+                if (animationManager && animationManager.supportsAnimations && animationManager.supportsAnimations(interaction)) {
+                    // Show loading animation first
+                    const loadingEmbed = animationManager.createLoadingEmbed('Claiming Daily Reward', 'Processing your daily claim...');
+                    await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
+                    
+                    // Wait for effect
+                    await animationManager.sleep(700);
+                    
+                    // Show final result
+                    await animationManager.editMessage(interaction, { embeds: [embed] });
+                } else {
+                    // Fallback - send directly without animation
+                    throw new Error('Animation not supported, using fallback');
+                }
+            } catch (animationError) {
+                // Direct fallback for any animation issues
+                console.log('Animation failed, using direct response:', animationError.message);
                 if (interaction.reply) {
                     await interaction.reply({ embeds: [embed] });
                 } else if (interaction.channel) {

@@ -141,8 +141,8 @@ async function showMainHelp(interaction) {
     console.log('Row2 components:', row2.components.length);
     
     // Apply fade-in animation
-    const animationManager = interaction.client.animationManager;
-    if (animationManager && animationManager.supportsAnimations(interaction)) {
+    const animationManager = interaction.client && interaction.client.animationManager;
+    if (animationManager && animationManager.supportsAnimations && animationManager.supportsAnimations(interaction)) {
         // Show loading animation first
         const loadingEmbed = animationManager.createLoadingEmbed('Loading Commands', 'Preparing help menu...');
         await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
@@ -295,8 +295,8 @@ async function showCategoryHelp(interaction, category) {
         );
 
     // Apply fade-in animation for category help
-    const animationManager = interaction.client.animationManager;
-    if (animationManager && animationManager.supportsAnimations(interaction) && !interaction.replied && !interaction.deferred) {
+    const animationManager = interaction.client && interaction.client.animationManager;
+    if (animationManager && animationManager.supportsAnimations && animationManager.supportsAnimations(interaction) && !interaction.replied && !interaction.deferred) {
         // Show loading animation first
         const loadingEmbed = animationManager.createLoadingEmbed('Loading Category', `Preparing ${helpData.title.toLowerCase()}...`);
         await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });

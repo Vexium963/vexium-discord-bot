@@ -101,34 +101,7 @@ async function handleButtonInteraction(interaction) {
     try {
         // Handle help command buttons
         if (customId.startsWith('help_')) {
-            const helpCommand = interaction.client.commands.get('help');
-            if (helpCommand) {
-                if (customId === 'help_back') {
-                    // Show main help menu
-                    const mockInteraction = {
-                        ...interaction,
-                        options: {
-                            getString: () => null,
-                            getSubcommand: () => null
-                        },
-                        args: null
-                    };
-                    await helpCommand.execute(mockInteraction);
-                } else {
-                    // Show category help
-                    const category = customId.replace('help_', '');
-                    console.log('Button clicked for category:', category);
-                    const mockInteraction = {
-                        ...interaction,
-                        options: {
-                            getString: (name) => name === 'category' ? category : null,
-                            getSubcommand: () => null
-                        },
-                        args: [category]
-                    };
-                    await helpCommand.execute(mockInteraction);
-                }
-            }
+            await handleHelpButtons(interaction);
             return;
         }
         
@@ -144,6 +117,12 @@ async function handleButtonInteraction(interaction) {
         // Handle demo buttons
         if (customId.startsWith('demo_') || customId.startsWith('ripple_') || customId.startsWith('pulse_') || customId.startsWith('loading_') || customId.startsWith('slide_')) {
             await handleDemoButtons(interaction);
+            return;
+        }
+        
+        // Handle skeleton buttons
+        if (customId.startsWith('skeleton_')) {
+            await handleSkeletonButtons(interaction);
             return;
         }
         
@@ -1746,6 +1725,390 @@ async function handleProfileCustomizationModals(interaction) {
             ephemeral: true
         });
     }
+}
+
+async function handleHelpButtons(interaction) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const customId = interaction.customId;
+    
+    try {
+        if (customId === 'help_back') {
+            // Show main help menu
+            const helpEmbed = new EmbedBuilder()
+                .setTitle('Vexium Bot Commands')
+                .setDescription('Choose a category below to view available commands\n\n**Command Formats:** `/command` or `,command`')
+                .addFields(
+                    { name: '💰 Economy', value: 'Daily rewards, work, balance', inline: true },
+                    { name: '🏦 Banking', value: 'Account, deposits, loans, investments', inline: true },
+                    { name: '🛒 Marketplace', value: 'Buy, sell, auction items', inline: true },
+                    { name: '👤 Profile', value: 'User profiles, badges, customization', inline: true },
+                    { name: '🎲 Risk', value: 'Rob, heist, money laundering', inline: true },
+                    { name: '🎨 NFT', value: 'Create, mint, trade NFTs', inline: true },
+                    { name: '🔧 Utility', value: 'Help, configuration, tools', inline: true },
+                    { name: '⚙️ Admin', value: 'Server management, moderation', inline: true }
+                )
+                .setColor('#2f3136')
+                .setFooter({ text: 'Click a category button to view commands in that category' })
+                .setTimestamp();
+
+            const row1 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder().setCustomId('help_economy').setLabel('💰 Economy').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_banking').setLabel('🏦 Banking').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_marketplace').setLabel('🛒 Marketplace').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_profile').setLabel('👤 Profile').setStyle(ButtonStyle.Secondary)
+                );
+
+            const row2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder().setCustomId('help_risk').setLabel('🎲 Risk').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_nft').setLabel('🎨 NFT').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_utility').setLabel('🔧 Utility').setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder().setCustomId('help_admin').setLabel('⚙️ Admin').setStyle(ButtonStyle.Secondary)
+                );
+
+            await interaction.update({ embeds: [helpEmbed], components: [row1, row2] });
+        } else {
+            // Show category help
+            const category = customId.replace('help_', '');
+            const categoryHelp = getCategoryHelp(category);
+            
+            if (!categoryHelp) {
+                return await interaction.update({
+                    content: '❌ Invalid category. Please try again.',
+                    components: []
+                });
+            }
+
+            const embed = new EmbedBuilder()
+                .setTitle(categoryHelp.title)
+                .setDescription(categoryHelp.description)
+                .setColor('#2f3136')
+                .setFooter({ text: 'Both /command and ,command formats work' });
+
+            // Add commands as fields
+            categoryHelp.commands.forEach(cmd => {
+                embed.addFields({
+                    name: `**${cmd.name}**`,
+                    value: `${cmd.description}\n\`${cmd.usage}\``,
+                    inline: false
+                });
+            });
+
+            // Add back button
+            const backButton = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('help_back')
+                        .setLabel('🏠 Back to Categories')
+                        .setStyle(ButtonStyle.Primary)
+                );
+
+            await interaction.update({ embeds: [embed], components: [backButton] });
+        }
+    } catch (error) {
+        console.error('Error handling help button:', error);
+        await interaction.update({
+            content: '❌ An error occurred while updating the help menu.',
+            components: []
+        });
+    }
+}
+
+function getCategoryHelp(category) {
+    const categoryHelp = {
+        economy: {
+            title: '💰 Economy Commands',
+            description: 'Basic economy system commands for managing your Vexium currency',
+            commands: [
+                { name: 'daily', description: 'Claim your daily Vexium reward', usage: '/daily or ,daily' },
+                { name: 'work', description: 'Work to earn Vexium tokens', usage: '/work or ,work' },
+                { name: 'economy', description: 'Check your balance and stats', usage: '/economy or ,economy' },
+                { name: 'walletbalance', description: 'Check your connected wallet balance', usage: '/walletbalance or ,walletbalance' }
+            ]
+        },
+        banking: {
+            title: '🏦 Banking Commands',
+            description: 'Advanced financial services including accounts, loans, and investments',
+            commands: [
+                { name: 'acc', description: 'View your bank account details', usage: '/acc or ,acc' },
+                { name: 'deposit', description: 'Deposit Vexium into your bank account', usage: '/deposit <amount> or ,deposit <amount>' },
+                { name: 'withdraw', description: 'Withdraw Vexium from your bank account', usage: '/withdraw <amount> or ,withdraw <amount>' },
+                { name: 'loan', description: 'Apply for a loan based on your credit score', usage: '/loan <amount> or ,loan <amount>' },
+                { name: 'invest', description: 'Invest in various financial instruments', usage: '/invest <amount> or ,invest <amount>' },
+                { name: 'stake', description: 'Stake Vexium tokens for rewards', usage: '/stake <amount> or ,stake <amount>' }
+            ]
+        },
+        marketplace: {
+            title: '🛒 Marketplace Commands',
+            description: 'Trade items, participate in auctions, and explore the marketplace',
+            commands: [
+                { name: 'marketplace', description: 'Browse and interact with the marketplace', usage: '/marketplace or ,marketplace' }
+            ]
+        },
+        profile: {
+            title: '👤 Profile Commands',
+            description: 'Manage your user profile, badges, and personal information',
+            commands: [
+                { name: 'profile', description: 'View and manage your profile', usage: '/profile or ,profile' },
+                { name: 'leaderboard', description: 'View activity leaderboards', usage: '/leaderboard or ,leaderboard' }
+            ]
+        },
+        risk: {
+            title: '🎲 Risk Commands',
+            description: 'High-risk, high-reward activities with potential consequences',
+            commands: [
+                { name: 'rob', description: 'Attempt to rob another user', usage: '/rob <user> or ,rob <user>' },
+                { name: 'heist', description: 'Organize a heist with other players', usage: '/heist or ,heist' },
+                { name: 'launder', description: 'Launder money through various methods', usage: '/launder <amount> or ,launder <amount>' },
+                { name: 'slut', description: 'Engage in risky activities for quick money', usage: '/slut or ,slut' },
+                { name: 'steal', description: 'Steal from various locations', usage: '/steal or ,steal' }
+            ]
+        },
+        nft: {
+            title: '🎨 NFT Commands',
+            description: 'Create, manage, and trade NFTs and collections',
+            commands: [
+                { name: 'nft', description: 'NFT management and trading', usage: '/nft or ,nft' },
+                { name: 'nftmarketplace', description: 'Browse NFT marketplace', usage: '/nftmarketplace or ,nftmarketplace' }
+            ]
+        },
+        utility: {
+            title: '🔧 Utility Commands',
+            description: 'General utility commands and bot configuration',
+            commands: [
+                { name: 'help', description: 'Show this help menu', usage: '/help or ,help' },
+                { name: 'linkwallet', description: 'Link your Phantom wallet', usage: '/linkwallet or ,linkwallet' },
+                { name: 'unlinkwallet', description: 'Unlink your connected wallet', usage: '/unlinkwallet or ,unlinkwallet' },
+                { name: 'start', description: 'Start using the bot', usage: '/start or ,start' },
+                { name: 'purge', description: 'Delete messages (mod only)', usage: '/purge <amount> or ,purge <amount>' }
+            ]
+        },
+        admin: {
+            title: '⚙️ Admin Commands',
+            description: 'Server administration and bot management commands',
+            commands: [
+                { name: 'admin', description: 'Server administration tools', usage: '/admin or ,admin' },
+                { name: 'configure', description: 'Configure bot settings (Bot owner only)', usage: '/configure or ,configure' },
+                { name: 'treasury', description: 'Check treasury wallet status', usage: '/treasury or ,treasury' },
+                { name: 'testmode', description: 'Toggle test mode', usage: '/testmode or ,testmode' }
+            ]
+        }
+    };
+
+    return categoryHelp[category];
+}
+
+async function handleSkeletonButtons(interaction) {
+    const customId = interaction.customId;
+    const skeletonLoader = interaction.client.skeletonLoader;
+    
+    try {
+        const [, type] = customId.split('_');
+        
+        switch (type) {
+            case 'economy':
+                await showEconomySkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'profile':
+                await showProfileSkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'banking':
+                await showBankingSkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'marketplace':
+                await showMarketplaceSkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'nft':
+                await showNFTSkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'leaderboard':
+                await showLeaderboardSkeletonFromButton(interaction, skeletonLoader);
+                break;
+            case 'transition':
+                await showTransitionDemoFromButton(interaction, skeletonLoader);
+                break;
+            default:
+                await interaction.update({
+                    content: '❌ Unknown skeleton type. Please try again.',
+                    embeds: [],
+                    components: []
+                });
+        }
+    } catch (error) {
+        console.error('Error handling skeleton button:', error);
+        await interaction.update({
+            content: '❌ An error occurred while loading the skeleton demo.',
+            embeds: [],
+            components: []
+        });
+    }
+}
+
+async function showEconomySkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createEconomySkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(2000);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('💰 Economy Data Loaded')
+        .setDescription('Your financial information has been retrieved successfully!')
+        .addFields(
+            { name: '💰 Balance', value: '1,250 Vexium', inline: true },
+            { name: '🎁 Daily Reward', value: 'Available in 6h 23m', inline: true },
+            { name: '⚡ Status', value: 'Active Member', inline: true }
+        )
+        .setColor('#00ff88')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showProfileSkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createProfileSkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(1800);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('👤 Profile Loaded')
+        .setDescription('User profile information retrieved successfully!')
+        .addFields(
+            { name: '👤 User Info', value: 'Active since March 2024', inline: false },
+            { name: '📊 Level', value: 'Level 15', inline: true },
+            { name: '🏆 Badges', value: 'Early Adopter, High Roller', inline: true }
+        )
+        .setColor('#9b59b6')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showBankingSkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createBankingSkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(2200);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('🏦 Banking Data Loaded')
+        .setDescription('Your financial accounts have been accessed successfully!')
+        .addFields(
+            { name: '🏦 Account', value: 'Premium Account #12345', inline: false },
+            { name: '💰 Balance', value: '5,750 Vexium', inline: true },
+            { name: '📊 Interest', value: '2.5% APY', inline: true },
+            { name: '💳 Loans', value: 'No active loans', inline: true }
+        )
+        .setColor('#3498db')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showMarketplaceSkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createMarketplaceSkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(1600);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('🛒 Marketplace Loaded')
+        .setDescription('Available items and listings have been retrieved!')
+        .addFields(
+            { name: '🛍️ Rare Sword', value: '150 Vexium', inline: true },
+            { name: '🛍️ Magic Potion', value: '75 Vexium', inline: true },
+            { name: '🛍️ Gold Ring', value: '300 Vexium', inline: true }
+        )
+        .setColor('#e74c3c')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showNFTSkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createNFTSkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(2000);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('🎨 NFT Data Loaded')
+        .setDescription('Collection and marketplace information retrieved!')
+        .addFields(
+            { name: '🎨 Collection', value: 'Vexium Legends (1,000 items)', inline: false },
+            { name: '💎 Floor Price', value: '0.5 SOL', inline: true },
+            { name: '📈 Volume', value: '125 SOL (24h)', inline: true }
+        )
+        .setColor('#ff6b6b')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showLeaderboardSkeletonFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createLeaderboardSkeleton();
+    
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    await skeletonLoader.sleep(1500);
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('🏆 Leaderboard Loaded')
+        .setDescription('Rankings and statistics have been calculated!')
+        .addFields(
+            { name: '🥇 Position 1', value: 'User123 - 15,250 Vexium', inline: false },
+            { name: '🥈 Position 2', value: 'CryptoKing - 12,800 Vexium', inline: false },
+            { name: '🥉 Position 3', value: 'TokenMaster - 10,500 Vexium', inline: false },
+            { name: '🏅 Position 4', value: 'VexiumPro - 8,200 Vexium', inline: false },
+            { name: '🏅 Position 5', value: 'DiamondHands - 7,100 Vexium', inline: false }
+        )
+        .setColor('#f39c12')
+        .setTimestamp();
+
+    await interaction.editReply({ embeds: [finalEmbed] });
+}
+
+async function showTransitionDemoFromButton(interaction, skeletonLoader) {
+    const skeletonEmbed = skeletonLoader.createCommandSkeleton('Transition Demo', 'Demonstrating smooth skeleton-to-content transition...');
+    
+    const { EmbedBuilder } = require('discord.js');
+    const finalEmbed = new EmbedBuilder()
+        .setTitle('🔄 Transition Demo Complete')
+        .setDescription('Smooth transition from skeleton to final content!')
+        .addFields(
+            { name: '✨ Effect', value: 'Skeleton → Loading → Content', inline: true },
+            { name: '⏱️ Duration', value: '1.5 seconds', inline: true },
+            { name: '🎯 Result', value: 'Seamless UX', inline: true }
+        )
+        .setColor('#27ae60')
+        .setTimestamp();
+
+    // Start with skeleton
+    await interaction.update({ embeds: [skeletonEmbed], components: [] });
+    
+    // Create transition frames
+    const transitionDuration = 1500;
+    const steps = 5;
+    const stepDelay = transitionDuration / steps;
+    
+    for (let step = 1; step <= steps; step++) {
+        const progress = (step / steps) * 100;
+        const transitionEmbed = new EmbedBuilder(skeletonEmbed)
+            .setTitle(`⏳ Loading... ${Math.round(progress)}%`)
+            .setDescription(`Processing data... ${skeletonLoader.createProgressSkeleton(progress)}`);
+        
+        await interaction.editReply({ embeds: [transitionEmbed] });
+        await skeletonLoader.sleep(stepDelay);
+    }
+    
+    // Show final content
+    await interaction.editReply({ embeds: [finalEmbed] });
 }
 
 async function handleDemoButtons(interaction) {

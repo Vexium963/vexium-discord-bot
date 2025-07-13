@@ -132,30 +132,36 @@ module.exports = {
                         .setDisabled(currentPage === workActivities.length - 1)
                 );
 
-            // Apply fade-in animation
-            const animationManager = interaction.client.animationManager;
-            if (animationManager && animationManager.supportsAnimations(interaction)) {
-                // Show loading animation first
-                const loadingEmbed = animationManager.createLoadingEmbed('Finding Work', 'Searching for available jobs...');
-                await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
-                
-                // Wait for effect
-                await animationManager.sleep(800);
-                
-                // Show final result with buttons
-                await animationManager.editMessage(interaction, {
-                    embeds: [embed],
-                    components: [buttons]
-                });
-            } else {
-                // Fallback for unsupported interaction types
+            // Apply fade-in animation with fallback
+            const animationManager = interaction.client && interaction.client.animationManager;
+            try {
+                if (animationManager && animationManager.supportsAnimations && animationManager.supportsAnimations(interaction)) {
+                    // Show loading animation first
+                    const loadingEmbed = animationManager.createLoadingEmbed('Finding Work', 'Searching for available jobs...');
+                    await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
+                    
+                    // Wait for effect
+                    await animationManager.sleep(800);
+                    
+                    // Show final result with buttons
+                    await animationManager.editMessage(interaction, {
+                        embeds: [embed],
+                        components: [buttons]
+                    });
+                } else {
+                    // Fallback - send directly without animation
+                    throw new Error('Animation not supported, using fallback');
+                }
+            } catch (animationError) {
+                // Direct fallback for any animation issues
+                console.log('Animation failed, using direct response:', animationError.message);
                 if (interaction.reply) {
-                    return await interaction.reply({
+                    await interaction.reply({
                         embeds: [embed],
                         components: [buttons]
                     });
                 } else if (interaction.channel) {
-                    return await interaction.channel.send({
+                    await interaction.channel.send({
                         embeds: [embed],
                         components: [buttons]
                     });
