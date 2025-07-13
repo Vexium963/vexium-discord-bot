@@ -151,6 +151,11 @@ async function handleGuildMessage(message) {
             return;
         }
         
+        // Handle linkwallet command specially for modal support
+        if (commandName === 'linkwallet') {
+            return await message.reply('📱 **Wallet Linking**\n\nFor the best experience with wallet linking, please use the slash command: `/linkwallet`\n\nThis ensures the wallet address input modal works correctly and provides a secure way to link your Phantom wallet.');
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,
