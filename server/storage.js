@@ -495,6 +495,89 @@ class DatabaseStorage {
         `, [userId]);
         return result.rows;
     }
+
+    // Jail system methods
+    async createJailRecord(jailData) {
+        const result = await pool.query(`
+            INSERT INTO jail_records (user_id, crime, sentence, fine, release_time, bail_amount)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+        `, [
+            jailData.userId,
+            jailData.crime,
+            jailData.sentence,
+            jailData.fine,
+            jailData.releaseTime,
+            jailData.bailAmount
+        ]);
+        return result.rows[0];
+    }
+
+    async getActiveJailRecord(userId) {
+        const result = await pool.query(`
+            SELECT * FROM jail_records 
+            WHERE user_id = $1 AND is_released = false
+            ORDER BY created_at DESC
+            LIMIT 1
+        `, [userId]);
+        return result.rows[0];
+    }
+
+    async getUserJailRecords(userId) {
+        const result = await pool.query(`
+            SELECT * FROM jail_records 
+            WHERE user_id = $1 
+            ORDER BY created_at DESC
+        `, [userId]);
+        return result.rows;
+    }
+
+    async updateJailRecord(id, updates) {
+        const result = await pool.query(`
+            UPDATE jail_records 
+            SET is_released = $2, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, updates.isReleased]);
+        return result.rows[0];
+    }
+
+    async releaseFromJail(userId) {
+        const activeRecord = await this.getActiveJailRecord(userId);
+        if (activeRecord) {
+            return await this.updateJailRecord(activeRecord.id, { 
+                isReleased: true
+            });
+        }
+        return null;
+    }
+
+    async isUserJailed(userId) {
+        const activeRecord = await this.getActiveJailRecord(userId);
+        if (!activeRecord) return false;
+        
+        const now = new Date();
+        const releaseTime = new Date(activeRecord.release_time);
+        
+        // Auto-release if sentence is over
+        if (now >= releaseTime) {
+            await this.releaseFromJail(userId);
+            return false;
+        }
+        
+        return true;
+    }
+
+    async getJailTimeRemaining(userId) {
+        const activeRecord = await this.getActiveJailRecord(userId);
+        if (!activeRecord) return 0;
+        
+        const now = new Date();
+        const releaseTime = new Date(activeRecord.release_time);
+        const remainingMs = releaseTime - now;
+        
+        return Math.max(0, Math.ceil(remainingMs / 1000 / 60)); // minutes
+    }
 }
 
 const storage = new DatabaseStorage();

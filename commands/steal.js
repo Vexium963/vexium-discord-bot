@@ -72,6 +72,16 @@ module.exports = {
             });
         }
 
+        // Check if user is in jail
+        const isJailed = await storage.isUserJailed(user.id);
+        if (isJailed) {
+            const timeRemaining = await storage.getJailTimeRemaining(user.id);
+            return await interaction.reply({
+                content: `🔒 You are currently in jail! Time remaining: ${timeRemaining} minutes. Use \`/jail status\` to check your status or \`/jail bail\` to pay bail.`,
+                ephemeral: true
+            });
+        }
+
         const tokenManager = interaction.client.tokenManager;
         const listingId = interaction.options.getInteger('listing_id');
         
@@ -143,32 +153,37 @@ module.exports = {
 
             await interaction.reply({ embeds: [successEmbed] });
         } else {
-            // Failed steal - user loses money (USD-based penalty)
+            // Failed steal - user gets arrested and jailed
             const penaltyUsd = tokenManager.USD_REWARDS.RISK.STEAL * 0.5; // $0.15 penalty
             const penalty = tokenManager.usdToTokens(penaltyUsd);
             
-            const loss = await tokenManager.removeTokens(
-                interaction.user.id,
-                penalty,
-                'Failed stealing penalty',
-                'penalty'
-            );
-
-            if (!loss.success) {
-                return await interaction.reply({
-                    content: `❌ Steal failed and you couldn't pay the penalty: ${loss.error}`,
-                    ephemeral: true
-                });
-            }
+            // Calculate jail sentence (10-20 minutes for stealing)
+            const sentence = Math.floor(Math.random() * 11) + 10; // 10-20 minutes
+            const bailAmount = penalty * 2.5; // Bail is 2.5x the penalty
+            
+            const now = new Date();
+            const releaseTime = new Date(now.getTime() + (sentence * 60 * 1000));
+            
+            // Create jail record
+            await storage.createJailRecord({
+                userId: user.id,
+                crime: 'theft',
+                sentence,
+                fine: penalty,
+                releaseTime,
+                bailAmount
+            });
 
             const failureEmbed = new EmbedBuilder()
-                .setTitle('🚨 Steal Failed!')
-                .setDescription(`You were caught trying to steal from the marketplace!`)
+                .setTitle('🚨 Steal Failed - ARRESTED!')
+                .setDescription(`You were caught trying to steal from the marketplace and have been arrested!`)
                 .addFields(
                     { name: '🎯 Target', value: listing.itemName, inline: true },
-                    { name: '💸 Penalty', value: `${penalty} Vexium`, inline: true },
-                    { name: '📊 Success Rate', value: `${(stealSuccessRate * 100)}%`, inline: true },
-                    { name: '💼 New Balance', value: `${loss.newBalance.toFixed(2)} Vexium`, inline: true }
+                    { name: '⚖️ Crime', value: 'Theft', inline: true },
+                    { name: '⏰ Sentence', value: `${sentence} minutes`, inline: true },
+                    { name: '💸 Fine', value: `${penalty} Vexium`, inline: true },
+                    { name: '🏦 Bail Amount', value: `${bailAmount} Vexium`, inline: true },
+                    { name: '📊 Success Rate', value: `${(stealSuccessRate * 100)}%`, inline: true }
                 )
                 .setColor('#ff0000')
                 .setTimestamp();

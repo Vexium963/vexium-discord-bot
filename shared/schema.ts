@@ -163,7 +163,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
     marketplaceListings: many(marketplaceListings),
     loans: many(loans),
     investments: many(investments),
-    tickets: many(tickets)
+    tickets: many(tickets),
+    jailRecords: many(jailRecords)
 }));
 
 export const profilesRelations = relations(profiles, ({ one }) => ({
@@ -205,6 +206,10 @@ export const ticketsRelations = relations(tickets, ({ one }) => ({
     user: one(users, { fields: [tickets.userId], references: [users.id] }),
     server: one(servers, { fields: [tickets.serverId], references: [servers.id] }),
     staff: one(users, { fields: [tickets.staffId], references: [users.id] })
+}));
+
+export const jailRecordsRelations = relations(jailRecords, ({ one }) => ({
+    user: one(users, { fields: [jailRecords.userId], references: [users.id] })
 }));
 
 // Types
@@ -271,6 +276,22 @@ export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
 export const portfolioInvestmentsRelations = relations(portfolioInvestments, ({ one }) => ({
     portfolio: one(portfolios, { fields: [portfolioInvestments.portfolioId], references: [portfolios.id] })
 }));
+
+// Jail records for tracking user arrests and sentences
+export const jailRecords = pgTable('jail_records', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    crime: varchar('crime', { length: 50 }).notNull(), // rob, heist, launder, slut, steal
+    sentence: integer('sentence').notNull(), // sentence time in minutes
+    fine: decimal('fine', { precision: 18, scale: 8 }).default('0'),
+    jailedAt: timestamp('jailed_at').defaultNow(),
+    releaseTime: timestamp('release_time').notNull(),
+    isReleased: boolean('is_released').default(false),
+    bailAmount: decimal('bail_amount', { precision: 18, scale: 8 }),
+    bailPaid: boolean('bail_paid').default(false),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
 
 // User Profile Customization
 export const profileCustomizations = pgTable('profile_customizations', {
@@ -346,3 +367,5 @@ export type ProfileBadge = typeof profileBadges.$inferSelect;
 export type InsertProfileBadge = typeof profileBadges.$inferInsert;
 export type UserBadge = typeof userBadges.$inferSelect;
 export type InsertUserBadge = typeof userBadges.$inferInsert;
+export type JailRecord = typeof jailRecords.$inferSelect;
+export type InsertJailRecord = typeof jailRecords.$inferInsert;

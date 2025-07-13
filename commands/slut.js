@@ -67,61 +67,94 @@ module.exports = {
             });
         }
 
+        // Check if user is in jail
+        const isJailed = await storage.isUserJailed(user.id);
+        if (isJailed) {
+            const timeRemaining = await storage.getJailTimeRemaining(user.id);
+            return await interaction.reply({
+                content: `🔒 You are currently in jail! Time remaining: ${timeRemaining} minutes. Use \`/jail status\` to check your status or \`/jail bail\` to pay bail.`,
+                ephemeral: true
+            });
+        }
+
         const tokenManager = interaction.client.tokenManager;
         
         const outcomes = [
             { success: true, usdAmount: 0.40, message: 'You earned money through risky activities!' },
             { success: true, usdAmount: 0.50, message: 'A generous client paid well!' },
             { success: true, usdAmount: 0.60, message: 'You hit the jackpot with premium services!' },
-            { success: false, usdAmount: 0.20, message: 'You got caught and had to pay a fine!' },
-            { success: false, usdAmount: 0.30, message: 'Things went wrong and you lost money!' }
+            { success: false, usdAmount: 0.20, message: 'You got caught and arrested!', jail: true },
+            { success: false, usdAmount: 0.30, message: 'Police raided and you got arrested!', jail: true }
         ];
 
         const outcome = outcomes[Math.floor(Math.random() * outcomes.length)];
         const tokenAmount = tokenManager.usdToTokens(outcome.usdAmount);
         
-        let result;
         if (outcome.success) {
-            result = await tokenManager.addTokens(
+            const result = await tokenManager.addTokens(
                 interaction.user.id,
                 tokenAmount,
                 'Risky activity earnings',
                 'risk_activity'
             );
-        } else {
-            result = await tokenManager.removeTokens(
-                interaction.user.id,
-                tokenAmount,
-                'Risky activity penalty',
-                'risk_penalty'
-            );
-        }
 
-        if (!result.success) {
-            return await interaction.reply({
-                content: `❌ Activity failed: ${result.error}`,
-                ephemeral: true
+            if (!result.success) {
+                return await interaction.reply({
+                    content: `❌ Activity failed: ${result.error}`,
+                    ephemeral: true
+                });
+            }
+
+            const embed = new EmbedBuilder()
+                .setTitle('💰 Risky Activity Success')
+                .setDescription(outcome.message)
+                .addFields(
+                    { name: '💰 Earned', value: `${tokenAmount} Vexium`, inline: true },
+                    { name: '💼 New Balance', value: `${result.newBalance.toFixed(2)} Vexium`, inline: true }
+                )
+                .setColor('#00ff00')
+                .setTimestamp();
+
+            if (result.txHash && !result.txHash.startsWith('simulated_')) {
+                embed.addFields({
+                    name: '🔗 Transaction', 
+                    value: `[View on Solscan](${result.explorerUrl})`,
+                    inline: false
+                });
+            }
+
+            await interaction.reply({ embeds: [embed] });
+        } else if (outcome.jail) {
+            // User gets arrested and jailed
+            const sentence = Math.floor(Math.random() * 11) + 10; // 10-20 minutes
+            const bailAmount = tokenAmount * 2; // Bail is 2x the penalty
+            
+            const now = new Date();
+            const releaseTime = new Date(now.getTime() + (sentence * 60 * 1000));
+            
+            // Create jail record
+            await storage.createJailRecord({
+                userId: user.id,
+                crime: 'prostitution',
+                sentence,
+                fine: tokenAmount,
+                releaseTime,
+                bailAmount
             });
+
+            const embed = new EmbedBuilder()
+                .setTitle('🚨 ARRESTED!')
+                .setDescription(outcome.message)
+                .addFields(
+                    { name: '⚖️ Crime', value: 'Prostitution', inline: true },
+                    { name: '⏰ Sentence', value: `${sentence} minutes`, inline: true },
+                    { name: '💸 Fine', value: `${tokenAmount} Vexium`, inline: true },
+                    { name: '🏦 Bail Amount', value: `${bailAmount} Vexium`, inline: true }
+                )
+                .setColor('#ff0000')
+                .setTimestamp();
+
+            await interaction.reply({ embeds: [embed] });
         }
-
-        const embed = new EmbedBuilder()
-            .setTitle(outcome.success ? '💰 Risky Activity Success' : '💸 Risky Activity Failed')
-            .setDescription(outcome.message)
-            .addFields(
-                { name: outcome.success ? '💰 Earned' : '💸 Lost', value: `${tokenAmount} Vexium`, inline: true },
-                { name: '💼 New Balance', value: `${result.newBalance.toFixed(2)} Vexium`, inline: true }
-            )
-            .setColor(outcome.success ? '#00ff00' : '#ff0000')
-            .setTimestamp();
-
-        if (result.txHash && !result.txHash.startsWith('simulated_')) {
-            embed.addFields({
-                name: '🔗 Transaction', 
-                value: `[View on Solscan](${result.explorerUrl})`,
-                inline: false
-            });
-        }
-
-        await interaction.reply({ embeds: [embed] });
     }
 };

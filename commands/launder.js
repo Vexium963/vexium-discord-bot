@@ -73,8 +73,57 @@ module.exports = {
             });
         }
 
+        // Check if user is in jail
+        const isJailed = await storage.isUserJailed(user.id);
+        if (isJailed) {
+            const timeRemaining = await storage.getJailTimeRemaining(user.id);
+            return await interaction.reply({
+                content: `🔒 You are currently in jail! Time remaining: ${timeRemaining} minutes. Use \`/jail status\` to check your status or \`/jail bail\` to pay bail.`,
+                ephemeral: true
+            });
+        }
+
         const tokenManager = interaction.client.tokenManager;
         const amount = interaction.options.getNumber('amount');
+        
+        // 15% chance of getting caught while laundering
+        const caughtChance = 0.15;
+        const isCaught = Math.random() < caughtChance;
+        
+        if (isCaught) {
+            // User gets arrested for money laundering
+            const sentence = Math.floor(Math.random() * 21) + 20; // 20-40 minutes
+            const fine = amount * 0.5; // Fine is 50% of amount being laundered
+            const bailAmount = fine * 3; // Bail is 3x the fine
+            
+            const now = new Date();
+            const releaseTime = new Date(now.getTime() + (sentence * 60 * 1000));
+            
+            // Create jail record
+            await storage.createJailRecord({
+                userId: user.id,
+                crime: 'money_laundering',
+                sentence,
+                fine,
+                releaseTime,
+                bailAmount
+            });
+
+            const arrestEmbed = new EmbedBuilder()
+                .setTitle('🚨 MONEY LAUNDERING BUST - ARRESTED!')
+                .setDescription(`You were caught laundering money and have been arrested!`)
+                .addFields(
+                    { name: '⚖️ Crime', value: 'Money Laundering', inline: true },
+                    { name: '⏰ Sentence', value: `${sentence} minutes`, inline: true },
+                    { name: '💸 Fine', value: `${fine} Vexium`, inline: true },
+                    { name: '🏦 Bail Amount', value: `${bailAmount} Vexium`, inline: true },
+                    { name: '💰 Amount Being Laundered', value: `${amount} Vexium`, inline: true }
+                )
+                .setColor('#ff0000')
+                .setTimestamp();
+
+            return await interaction.reply({ embeds: [arrestEmbed] });
+        }
         
         // Calculate laundering fee (10-20% of amount)
         const feePercent = 0.1 + (Math.random() * 0.1); // 10-20%
