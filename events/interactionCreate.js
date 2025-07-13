@@ -99,6 +99,27 @@ async function handleButtonInteraction(interaction) {
     const customId = interaction.customId;
     
     try {
+        // Handle help command buttons
+        if (customId.startsWith('help_')) {
+            const helpCommand = interaction.client.commands.get('help');
+            if (helpCommand) {
+                if (customId === 'help_back') {
+                    // Show main help menu
+                    await helpCommand.execute(interaction);
+                } else {
+                    // Show category help
+                    const category = customId.replace('help_', '');
+                    // Create a mock interaction with args for category
+                    const mockInteraction = {
+                        ...interaction,
+                        args: [category]
+                    };
+                    await helpCommand.execute(mockInteraction);
+                }
+            }
+            return;
+        }
+        
         // Handle work buttons
         if (customId.startsWith('work_')) {
             const workCommand = interaction.client.commands.get('work');

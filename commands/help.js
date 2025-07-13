@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -34,53 +34,105 @@ module.exports = {
 async function showMainHelp(interaction) {
     const helpEmbed = new EmbedBuilder()
         .setTitle('Vexium Bot Commands')
-        .setDescription('Choose a category to view available commands\n\n**Command Formats:** `/command` or `,command`')
+        .setDescription('Choose a category below to view available commands\n\n**Command Formats:** `/command` or `,command`')
         .addFields(
             {
                 name: '💰 Economy',
-                value: '`/help economy`\nDaily rewards, work, balance',
+                value: 'Daily rewards, work, balance',
                 inline: true
             },
             {
                 name: '🏦 Banking',
-                value: '`/help banking`\nAccount, deposits, loans, investments',
+                value: 'Account, deposits, loans, investments',
                 inline: true
             },
             {
                 name: '🛒 Marketplace',
-                value: '`/help marketplace`\nBuy, sell, auction items',
+                value: 'Buy, sell, auction items',
                 inline: true
             },
             {
                 name: '👤 Profile',
-                value: '`/help profile`\nUser profiles, customization',
+                value: 'User profiles, customization',
                 inline: true
             },
             {
                 name: '🎲 Risk',
-                value: '`/help risk`\nRob, heist, gambling',
+                value: 'Rob, heist, gambling',
                 inline: true
             },
             {
                 name: '🎨 NFT',
-                value: '`/help nft`\nCreate, trade, collections',
+                value: 'Create, trade, collections',
                 inline: true
             },
             {
                 name: '🔧 Utility',
-                value: '`/help utility`\nWallet, leaderboard, purge',
+                value: 'Wallet, leaderboard, purge',
                 inline: true
             },
             {
                 name: '⚙️ Admin',
-                value: '`/help admin`\nServer management',
+                value: 'Server management',
                 inline: true
             }
         )
         .setColor('#2f3136')
-        .setFooter({ text: 'Use /help [category] for detailed commands' });
+        .setFooter({ text: 'Click a category button below to view commands' });
 
-    await interaction.reply({ embeds: [helpEmbed] });
+    // Create category buttons
+    const row1 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_economy')
+                .setLabel('💰 Economy')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_banking')
+                .setLabel('🏦 Banking')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_marketplace')
+                .setLabel('🛒 Marketplace')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_profile')
+                .setLabel('👤 Profile')
+                .setStyle(ButtonStyle.Secondary)
+        );
+
+    const row2 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_risk')
+                .setLabel('🎲 Risk')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_nft')
+                .setLabel('🎨 NFT')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_utility')
+                .setLabel('🔧 Utility')
+                .setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder()
+                .setCustomId('help_admin')
+                .setLabel('⚙️ Admin')
+                .setStyle(ButtonStyle.Secondary)
+        );
+
+    const backButton = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_back')
+                .setLabel('🏠 Back to Categories')
+                .setStyle(ButtonStyle.Primary)
+        );
+
+    await interaction.reply({ 
+        embeds: [helpEmbed], 
+        components: [row1, row2] 
+    });
 }
 
 async function showCategoryHelp(interaction, category) {
@@ -89,69 +141,87 @@ async function showCategoryHelp(interaction, category) {
             title: '💰 Economy Commands',
             description: 'Basic economy system commands for managing your Vexium currency',
             commands: [
-                { name: 'balance', description: 'Check your current Vexium balance', usage: '/economy balance or ,economy balance' },
-                { name: 'daily', description: 'Claim your daily Vexium reward', usage: '/economy daily or ,economy daily' },
-                { name: 'transfer', description: 'Send Vexium to another user', usage: '/economy transfer @user [amount] or ,economy transfer @user [amount]' },
-                { name: 'leaderboard', description: 'View the richest users', usage: '/economy leaderboard or ,economy leaderboard' },
-                { name: 'stats', description: 'View your economy statistics', usage: '/economy stats or ,economy stats' }
+                { name: 'daily', description: 'Claim your daily Vexium reward', usage: '/daily or ,daily' },
+                { name: 'work', description: 'Work to earn Vexium tokens', usage: '/work or ,work' },
+                { name: 'economy', description: 'Check your balance and stats', usage: '/economy or ,economy' },
+                { name: 'walletbalance', description: 'Check your connected wallet balance', usage: '/walletbalance or ,walletbalance' },
+                { name: 'leaderboard', description: 'View activity and wealth leaderboards', usage: '/leaderboard or ,leaderboard' }
             ]
         },
         banking: {
             title: '🏦 Banking Commands',
             description: 'Advanced banking features including loans, investments, and credit scores',
             commands: [
-                { name: 'account', description: 'View your banking account details', usage: '/banking account or ,banking account' },
-                { name: 'deposit', description: 'Deposit Vexium into your bank account', usage: '/banking deposit [amount] or ,banking deposit [amount]' },
-                { name: 'withdraw', description: 'Withdraw Vexium from your bank account', usage: '/banking withdraw [amount] or ,banking withdraw [amount]' },
-                { name: 'loan', description: 'Apply for a loan', usage: '/banking loan [amount] [days] or ,banking loan [amount] [days]' },
-                { name: 'repay', description: 'Repay an existing loan', usage: '/banking repay [loan_id] [amount] or ,banking repay [loan_id] [amount]' },
-                { name: 'invest', description: 'Create an investment', usage: '/banking invest [type] [amount] or ,banking invest [type] [amount]' }
+                { name: 'acc', description: 'View your banking account details', usage: '/acc or ,acc' },
+                { name: 'dep', description: 'Deposit Vexium into your bank account', usage: '/dep [amount] or ,dep [amount]' },
+                { name: 'withdraw', description: 'Withdraw Vexium from your bank account', usage: '/withdraw [amount] or ,withdraw [amount]' },
+                { name: 'loan', description: 'Apply for a loan', usage: '/loan [amount] [days] or ,loan [amount] [days]' },
+                { name: 'repay', description: 'Repay an existing loan', usage: '/repay [loan_id] [amount] or ,repay [loan_id] [amount]' },
+                { name: 'invest', description: 'Create an investment', usage: '/invest [type] [amount] or ,invest [type] [amount]' },
+                { name: 'investmentsell', description: 'Sell investments after 30 days', usage: '/investmentsell [amount] or ,investmentsell [amount]' },
+                { name: 'stake', description: 'Stake Vexium for long-term returns', usage: '/stake [amount] or ,stake [amount]' },
+                { name: 'stakesell', description: 'Sell stakes after 365 days', usage: '/stakesell [amount] or ,stakesell [amount]' },
+                { name: 'portfolio', description: 'Manage investment portfolios', usage: '/portfolio or ,portfolio' },
+                { name: 'interest', description: 'View interest information', usage: '/interest or ,interest' }
             ]
         },
         marketplace: {
             title: '🛒 Marketplace Commands',
             description: 'Buy, sell, and auction items in the community marketplace',
             commands: [
-                { name: 'list', description: 'List an item for sale', usage: '/marketplace list [item] [price] or ,marketplace list [item] [price]' },
-                { name: 'buy', description: 'Purchase an item', usage: '/marketplace buy [listing_id] or ,marketplace buy [listing_id]' },
-                { name: 'browse', description: 'Browse available items', usage: '/marketplace browse or ,marketplace browse' },
-                { name: 'auction', description: 'Create an auction', usage: '/marketplace auction [item] [starting_bid] or ,marketplace auction [item] [starting_bid]' },
-                { name: 'bid', description: 'Place a bid on an auction', usage: '/marketplace bid [listing_id] [amount] or ,marketplace bid [listing_id] [amount]' },
-                { name: 'mylistings', description: 'View your active listings', usage: '/marketplace mylistings or ,marketplace mylistings' }
+                { name: 'marketplace', description: 'Browse and manage marketplace listings', usage: '/marketplace or ,marketplace' }
             ]
         },
         profile: {
             title: '👤 Profile Commands',
             description: 'Create and manage your user profile with personal information',
             commands: [
-                { name: 'create', description: 'Create a new profile through ticket system', usage: '/profile create or ,profile create' },
-                { name: 'view', description: 'View your or someone else\'s profile', usage: '/profile view [@user] or ,profile view [@user]' },
-                { name: 'edit', description: 'Edit your profile information', usage: '/profile edit or ,profile edit' },
-                { name: 'verify', description: 'Submit profile for verification', usage: '/profile verify or ,profile verify' },
-                { name: 'avatar', description: 'Update your profile picture', usage: '/profile avatar [image_url] or ,profile avatar [image_url]' }
+                { name: 'profile', description: 'Create, view, and manage your profile', usage: '/profile or ,profile' },
+                { name: 'start', description: 'Start your Vexium journey', usage: '/start or ,start' }
             ]
         },
         risk: {
             title: '🎲 Risk Commands',
             description: 'Risk-based activities that can win or lose you Vexium',
             commands: [
-                { name: 'rob', description: 'Attempt to rob another user', usage: '/risk rob @user or ,risk rob @user' },
-                { name: 'heist', description: 'Start a group heist', usage: '/risk heist or ,risk heist' },
-                { name: 'launder', description: 'Launder money (risky)', usage: '/risk launder [amount] or ,risk launder [amount]' },
-                { name: 'gamble', description: 'Gamble your Vexium', usage: '/risk gamble [amount] or ,risk gamble [amount]' },
-                { name: 'steal', description: 'Steal from the marketplace', usage: '/risk steal or ,risk steal' },
-                { name: 'cooldowns', description: 'Check your risk command cooldowns', usage: '/risk cooldowns or ,risk cooldowns' }
+                { name: 'rob', description: 'Attempt to rob another user', usage: '/rob @user or ,rob @user' },
+                { name: 'heist', description: 'Start a group heist', usage: '/heist or ,heist' },
+                { name: 'launder', description: 'Launder money (risky)', usage: '/launder [amount] or ,launder [amount]' },
+                { name: 'steal', description: 'Steal from the marketplace', usage: '/steal or ,steal' },
+                { name: 'slut', description: 'Risky activity for quick money', usage: '/slut or ,slut' },
+                { name: 'jail', description: 'Check jail status and history', usage: '/jail or ,jail' }
+            ]
+        },
+        nft: {
+            title: '🎨 NFT Commands',
+            description: 'Create, trade, and manage NFT collections',
+            commands: [
+                { name: 'nft', description: 'Create collections, mint NFTs, and trade', usage: '/nft or ,nft' },
+                { name: 'nftmarketplace', description: 'Browse NFT marketplace with analytics', usage: '/nftmarketplace or ,nftmarketplace' }
+            ]
+        },
+        utility: {
+            title: '🔧 Utility Commands',
+            description: 'Wallet management, leaderboards, and server utilities',
+            commands: [
+                { name: 'linkwallet', description: 'Link your Phantom wallet', usage: '/linkwallet or ,linkwallet' },
+                { name: 'unlinkwallet', description: 'Unlink your wallet', usage: '/unlinkwallet or ,unlinkwallet' },
+                { name: 'walletbalance', description: 'Check your wallet balance', usage: '/walletbalance or ,walletbalance' },
+                { name: 'leaderboard', description: 'View activity and wealth leaderboards', usage: '/leaderboard or ,leaderboard' },
+                { name: 'purge', description: 'Delete messages (Admin only)', usage: '/purge [amount] or ,purge [amount]' },
+                { name: 'hexcolor', description: 'Generate hex color codes', usage: '/hexcolor or ,hexcolor' },
+                { name: 'estimate', description: 'Get price estimates', usage: '/estimate or ,estimate' }
             ]
         },
         admin: {
             title: '⚙️ Admin Commands',
             description: 'Server management and bot configuration (Admin only)',
             commands: [
-                { name: 'setup', description: 'Setup the bot for your server', usage: '/admin setup or ,admin setup' },
-                { name: 'user verify', description: 'Manually verify a user', usage: '/admin user verify @user or ,admin user verify @user' },
-                { name: 'user ban', description: 'Ban a user from the economy', usage: '/admin user ban @user or ,admin user ban @user' },
-                { name: 'economy reset', description: 'Reset server economy', usage: '/admin economy reset or ,admin economy reset' },
-                { name: 'stats', description: 'View server statistics', usage: '/admin stats or ,admin stats' }
+                { name: 'admin', description: 'Server administration tools', usage: '/admin or ,admin' },
+                { name: 'configure', description: 'Configure bot settings (Bot owner only)', usage: '/configure or ,configure' },
+                { name: 'treasury', description: 'Check treasury wallet status', usage: '/treasury or ,treasury' },
+                { name: 'testmode', description: 'Toggle test mode', usage: '/testmode or ,testmode' },
+                { name: 'createtoken', description: 'Create new tokens', usage: '/createtoken or ,createtoken' }
             ]
         }
     };
@@ -167,9 +237,8 @@ async function showCategoryHelp(interaction, category) {
     const embed = new EmbedBuilder()
         .setTitle(helpData.title)
         .setDescription(helpData.description)
-        .setColor('#9945ff')
-        .setFooter({ text: 'Both /command and ,command formats work' })
-        .setTimestamp();
+        .setColor('#2f3136')
+        .setFooter({ text: 'Both /command and ,command formats work' });
 
     // Add commands as fields
     helpData.commands.forEach(cmd => {
@@ -180,5 +249,15 @@ async function showCategoryHelp(interaction, category) {
         });
     });
 
-    await interaction.reply({ embeds: [embed] });
+    // Add back button
+    const backButton = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('help_back')
+                .setLabel('🏠 Back to Categories')
+                .setStyle(ButtonStyle.Primary)
+        );
+
+    const replyMethod = interaction.replied || interaction.deferred ? 'editReply' : 'reply';
+    await interaction[replyMethod]({ embeds: [embed], components: [backButton] });
 }
