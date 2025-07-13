@@ -3259,13 +3259,13 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
 
         if (paymentType === 'full') {
             usdPrice = property.price;
-            tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462;
+            tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000; // Use consistent fallback
         } else {
             // Monthly payment with 12% interest
             const interestRate = 0.12; // 12% interest
             const totalWithInterest = property.price * (1 + interestRate);
             usdPrice = Math.ceil(totalWithInterest / 36);
-            tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462;
+            tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000; // Use consistent fallback
         }
 
         const currentBalance = parseFloat(wallet.balance || 0);
