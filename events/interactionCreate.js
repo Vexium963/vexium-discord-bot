@@ -1616,7 +1616,7 @@ async function handleProfileCustomizationModals(interaction) {
                 
                 // Update profile theme
                 await storage.updateProfile(user.id, {
-                    profile_theme: themeName
+                    profileTheme: themeName
                 });
 
                 const themeEmbed = new EmbedBuilder()
@@ -1644,7 +1644,7 @@ async function handleProfileCustomizationModals(interaction) {
 
                 // Update profile color
                 await storage.updateProfile(user.id, {
-                    favorite_color: colorValue
+                    favoriteColor: colorValue
                 });
 
                 const colorEmbed = new EmbedBuilder()
@@ -1664,7 +1664,7 @@ async function handleProfileCustomizationModals(interaction) {
                 
                 // Update profile title
                 await storage.updateProfile(user.id, {
-                    custom_title: titleValue || null
+                    customTitle: titleValue || null
                 });
 
                 const titleEmbed = new EmbedBuilder()
@@ -1684,7 +1684,7 @@ async function handleProfileCustomizationModals(interaction) {
                 
                 // Update profile status
                 await storage.updateProfile(user.id, {
-                    custom_status: statusValue || null
+                    customStatus: statusValue || null
                 });
 
                 const statusEmbed = new EmbedBuilder()

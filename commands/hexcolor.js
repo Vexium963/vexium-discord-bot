@@ -3,43 +3,43 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('hexcolor')
-        .setDescription('Get a link to a hex color picker for profile customization'),
+        .setDescription('Get hex color picker tools for profile customization'),
     
     async execute(interaction) {
         const embed = new EmbedBuilder()
-            .setTitle('🎨 Hex Color Picker')
-            .setDescription('Use these tools to find the perfect hex color for your profile!')
+            .setTitle('Hex Color Picker')
+            .setDescription('Professional color picker tools for profile customization')
             .addFields(
                 { 
-                    name: '🌈 Color Picker Tools', 
-                    value: '**[HTML Color Picker](https://www.w3schools.com/colors/colors_picker.asp)**\n' +
-                           '**[Adobe Color](https://color.adobe.com/create/color-wheel)**\n' +
-                           '**[Coolors.co](https://coolors.co/)**\n' +
-                           '**[Color Hunt](https://colorhunt.co/)**', 
-                    inline: false 
+                    name: 'Recommended Tools', 
+                    value: '[HTML Color Picker](https://www.w3schools.com/colors/colors_picker.asp)\n' +
+                           '[Adobe Color](https://color.adobe.com/create/color-wheel)\n' +
+                           '[Coolors.co](https://coolors.co/)\n' +
+                           '[Color Hunt](https://colorhunt.co/)', 
+                    inline: true 
                 },
                 { 
-                    name: '📝 How to Use', 
-                    value: '1. Click any link above\n' +
-                           '2. Pick your favorite color\n' +
+                    name: 'Usage', 
+                    value: '1. Select a color picker tool\n' +
+                           '2. Choose your desired color\n' +
                            '3. Copy the hex code (e.g., #9945ff)\n' +
-                           '4. Use `/profile customize` → Color button\n' +
-                           '5. Paste the hex code', 
-                    inline: false 
+                           '4. Use `/profile customize` and click Color\n' +
+                           '5. Paste the hex code in the modal', 
+                    inline: true 
                 },
                 { 
-                    name: '💡 Popular Colors', 
-                    value: '• Purple: `#9945ff`\n' +
-                           '• Blue: `#007bff`\n' +
-                           '• Green: `#28a745`\n' +
-                           '• Red: `#dc3545`\n' +
-                           '• Orange: `#fd7e14`\n' +
-                           '• Pink: `#e83e8c`', 
+                    name: 'Common Colors', 
+                    value: 'Purple: `#9945ff`\n' +
+                           'Blue: `#007bff`\n' +
+                           'Green: `#28a745`\n' +
+                           'Red: `#dc3545`\n' +
+                           'Orange: `#fd7e14`\n' +
+                           'Pink: `#e83e8c`', 
                     inline: false 
                 }
             )
             .setColor('#9945ff')
-            .setFooter({ text: 'Tip: Hex colors start with # and have 6 characters (0-9, A-F)' })
+            .setFooter({ text: 'Hex format: #RRGGBB (6 characters, 0-9 and A-F)' })
             .setTimestamp();
 
         await interaction.reply({ embeds: [embed] });

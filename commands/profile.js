@@ -356,12 +356,12 @@ module.exports = {
             .setTitle('🎨 Profile Customization')
             .setDescription('Customize your profile appearance and settings')
             .addFields(
-                { name: '🎭 Current Theme', value: profile.profile_theme || 'default', inline: true },
-                { name: '🎨 Favorite Color', value: profile.favorite_color || '#9945ff', inline: true },
-                { name: '📝 Custom Title', value: profile.custom_title || 'None', inline: true },
-                { name: '💬 Custom Status', value: profile.custom_status || 'None', inline: false }
+                { name: '🎭 Current Theme', value: profile.profileTheme || 'default', inline: true },
+                { name: '🎨 Favorite Color', value: profile.favoriteColor || '#9945ff', inline: true },
+                { name: '📝 Custom Title', value: profile.customTitle || 'None', inline: true },
+                { name: '💬 Custom Status', value: profile.customStatus || 'None', inline: false }
             )
-            .setColor(profile.favorite_color || '#9945ff');
+            .setColor(profile.favoriteColor || '#9945ff');
 
         const row = new ActionRowBuilder()
             .addComponents(
