@@ -4,7 +4,7 @@ const { storage } = require('../server/storage');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('invest')
-        .setDescription('Invest Vexium for 1% monthly returns (30-day minimum lock)')
+        .setDescription('Invest Vexium for 1.5% monthly returns (30-day minimum lock)')
         .addNumberOption(option =>
             option.setName('amount')
                 .setDescription('Amount to invest')
@@ -61,8 +61,8 @@ module.exports = {
             });
         }
 
-        // Investment details: 1% monthly returns with 30-day minimum lock
-        const monthlyReturnRate = 0.01; // 1% per month
+        // Investment details: 1.5% monthly returns with 30-day minimum lock
+        const monthlyReturnRate = 0.015; // 1.5% per month
         const minimumLockDays = 30; // 30-day minimum lock period
         const maturityDate = new Date(Date.now() + minimumLockDays * 24 * 60 * 60 * 1000);
 

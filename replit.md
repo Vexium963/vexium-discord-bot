@@ -169,3 +169,4 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Interest Service**: Created comprehensive interest tracking system with automatic processing
 - **Interest Command**: Added /interest command to view interest information and payment schedules
 - **Fixed Withdrawal Logic**: Corrected withdraw command to allow 100% withdrawal with 3.5% penalty tax only on excess over 35% daily limit
+- **Investment Return Increase**: Updated /invest command from 1% to 1.5% monthly returns while maintaining 30-day minimum lock period
