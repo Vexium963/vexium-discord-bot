@@ -425,18 +425,15 @@ module.exports = {
             });
         }
 
-        // Process investment
-        const tokenManager = interaction.client.tokenManager;
-        const distribution = await tokenManager.subtractTokens(
-            interaction.user.id,
-            amount,
-            `Portfolio investment - ${portfolio.name} (${assetType})`,
-            'portfolio_investment'
-        );
-
-        if (!distribution.success) {
+        // Process investment - deduct tokens from wallet
+        const newBalance = parseFloat(wallet.balance) - amount;
+        try {
+            await storage.updateWallet(user.id, {
+                balance: newBalance.toString()
+            });
+        } catch (error) {
             return await interaction.reply({
-                content: `❌ Investment failed: ${distribution.error}`,
+                content: `❌ Investment failed: ${error.message}`,
                 ephemeral: true
             });
         }
@@ -487,7 +484,7 @@ module.exports = {
             .addFields(
                 { name: '🎯 Asset Type', value: assetType.charAt(0).toUpperCase() + assetType.slice(1).replace('_', ' '), inline: true },
                 { name: '💰 Amount', value: `${amount} Vexium`, inline: true },
-                { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
+                { name: '💳 New Balance', value: `${newBalance.toFixed(2)} Vexium`, inline: true },
                 { name: '📊 Portfolio Value', value: `${totalValue.toFixed(2)} Vexium`, inline: true },
                 { name: '🔄 New Allocation', value: `${currentAllocation[assetType].toFixed(1)}%`, inline: true },
                 { name: '💡 Tip', value: 'Use `/portfolio rebalance` to optimize allocation', inline: true }
