@@ -4,7 +4,7 @@ const NumberFormatter = require('../utils/numberFormatter');
 class OnboardingService {
     constructor(client) {
         this.client = client;
-        this.storage = client.storage;
+        this.storage = require('../server/storage').storage;
         this.tokenManager = client.tokenManager;
         this.soundEffects = client.soundEffects;
         
