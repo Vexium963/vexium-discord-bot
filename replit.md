@@ -120,3 +120,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Category-Based Wallet Linking**: Added modal form with "Link Wallet" button for structured address input
 - **Database Schema Fixes**: Fixed tickets table with missing columns for proper functionality
 - **Enhanced Wallet Validation**: Improved address format checking and error handling
+- **Real-Time Wallet Balance**: Added walletbalance command showing exact USD amounts from linked Solana wallets
+- **Live Price Integration**: Integrated CoinGecko API for real-time SOL price data and USD conversion
+- **Blockchain Integration**: Direct connection to Solana mainnet for accurate balance retrieval

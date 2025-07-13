@@ -201,6 +201,45 @@ async function handleGuildMessage(message) {
             return;
         }
         
+        // Handle walletbalance command
+        if (commandName === 'walletbalance' || commandName === 'wallet') {
+            const walletBalanceCommand = message.client.commands.get('walletbalance');
+            if (walletBalanceCommand) {
+                // Create a mock interaction for the walletbalance command
+                const mockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    },
+                    editReply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    }
+                };
+                
+                await walletBalanceCommand.execute(mockInteraction);
+                return;
+            }
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,
