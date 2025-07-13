@@ -1,5 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
-const fs = require('fs');
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,15 +39,10 @@ module.exports = {
                 }
             )
             .setColor('#9945ff')
-            .setThumbnail('attachment://color-wheel.svg')
+            .setImage('https://i.imgur.com/Vj8bKPE.png')
             .setFooter({ text: 'Hex format: #RRGGBB (6 characters, 0-9 and A-F)' })
             .setTimestamp();
 
-        const colorWheelAttachment = new AttachmentBuilder('./color-wheel.svg', { name: 'color-wheel.svg' });
-        
-        await interaction.reply({ 
-            embeds: [embed], 
-            files: [colorWheelAttachment] 
-        });
+        await interaction.reply({ embeds: [embed] });
     }
 };
