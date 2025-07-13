@@ -194,6 +194,12 @@ async function handleModalSubmit(interaction) {
             return;
         }
         
+        // Handle new wallet address modal
+        if (customId === 'wallet_address_modal') {
+            await handleWalletAddressModal(interaction);
+            return;
+        }
+        
         // Handle identity creation modals
         if (customId.endsWith('_modal')) {
             await handleFieldModal(interaction);
@@ -239,6 +245,12 @@ async function handleSelectMenu(interaction) {
         // Handle investment type selection
         if (customId === 'investment_type_select') {
             await handleInvestmentTypeSelect(interaction);
+            return;
+        }
+        
+        // Handle wallet action selection
+        if (customId === 'wallet_action_select') {
+            await handleWalletActionSelect(interaction);
             return;
         }
         
@@ -548,6 +560,116 @@ async function handleInvestmentTypeSelect(interaction) {
         content: `📈 Loading ${selectedType} investment options...`,
         ephemeral: true
     });
+}
+
+async function handleWalletActionSelect(interaction) {
+    const selectedAction = interaction.values[0];
+    
+    try {
+        if (selectedAction === 'enter_address') {
+            // Create modal for address input
+            const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+            
+            const modal = new ModalBuilder()
+                .setCustomId('wallet_address_modal')
+                .setTitle('Enter Phantom Wallet Address');
+            
+            const addressInput = new TextInputBuilder()
+                .setCustomId('wallet_address')
+                .setLabel('Phantom Wallet Address')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Paste your Phantom wallet address here...')
+                .setRequired(true)
+                .setMinLength(32)
+                .setMaxLength(44);
+            
+            const firstActionRow = new ActionRowBuilder().addComponents(addressInput);
+            modal.addComponents(firstActionRow);
+            
+            await interaction.showModal(modal);
+            
+        } else if (selectedAction === 'cancel_linking') {
+            // Clear the linking session
+            interaction.client.linkingSessions.delete(interaction.user.id);
+            
+            await interaction.reply({
+                content: '❌ Wallet linking cancelled.',
+                ephemeral: true
+            });
+        }
+        
+    } catch (error) {
+        console.error('Error handling wallet action selection:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing your selection.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleWalletAddressModal(interaction) {
+    const walletAddress = interaction.fields.getTextInputValue('wallet_address');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        // Get linking session
+        const session = interaction.client.linkingSessions.get(interaction.user.id);
+        if (!session) {
+            return await interaction.reply({
+                content: '❌ No active linking session found. Please start over with `/linkwallet`.',
+                ephemeral: true
+            });
+        }
+
+        // Basic validation of wallet address (Solana address is 32-44 characters)
+        if (!walletAddress || walletAddress.length < 32 || walletAddress.length > 44) {
+            return await interaction.reply({
+                content: '❌ Invalid Phantom wallet address format. Please check and try again.',
+                ephemeral: true
+            });
+        }
+
+        // Check if address is already linked to another user
+        const existingWallet = await storage.getWallet(session.userId);
+        if (existingWallet && existingWallet.phantomAddress === walletAddress) {
+            return await interaction.reply({
+                content: '❌ This wallet address is already linked to your account.',
+                ephemeral: true
+            });
+        }
+
+        // Link the wallet
+        await storage.updateWallet(session.userId, {
+            phantomAddress: walletAddress,
+            isLinked: true
+        });
+
+        // Clear the linking session
+        interaction.client.linkingSessions.delete(interaction.user.id);
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Wallet Linked Successfully!')
+            .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
+            .addFields(
+                { name: '🔗 Phantom Address', value: `\`${walletAddress}\``, inline: false },
+                { name: '💰 Current Balance', value: `${existingWallet?.balance || '0'} VXM`, inline: true },
+                { name: '🎯 What\'s Next?', value: 'Use `/balance` to check your VXM balance\nUse `/help` to see all available commands', inline: false }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
+        await interaction.reply({
+            embeds: [successEmbed],
+            ephemeral: true
+        });
+
+    } catch (error) {
+        console.error('Error linking wallet address:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while linking your wallet. Please try again.',
+            ephemeral: true
+        });
+    }
 }
 
 async function handleStartVerification(interaction) {

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 
 module.exports = {
@@ -52,25 +52,32 @@ module.exports = {
                 .addFields(
                     { name: 'Step 1', value: 'Open your Phantom wallet', inline: false },
                     { name: 'Step 2', value: 'Copy your wallet address', inline: false },
-                    { name: 'Step 3', value: 'Click "Enter Address" below and paste it', inline: false },
-                    { name: 'Step 4', value: 'Sign the verification message when prompted', inline: false }
+                    { name: 'Step 3', value: 'Select "Enter Wallet Address" from the dropdown', inline: false },
+                    { name: 'Step 4', value: 'Paste your address and click confirm', inline: false }
                 )
                 .setColor('#9945ff')
                 .setTimestamp();
 
+            const selectMenu = new StringSelectMenuBuilder()
+                .setCustomId('wallet_action_select')
+                .setPlaceholder('Choose an action...')
+                .addOptions([
+                    {
+                        label: 'Enter Wallet Address',
+                        description: 'Input your Phantom wallet address',
+                        value: 'enter_address',
+                        emoji: '📝'
+                    },
+                    {
+                        label: 'Cancel Linking',
+                        description: 'Cancel the wallet linking process',
+                        value: 'cancel_linking',
+                        emoji: '❌'
+                    }
+                ]);
+
             const linkingRow = new ActionRowBuilder()
-                .addComponents(
-                    new ButtonBuilder()
-                        .setCustomId('enter_phantom_address')
-                        .setLabel('Enter Address')
-                        .setStyle(ButtonStyle.Primary)
-                        .setEmoji('📝'),
-                    new ButtonBuilder()
-                        .setCustomId('cancel_linking')
-                        .setLabel('Cancel')
-                        .setStyle(ButtonStyle.Secondary)
-                        .setEmoji('❌')
-                );
+                .addComponents(selectMenu);
 
             await interaction.reply({
                 embeds: [linkingEmbed],
