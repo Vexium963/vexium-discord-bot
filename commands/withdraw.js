@@ -26,9 +26,26 @@ module.exports = {
             }
 
             const tokenManager = interaction.client.tokenManager;
-            const withdrawAmount = interaction.options.getNumber('amount');
+            
+            // Handle both slash command and prefix command
+            let withdrawAmount;
+            if (interaction.options && interaction.options.getNumber) {
+                // Slash command
+                withdrawAmount = interaction.options.getNumber('amount');
+            } else if (interaction.args && interaction.args.length > 0) {
+                // Prefix command
+                withdrawAmount = parseFloat(interaction.args[0]);
+            }
             
             console.log(`💸 Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium`);
+            
+            // Check if amount is valid
+            if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
+                return await interaction.reply({
+                    content: '❌ Please provide a valid withdrawal amount greater than 0. Usage: `/withdraw <amount>` or `,withdraw <amount>`',
+                    ephemeral: true
+                });
+            }
         
             let withdrawAccount = await storage.getBankingAccount(user.id);
             if (!withdrawAccount) {

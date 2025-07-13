@@ -343,6 +343,36 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle withdraw command
+        if (commandName === 'withdraw') {
+            const withdrawCommand = message.client.commands.get('withdraw');
+            if (withdrawCommand) {
+                const withdrawMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await withdrawCommand.execute(withdrawMockInteraction);
+                return;
+            }
+        }
+        
         // Handle estimate command
         if (commandName === 'estimate') {
             const estimateCommand = message.client.commands.get('estimate');
