@@ -122,43 +122,43 @@ async function showCategoryHelp(interaction, category) {
             title: '💰 Economy Commands',
             description: 'Essential commands for earning and managing your Vexium currency',
             commands: [
-                { name: 'daily', description: '🌅 Claim your daily Vexium reward', usage: '/daily or ,daily' },
-                { name: 'work', description: '💼 Work to earn Vexium tokens', usage: '/work or ,work' },
-                { name: 'economy', description: '📊 Check your balance and stats', usage: '/economy or ,economy' },
-                { name: 'walletbalance', description: '👛 Check your connected wallet balance', usage: '/walletbalance or ,walletbalance' },
-                { name: 'leaderboard', description: '🏆 View activity and wealth leaderboards', usage: '/leaderboard or ,leaderboard' }
+                { name: 'daily', description: 'Claim your daily Vexium reward', usage: '/daily or ,daily' },
+                { name: 'work', description: 'Work to earn Vexium tokens', usage: '/work or ,work' },
+                { name: 'economy', description: 'Check your balance and stats', usage: '/economy or ,economy' },
+                { name: 'walletbalance', description: 'Check your connected wallet balance', usage: '/walletbalance or ,walletbalance' },
+                { name: 'leaderboard', description: 'View activity and wealth leaderboards', usage: '/leaderboard or ,leaderboard' }
             ]
         },
         banking: {
             title: '🏦 Banking Commands',
             description: 'Advanced banking features including loans, investments, and credit scores',
             commands: [
-                { name: 'acc', description: '💳 View your banking account details', usage: '/acc or ,acc' },
-                { name: 'dep', description: '📥 Deposit Vexium into your bank account', usage: '/dep [amount] or ,dep [amount]' },
-                { name: 'withdraw', description: '📤 Withdraw Vexium from your bank account', usage: '/withdraw [amount] or ,withdraw [amount]' },
-                { name: 'loan', description: '💸 Apply for a loan', usage: '/loan [amount] [days] or ,loan [amount] [days]' },
-                { name: 'repay', description: '💳 Repay an existing loan', usage: '/repay [loan_id] [amount] or ,repay [loan_id] [amount]' },
-                { name: 'invest', description: '📈 Create an investment', usage: '/invest [type] [amount] or ,invest [type] [amount]' },
-                { name: 'investmentsell', description: '📉 Sell investments after 30 days', usage: '/investmentsell [amount] or ,investmentsell [amount]' },
-                { name: 'stake', description: '🔒 Stake Vexium for long-term returns', usage: '/stake [amount] or ,stake [amount]' },
-                { name: 'stakesell', description: '🔓 Sell stakes after 365 days', usage: '/stakesell [amount] or ,stakesell [amount]' },
-                { name: 'portfolio', description: '📊 Manage investment portfolios', usage: '/portfolio or ,portfolio' },
-                { name: 'interest', description: '💹 View interest information', usage: '/interest or ,interest' }
+                { name: 'acc', description: 'View your banking account details', usage: '/acc or ,acc' },
+                { name: 'dep', description: 'Deposit Vexium into your bank account', usage: '/dep [amount] or ,dep [amount]' },
+                { name: 'withdraw', description: 'Withdraw Vexium from your bank account', usage: '/withdraw [amount] or ,withdraw [amount]' },
+                { name: 'loan', description: 'Apply for a loan', usage: '/loan [amount] [days] or ,loan [amount] [days]' },
+                { name: 'repay', description: 'Repay an existing loan', usage: '/repay [loan_id] [amount] or ,repay [loan_id] [amount]' },
+                { name: 'invest', description: 'Create an investment', usage: '/invest [type] [amount] or ,invest [type] [amount]' },
+                { name: 'investmentsell', description: 'Sell investments after 30 days', usage: '/investmentsell [amount] or ,investmentsell [amount]' },
+                { name: 'stake', description: 'Stake Vexium for long-term returns', usage: '/stake [amount] or ,stake [amount]' },
+                { name: 'stakesell', description: 'Sell stakes after 365 days', usage: '/stakesell [amount] or ,stakesell [amount]' },
+                { name: 'portfolio', description: 'Manage investment portfolios', usage: '/portfolio or ,portfolio' },
+                { name: 'interest', description: 'View interest information', usage: '/interest or ,interest' }
             ]
         },
         marketplace: {
             title: '🛒 Marketplace Commands',
             description: 'Buy, sell, and auction items in the community marketplace',
             commands: [
-                { name: 'marketplace', description: '🛍️ Browse and manage marketplace listings', usage: '/marketplace or ,marketplace' }
+                { name: 'marketplace', description: 'Browse and manage marketplace listings', usage: '/marketplace or ,marketplace' }
             ]
         },
         profile: {
             title: '👤 Profile Commands',
             description: 'Create and manage your user profile with personal information',
             commands: [
-                { name: 'profile', description: '🪪 Create, view, and manage your profile', usage: '/profile or ,profile' },
-                { name: 'start', description: '🚀 Start your Vexium journey', usage: '/start or ,start' }
+                { name: 'profile', description: 'Create, view, and manage your profile', usage: '/profile or ,profile' },
+                { name: 'start', description: 'Start your Vexium journey', usage: '/start or ,start' }
             ]
         },
         risk: {

@@ -290,7 +290,7 @@ class VisualDesignSystem {
                 },
                 { 
                     name: `${this.getEmoji('settings')} Utility Tools`, 
-                    value: `${this.getEmoji('settings')} **Configuration**\n${this.getEmoji('info')} **Statistics**\n${this.getEmoji('button')} **Management**\n\u200b`, 
+                    value: `${this.getEmoji('settings')} **Configuration**\n📊 **Statistics**\n${this.getEmoji('button')} **Management**\n\u200b`, 
                     inline: true 
                 }
             )
