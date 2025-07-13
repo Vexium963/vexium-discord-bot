@@ -153,3 +153,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Multi-Source Price Feeds**: Automatic fallback between different price APIs for reliable price data
 - **Enhanced UI**: All commands now display both USD and VXM amounts plus current token price
 - **Price Service Integration**: Centralized price service with 30-second updates and 5-minute freshness checks
+- **Treasury Balance Protection**: Added balance checks before token distributions to prevent transaction failures
+- **Graceful Fallback System**: Bot automatically switches to simulation mode when treasury lacks sufficient Vexium tokens
+- **Treasury Management**: Created /treasury command for monitoring wallet status and funding requirements
+- **Enhanced Error Handling**: Clear user guidance when treasury funding is needed for real token distribution

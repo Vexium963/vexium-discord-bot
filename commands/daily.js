@@ -77,6 +77,23 @@ module.exports = {
                 });
             }
 
+            // Check if this was a simulated transaction due to insufficient funds
+            const isSimulated = distribution.txHash && distribution.txHash.includes('simulated');
+            if (isSimulated && distribution.message.includes('insufficient')) {
+                const embed = new EmbedBuilder()
+                    .setTitle('⚠️ Treasury Funding Required')
+                    .setDescription('The daily reward was simulated because the treasury wallet needs Vexium tokens.')
+                    .addFields(
+                        { name: '🏦 Treasury Wallet', value: `\`${process.env.TREASURY_WALLET_ADDRESS}\``, inline: false },
+                        { name: '💰 Required', value: `${distribution.netAmount} VXM tokens`, inline: true },
+                        { name: '💡 Solution', value: 'Transfer Vexium tokens to the treasury wallet to enable real distributions', inline: false }
+                    )
+                    .setColor('#ff9900')
+                    .setTimestamp();
+                
+                return await interaction.reply({ embeds: [embed] });
+            }
+
             // Update wallet with daily claim data
             await storage.updateWallet(user.id, {
                 lastDailyClaim: now.toISOString(),
