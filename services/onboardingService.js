@@ -549,7 +549,11 @@ class OnboardingService {
      * Get available badges information
      */
     getAvailableBadgesInfo() {
-        const badgeList = Object.entries(this.achievementBadges)
+        if (!this.badges) {
+            return 'Complete onboarding steps to discover badges!';
+        }
+        
+        const badgeList = Object.entries(this.badges)
             .map(([key, badge]) => `${badge.emoji} **${badge.name}** - ${badge.description}`)
             .join('\n');
         

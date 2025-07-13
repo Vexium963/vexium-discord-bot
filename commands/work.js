@@ -170,10 +170,16 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in work command:', error);
-            await interaction.reply({
+            const errorMessage = {
                 content: '❌ An error occurred while processing your work request.',
                 ephemeral: true
-            });
+            };
+            
+            if (interaction.replied || interaction.deferred) {
+                await interaction.followUp(errorMessage);
+            } else {
+                await interaction.reply(errorMessage);
+            }
         }
     },
 
