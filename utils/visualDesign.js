@@ -126,7 +126,6 @@ class VisualDesignSystem {
             .setTitle(`🏦 PREMIUM BANKING ACCOUNT`)
             .setDescription(`${this.banners.banking}\n\n**Account Holder:** ${user.username}\n**Account ID:** \`${userData.accountNumber}\``)
             .setColor(this.colors.vexium)
-            .setThumbnail(user.displayAvatarURL({ dynamic: true, size: 256 }))
             .addFields(
                 { 
                     name: `💰 Wallet Balance`, 
@@ -176,7 +175,6 @@ class VisualDesignSystem {
             .setTitle(`🌟 DAILY REWARD CLAIMED!`)
             .setDescription(`${this.banners.economy}\n\n${this.emojis.sparkle} **Congratulations!** You've claimed your daily Vexium tokens!`)
             .setColor(this.colors.emerald)
-            .setThumbnail(user.displayAvatarURL({ dynamic: true, size: 256 }))
             .addFields(
                 { 
                     name: `💰 Base Reward`, 
@@ -205,7 +203,7 @@ class VisualDesignSystem {
                 },
                 { 
                     name: `⏰ Next Claim`, 
-                    value: `<t:${Math.floor(rewardData.nextClaim / 1000)}:R>\n${this.emojis.clock} Come back tomorrow!`, 
+                    value: `<t:${Math.floor(rewardData.nextClaim / 1000)}:R>\n${this.emojis.daily} Come back tomorrow!`, 
                     inline: true 
                 }
             )
@@ -226,11 +224,10 @@ class VisualDesignSystem {
             .setTitle(`❓ VEXIUM COMMAND CENTER`)
             .setDescription(`${this.banners.vexium}\n\n**Welcome to the most advanced Discord economy bot!**\n\n🔹 **Command Formats:** \`/command\` or \`,command\`\n🔹 **Need help?** Click the buttons below!`)
             .setColor(this.colors.vexium)
-            .setThumbnail(user.displayAvatarURL({ dynamic: true, size: 256 }))
             .addFields(
                 { 
                     name: `💰 Economy Commands`, 
-                    value: `${this.emojis.daily} Daily rewards\n${this.emojis.work} Work system\n${this.emojis.gamble} Risk activities`, 
+                    value: `${this.emojis.daily} Daily rewards\n${this.emojis.work} Work system\n${this.emojis.coins} Balance management`, 
                     inline: true 
                 },
                 { 
@@ -249,8 +246,8 @@ class VisualDesignSystem {
                     inline: true 
                 },
                 { 
-                    name: `🎲 Risk Activities`, 
-                    value: `${this.emojis.gamble} Gambling\n${this.emojis.rocket} High stakes\n${this.emojis.fire} Competitions`, 
+                    name: `🎨 NFT System`, 
+                    value: `${this.emojis.gem} Create collections\n${this.emojis.treasure} Mint tokens\n${this.emojis.trade} Trading platform`, 
                     inline: true 
                 },
                 { 

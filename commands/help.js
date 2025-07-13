@@ -70,10 +70,6 @@ async function showMainHelp(interaction) {
     const row2 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('help_risk')
-                .setLabel('🎲 Risk')
-                .setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder()
                 .setCustomId('help_nft')
                 .setLabel('🎨 NFT')
                 .setStyle(ButtonStyle.Secondary),
