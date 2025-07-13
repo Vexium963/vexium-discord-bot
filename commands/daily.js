@@ -152,18 +152,23 @@ module.exports = {
 
             // Apply fade-in animation
             const animationManager = interaction.client.animationManager;
-            if (animationManager) {
+            if (animationManager && animationManager.supportsAnimations(interaction)) {
                 // Show loading animation first
                 const loadingEmbed = animationManager.createLoadingEmbed('Claiming Daily Reward', 'Processing your daily claim...');
-                await interaction.reply({ embeds: [loadingEmbed] });
+                await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
                 
                 // Wait for effect
                 await animationManager.sleep(700);
                 
                 // Show final result
-                await interaction.editReply({ embeds: [embed] });
+                await animationManager.editMessage(interaction, { embeds: [embed] });
             } else {
-                await interaction.reply({ embeds: [embed] });
+                // Fallback for unsupported interaction types
+                if (interaction.reply) {
+                    await interaction.reply({ embeds: [embed] });
+                } else if (interaction.channel) {
+                    await interaction.channel.send({ embeds: [embed] });
+                }
             }
 
         } catch (error) {

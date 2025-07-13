@@ -141,6 +141,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle demo buttons
+        if (customId.startsWith('demo_') || customId.startsWith('ripple_') || customId.startsWith('pulse_') || customId.startsWith('loading_') || customId.startsWith('slide_')) {
+            await handleDemoButtons(interaction);
+            return;
+        }
+        
         // Handle portfolio buttons
         if (customId.startsWith('portfolio_')) {
             const portfolioCommand = interaction.client.commands.get('portfolio');
@@ -1737,6 +1743,88 @@ async function handleProfileCustomizationModals(interaction) {
         console.error('Error handling profile customization modal:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your customization.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleDemoButtons(interaction) {
+    const { EmbedBuilder } = require('discord.js');
+    const customId = interaction.customId;
+    const microInteractionManager = interaction.client.microInteractionManager;
+    const animationManager = interaction.client.animationManager;
+    
+    try {
+        if (customId === 'demo_ripple') {
+            await microInteractionManager.createRippleEffect(interaction, 'demo_ripple');
+            await microInteractionManager.createNotification(interaction, 'Ripple effect completed!', 'success');
+        } else if (customId === 'demo_pulse') {
+            await microInteractionManager.createPulseEffect(interaction, 'demo_pulse');
+            await microInteractionManager.createNotification(interaction, 'Pulse animation completed!', 'success');
+        } else if (customId === 'demo_loading') {
+            await animationManager.animateLoading(interaction, 3000, 8);
+            const finalEmbed = new EmbedBuilder()
+                .setTitle('✅ Loading Complete!')
+                .setDescription('Animation demonstration finished successfully')
+                .setColor('#00ff88')
+                .setTimestamp();
+            await animationManager.editMessage(interaction, { embeds: [finalEmbed] });
+        } else if (customId === 'demo_carousel') {
+            const demoCommand = interaction.client.commands.get('demo');
+            if (demoCommand) {
+                const mockInteraction = {
+                    ...interaction,
+                    options: {
+                        getString: (name) => name === 'effect' ? 'carousel' : null
+                    },
+                    args: ['carousel']
+                };
+                await demoCommand.execute(mockInteraction);
+            }
+        } else if (customId === 'ripple_trigger') {
+            await microInteractionManager.createRippleEffect(interaction, 'ripple_trigger');
+            await microInteractionManager.createNotification(interaction, 'Ripple effect triggered!', 'success');
+        } else if (customId === 'pulse_trigger') {
+            await microInteractionManager.createPulseEffect(interaction, 'pulse_trigger');
+            await microInteractionManager.createNotification(interaction, 'Pulse animation triggered!', 'success');
+        } else if (customId === 'loading_trigger') {
+            await animationManager.animateLoading(interaction, 2000, 6);
+            const completeEmbed = new EmbedBuilder()
+                .setTitle('🎉 Loading Demo Complete!')
+                .setDescription('The loading animation has finished successfully!')
+                .setColor('#00ff88')
+                .setTimestamp();
+            await animationManager.editMessage(interaction, { embeds: [completeEmbed] });
+        } else if (customId.startsWith('slide_')) {
+            const [action, direction, currentIndex] = customId.split('_').slice(1);
+            const slides = [
+                { title: '🌟 Welcome to Vexium', description: 'Experience the future of Discord economy bots', color: '#4a90e2' },
+                { title: '💰 Earn Vexium Tokens', description: 'Daily rewards, work activities, and more', color: '#00ff88' },
+                { title: '🎨 Create & Trade NFTs', description: 'Build collections and explore the marketplace', color: '#9b59b6' }
+            ];
+            
+            let newIndex = parseInt(currentIndex);
+            if (action === 'next' && newIndex < slides.length - 1) newIndex++;
+            else if (action === 'prev' && newIndex > 0) newIndex--;
+            
+            await microInteractionManager.createSlideEffect(interaction, [
+                new EmbedBuilder()
+                    .setTitle(slides[newIndex].title)
+                    .setDescription(slides[newIndex].description)
+                    .addFields(
+                        { name: '📱 Slide', value: `${newIndex + 1} / ${slides.length}`, inline: true },
+                        { name: '🎯 Demo', value: 'Slide Animation', inline: true },
+                        { name: '⚡ Effect', value: 'Smooth Transitions', inline: true }
+                    )
+                    .setColor(slides[newIndex].color)
+                    .setTimestamp()
+            ], action === 'next' ? 'right' : 'left');
+        }
+        
+    } catch (error) {
+        console.error('Error handling demo button:', error);
+        await interaction.reply({
+            content: '❌ Demo effect failed. Please try again.',
             ephemeral: true
         });
     }

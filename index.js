@@ -53,6 +53,10 @@ client.priceService = new PriceService();
 const TokenManager = require('./utils/tokenManager');
 client.tokenManager = new TokenManager(client);
 
+// Initialize Micro-Interaction Manager
+const MicroInteractionManager = require('./utils/microInteractions');
+client.microInteractionManager = new MicroInteractionManager(client);
+
 // Initialize Animation Manager
 const AnimationManager = require('./utils/animations');
 client.animationManager = new AnimationManager();

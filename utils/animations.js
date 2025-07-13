@@ -65,9 +65,9 @@ class AnimationManager {
                 .setTimestamp();
 
             if (i === 0) {
-                await interaction.reply({ embeds: [embed] });
+                await this.sendMessage(interaction, { embeds: [embed] });
             } else {
-                await interaction.editReply({ embeds: [embed] });
+                await this.editMessage(interaction, { embeds: [embed] });
             }
 
             if (i < frames - 1) {
@@ -167,6 +167,35 @@ class AnimationManager {
 
     sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // Helper method to send message for both interaction types
+    async sendMessage(interaction, options) {
+        if (interaction.reply) {
+            // Slash command interaction
+            return await interaction.reply(options);
+        } else if (interaction.channel) {
+            // Prefix command (message-based)
+            const message = await interaction.channel.send(options);
+            interaction.lastMessage = message; // Store for editing
+            return message;
+        }
+    }
+
+    // Helper method to edit message for both interaction types
+    async editMessage(interaction, options) {
+        if (interaction.editReply) {
+            // Slash command interaction
+            return await interaction.editReply(options);
+        } else if (interaction.lastMessage) {
+            // Prefix command (message-based)
+            return await interaction.lastMessage.edit(options);
+        }
+    }
+
+    // Check if interaction supports animations
+    supportsAnimations(interaction) {
+        return interaction.reply || interaction.channel;
     }
 
     // Helper method to wrap any command with fade-in animation

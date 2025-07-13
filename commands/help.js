@@ -24,7 +24,7 @@ module.exports = {
         const category = interaction.options?.getSubcommand?.() || interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
         
         console.log('Help command executed with category:', category);
-        console.log('Interaction type:', interaction.isButton() ? 'Button' : 'Command');
+        console.log('Interaction type:', interaction.isButton && interaction.isButton() ? 'Button' : 'Command');
         
         if (category) {
             console.log('Showing category help for:', category);
@@ -142,24 +142,32 @@ async function showMainHelp(interaction) {
     
     // Apply fade-in animation
     const animationManager = interaction.client.animationManager;
-    if (animationManager) {
+    if (animationManager && animationManager.supportsAnimations(interaction)) {
         // Show loading animation first
         const loadingEmbed = animationManager.createLoadingEmbed('Loading Commands', 'Preparing help menu...');
-        await interaction.reply({ embeds: [loadingEmbed] });
+        await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
         
         // Wait briefly for effect
         await animationManager.sleep(600);
         
         // Show final result with components
-        await interaction.editReply({ 
+        await animationManager.editMessage(interaction, { 
             embeds: [helpEmbed], 
             components: [row1, row2] 
         });
     } else {
-        await interaction.reply({ 
-            embeds: [helpEmbed], 
-            components: [row1, row2] 
-        });
+        // Fallback for unsupported interaction types
+        if (interaction.reply) {
+            await interaction.reply({ 
+                embeds: [helpEmbed], 
+                components: [row1, row2] 
+            });
+        } else if (interaction.channel) {
+            await interaction.channel.send({ 
+                embeds: [helpEmbed], 
+                components: [row1, row2] 
+            });
+        }
     }
 }
 
@@ -288,18 +296,24 @@ async function showCategoryHelp(interaction, category) {
 
     // Apply fade-in animation for category help
     const animationManager = interaction.client.animationManager;
-    if (animationManager && !interaction.replied && !interaction.deferred) {
+    if (animationManager && animationManager.supportsAnimations(interaction) && !interaction.replied && !interaction.deferred) {
         // Show loading animation first
         const loadingEmbed = animationManager.createLoadingEmbed('Loading Category', `Preparing ${helpData.title.toLowerCase()}...`);
-        await interaction.reply({ embeds: [loadingEmbed] });
+        await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
         
         // Wait briefly for effect
         await animationManager.sleep(500);
         
         // Show final result with back button
-        await interaction.editReply({ embeds: [embed], components: [backButton] });
+        await animationManager.editMessage(interaction, { embeds: [embed], components: [backButton] });
     } else {
-        const replyMethod = interaction.replied || interaction.deferred ? 'editReply' : 'reply';
-        await interaction[replyMethod]({ embeds: [embed], components: [backButton] });
+        // Handle different interaction states
+        if (interaction.replied || interaction.deferred) {
+            await interaction.editReply({ embeds: [embed], components: [backButton] });
+        } else if (interaction.reply) {
+            await interaction.reply({ embeds: [embed], components: [backButton] });
+        } else if (interaction.channel) {
+            await interaction.channel.send({ embeds: [embed], components: [backButton] });
+        }
     }
 }

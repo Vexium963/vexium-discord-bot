@@ -134,24 +134,32 @@ module.exports = {
 
             // Apply fade-in animation
             const animationManager = interaction.client.animationManager;
-            if (animationManager) {
+            if (animationManager && animationManager.supportsAnimations(interaction)) {
                 // Show loading animation first
                 const loadingEmbed = animationManager.createLoadingEmbed('Finding Work', 'Searching for available jobs...');
-                await interaction.reply({ embeds: [loadingEmbed] });
+                await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
                 
                 // Wait for effect
                 await animationManager.sleep(800);
                 
                 // Show final result with buttons
-                await interaction.editReply({
+                await animationManager.editMessage(interaction, {
                     embeds: [embed],
                     components: [buttons]
                 });
             } else {
-                return await interaction.reply({
-                    embeds: [embed],
-                    components: [buttons]
-                });
+                // Fallback for unsupported interaction types
+                if (interaction.reply) {
+                    return await interaction.reply({
+                        embeds: [embed],
+                        components: [buttons]
+                    });
+                } else if (interaction.channel) {
+                    return await interaction.channel.send({
+                        embeds: [embed],
+                        components: [buttons]
+                    });
+                }
             }
 
         } catch (error) {
