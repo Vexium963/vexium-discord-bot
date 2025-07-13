@@ -40,12 +40,12 @@ const REAL_ESTATE_CATEGORIES = {
         name: '🏢 Businesses',
         emoji: '🏢',
         items: [
-            { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚' },
-            { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕' },
-            { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️' },
-            { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻' },
-            { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢' },
-            { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼' }
+            { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 15 },
+            { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 45 },
+            { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 120 },
+            { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 220 },
+            { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 350 },
+            { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 1200 }
         ]
     }
 };
@@ -86,6 +86,58 @@ module.exports = {
                         .setDescription('Property name')
                         .setRequired(true)
                 )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('filter')
+                .setDescription('🔍 Advanced filtering for real estate properties')
+                .addStringOption(option =>
+                    option
+                        .setName('category')
+                        .setDescription('Filter by category')
+                        .setRequired(false)
+                        .addChoices(
+                            { name: 'Apartments', value: 'apartments' },
+                            { name: 'Houses', value: 'houses' },
+                            { name: 'Vehicles', value: 'vehicles' },
+                            { name: 'Businesses', value: 'businesses' }
+                        )
+                )
+                .addIntegerOption(option =>
+                    option
+                        .setName('min_price')
+                        .setDescription('Minimum price in USD')
+                        .setRequired(false)
+                )
+                .addIntegerOption(option =>
+                    option
+                        .setName('max_price')
+                        .setDescription('Maximum price in USD')
+                        .setRequired(false)
+                )
+                .addStringOption(option =>
+                    option
+                        .setName('sort_by')
+                        .setDescription('Sort properties by')
+                        .setRequired(false)
+                        .addChoices(
+                            { name: 'Price (Low to High)', value: 'price_asc' },
+                            { name: 'Price (High to Low)', value: 'price_desc' },
+                            { name: 'Name (A-Z)', value: 'name_asc' },
+                            { name: 'Name (Z-A)', value: 'name_desc' }
+                        )
+                )
+                .addStringOption(option =>
+                    option
+                        .setName('search')
+                        .setDescription('Search by property name or description')
+                        .setRequired(false)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('income')
+                .setDescription('💰 View income from your business properties')
         ),
 
     async execute(interaction) {
@@ -120,6 +172,12 @@ module.exports = {
                 break;
             case 'buy':
                 await handleBuyProperty(interaction, user, wallet, tatsuDesign);
+                break;
+            case 'filter':
+                await handleFilterProperties(interaction, tatsuDesign);
+                break;
+            case 'income':
+                await handleBusinessIncome(interaction, user, wallet, tatsuDesign);
                 break;
         }
     }
@@ -210,9 +268,21 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
             // Display properties by category
             Object.entries(portfolioByCategory).forEach(([category, items]) => {
                 const categoryEmoji = REAL_ESTATE_CATEGORIES[category]?.emoji || '🏠';
-                const itemsList = items.map(item => 
-                    `${item.emoji || '🏠'} **${item.title}** - $${parseFloat(item.price).toFixed(2)}`
-                ).join('\n');
+                const itemsList = items.map(item => {
+                    let line = `${item.emoji || '🏠'} **${item.title}** - $${parseFloat(item.price).toFixed(2)}`;
+                    
+                    // Add monthly return info for businesses
+                    if (category === 'businesses') {
+                        const businessData = REAL_ESTATE_CATEGORIES.businesses.items.find(
+                            bus => bus.name === item.title
+                        );
+                        if (businessData && businessData.monthlyReturn) {
+                            line += ` (📈 $${businessData.monthlyReturn}/month)`;
+                        }
+                    }
+                    
+                    return line;
+                }).join('\n');
 
                 embed.addFields({
                     name: `${categoryEmoji} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
@@ -312,4 +382,296 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
         embeds: [confirmEmbed],
         components: [row]
     });
+}
+
+async function handleFilterProperties(interaction, tatsuDesign) {
+    const category = interaction.options.getString('category');
+    const minPrice = interaction.options.getInteger('min_price');
+    const maxPrice = interaction.options.getInteger('max_price');
+    const sortBy = interaction.options.getString('sort_by') || 'price_asc';
+    const searchTerm = interaction.options.getString('search');
+
+    // Get all properties
+    let allProperties = [];
+    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([categoryKey, categoryData]) => {
+        categoryData.items.forEach(item => {
+            allProperties.push({
+                ...item,
+                category: categoryKey,
+                categoryName: categoryData.name,
+                categoryEmoji: categoryData.emoji
+            });
+        });
+    });
+
+    // Apply filters
+    let filteredProperties = allProperties;
+
+    if (category) {
+        filteredProperties = filteredProperties.filter(prop => prop.category === category);
+    }
+
+    if (minPrice !== null) {
+        filteredProperties = filteredProperties.filter(prop => prop.price >= minPrice);
+    }
+
+    if (maxPrice !== null) {
+        filteredProperties = filteredProperties.filter(prop => prop.price <= maxPrice);
+    }
+
+    if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        filteredProperties = filteredProperties.filter(prop => 
+            prop.name.toLowerCase().includes(searchLower) || 
+            prop.description.toLowerCase().includes(searchLower)
+        );
+    }
+
+    // Apply sorting
+    switch (sortBy) {
+        case 'price_asc':
+            filteredProperties.sort((a, b) => a.price - b.price);
+            break;
+        case 'price_desc':
+            filteredProperties.sort((a, b) => b.price - a.price);
+            break;
+        case 'name_asc':
+            filteredProperties.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+        case 'name_desc':
+            filteredProperties.sort((a, b) => b.name.localeCompare(a.name));
+            break;
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle('🔍 Filtered Real Estate Results')
+        .setDescription(`Found ${filteredProperties.length} properties matching your criteria`)
+        .setColor('#2B2D31')
+        .setTimestamp();
+
+    // Add filter summary
+    let filterSummary = '';
+    if (category) filterSummary += `**Category:** ${REAL_ESTATE_CATEGORIES[category].name}\n`;
+    if (minPrice !== null) filterSummary += `**Min Price:** $${minPrice}\n`;
+    if (maxPrice !== null) filterSummary += `**Max Price:** $${maxPrice}\n`;
+    if (searchTerm) filterSummary += `**Search:** "${searchTerm}"\n`;
+    if (sortBy) {
+        const sortLabels = {
+            'price_asc': 'Price (Low to High)',
+            'price_desc': 'Price (High to Low)',
+            'name_asc': 'Name (A-Z)',
+            'name_desc': 'Name (Z-A)'
+        };
+        filterSummary += `**Sort:** ${sortLabels[sortBy]}\n`;
+    }
+
+    if (filterSummary) {
+        embed.addFields({
+            name: '🔧 Applied Filters',
+            value: filterSummary,
+            inline: false
+        });
+    }
+
+    if (filteredProperties.length === 0) {
+        embed.addFields({
+            name: '❌ No Results',
+            value: 'No properties match your filter criteria. Try adjusting your filters.',
+            inline: false
+        });
+    } else {
+        // Group properties by category for display
+        const groupedProperties = {};
+        filteredProperties.forEach(prop => {
+            if (!groupedProperties[prop.category]) {
+                groupedProperties[prop.category] = [];
+            }
+            groupedProperties[prop.category].push(prop);
+        });
+
+        // Display up to 25 properties (Discord embed limit)
+        const displayProperties = filteredProperties.slice(0, 25);
+        
+        Object.entries(groupedProperties).forEach(([categoryKey, properties]) => {
+            const categoryData = REAL_ESTATE_CATEGORIES[categoryKey];
+            const propertyList = properties.map(prop => {
+                let line = `${prop.emoji} **${prop.name}** - $${prop.price}`;
+                if (prop.monthlyReturn) {
+                    line += ` (📈 $${prop.monthlyReturn}/month)`;
+                }
+                return line;
+            }).join('\n');
+
+            embed.addFields({
+                name: `${categoryData.emoji} ${categoryData.name}`,
+                value: propertyList,
+                inline: true
+            });
+        });
+
+        if (filteredProperties.length > 25) {
+            embed.addFields({
+                name: '📋 Note',
+                value: `Showing first 25 results. ${filteredProperties.length - 25} more properties available.`,
+                inline: false
+            });
+        }
+    }
+
+    // Add quick filter buttons
+    const quickFilterButtons = [
+        new ButtonBuilder()
+            .setCustomId('filter_apartments')
+            .setLabel('Apartments')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🏢'),
+        new ButtonBuilder()
+            .setCustomId('filter_houses')
+            .setLabel('Houses')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🏘️'),
+        new ButtonBuilder()
+            .setCustomId('filter_vehicles')
+            .setLabel('Vehicles')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🚗'),
+        new ButtonBuilder()
+            .setCustomId('filter_businesses')
+            .setLabel('Businesses')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🏢')
+    ];
+
+    const row1 = new ActionRowBuilder().addComponents(quickFilterButtons);
+    
+    const sortButtons = [
+        new ButtonBuilder()
+            .setCustomId('sort_price_low')
+            .setLabel('Price ↑')
+            .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+            .setCustomId('sort_price_high')
+            .setLabel('Price ↓')
+            .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+            .setCustomId('sort_name_az')
+            .setLabel('A-Z')
+            .setStyle(ButtonStyle.Primary)
+    ];
+
+    const row2 = new ActionRowBuilder().addComponents(sortButtons);
+
+    await interaction.reply({
+        embeds: [embed],
+        components: [row1, row2]
+    });
+}
+
+async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
+    try {
+        // Get user's business purchases
+        const purchases = await storage.getUserPurchases(user.id, 'real_estate');
+        const businessPurchases = purchases.filter(purchase => {
+            const businessNames = [
+                'Food Truck', 'Coffee Shop', 'Restaurant', 
+                'Tech Startup', 'Real Estate Agency', 'Investment Firm'
+            ];
+            return businessNames.includes(purchase.title);
+        });
+
+        const embed = new EmbedBuilder()
+            .setTitle('💰 Business Income Report')
+            .setDescription(`${user.username}'s business portfolio performance`)
+            .setColor('#2B2D31')
+            .setTimestamp();
+
+        if (businessPurchases.length === 0) {
+            embed.addFields({
+                name: '🏢 No Businesses Owned',
+                value: 'You haven\'t purchased any businesses yet.\nBusinesses provide monthly returns on your investment!\n\nUse `/realestate filter category:businesses` to see available businesses.',
+                inline: false
+            });
+        } else {
+            let totalMonthlyIncome = 0;
+            let totalInvestment = 0;
+            let businessList = '';
+
+            businessPurchases.forEach(purchase => {
+                const businessData = REAL_ESTATE_CATEGORIES.businesses.items.find(
+                    item => item.name === purchase.title
+                );
+                
+                if (businessData) {
+                    const monthlyReturn = businessData.monthlyReturn;
+                    const investment = parseFloat(purchase.price);
+                    const roi = ((monthlyReturn * 12) / investment * 100).toFixed(1);
+                    
+                    totalMonthlyIncome += monthlyReturn;
+                    totalInvestment += investment;
+                    
+                    businessList += `${businessData.emoji} **${purchase.title}**\n`;
+                    businessList += `💰 Investment: $${investment}\n`;
+                    businessList += `📈 Monthly: $${monthlyReturn} (${roi}% ROI)\n\n`;
+                }
+            });
+
+            const totalRoi = ((totalMonthlyIncome * 12) / totalInvestment * 100).toFixed(1);
+            const yearlyIncome = totalMonthlyIncome * 12;
+
+            embed.addFields(
+                {
+                    name: '📊 Portfolio Summary',
+                    value: `**Total Investment:** $${totalInvestment.toFixed(2)}\n**Monthly Income:** $${totalMonthlyIncome}\n**Yearly Income:** $${yearlyIncome}\n**Portfolio ROI:** ${totalRoi}%`,
+                    inline: false
+                },
+                {
+                    name: '🏢 Your Businesses',
+                    value: businessList,
+                    inline: false
+                }
+            );
+
+            // Calculate next payout (simulate monthly payouts)
+            const now = new Date();
+            const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+            const timeUntilPayout = nextMonth - now;
+            const daysUntilPayout = Math.ceil(timeUntilPayout / (1000 * 60 * 60 * 24));
+
+            embed.addFields({
+                name: '⏰ Next Payout',
+                value: `**In ${daysUntilPayout} days**\n**Amount:** $${totalMonthlyIncome}`,
+                inline: true
+            });
+
+            // Add income projection
+            const tokenManager = interaction.client.tokenManager;
+            const monthlyTokens = tokenManager ? tokenManager.usdToTokens(totalMonthlyIncome) : totalMonthlyIncome * 220462;
+            
+            embed.addFields({
+                name: '💎 Token Projection',
+                value: `**Monthly:** ${monthlyTokens.toLocaleString()} Vexium\n**Yearly:** ${(monthlyTokens * 12).toLocaleString()} Vexium`,
+                inline: true
+            });
+        }
+
+        // Current balance
+        const balance = parseFloat(wallet.balance || 0);
+        const tokenManager = interaction.client.tokenManager;
+        const usdBalance = tokenManager ? (balance * tokenManager.getCurrentPrice()).toFixed(2) : '0.00';
+        
+        embed.addFields({
+            name: '💳 Current Balance',
+            value: `${balance.toLocaleString()} Vexium ($${usdBalance})`,
+            inline: false
+        });
+
+        await interaction.reply({ embeds: [embed] });
+
+    } catch (error) {
+        console.error('Error displaying business income:', error);
+        await interaction.reply({
+            content: '❌ Error loading business income report. Please try again.',
+            ephemeral: true
+        });
+    }
 }

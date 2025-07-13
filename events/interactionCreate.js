@@ -171,7 +171,7 @@ async function handleButtonInteraction(interaction) {
         }
 
         // Handle real estate buttons
-        if (customId.startsWith('realestate_')) {
+        if (customId.startsWith('realestate_') || customId.startsWith('filter_') || customId.startsWith('sort_')) {
             await handleRealEstateButtons(interaction);
             return;
         }
@@ -3036,18 +3036,7 @@ async function handleRealEstateButtons(interaction) {
 
     if (customId === 'realestate_back') {
         // Go back to main browse view
-        const realEstateCommand = interaction.client.commands.get('realestate');
-        if (realEstateCommand) {
-            await interaction.deferUpdate();
-            // Create a new interaction object to simulate the browse subcommand
-            const browseInteraction = {
-                ...interaction,
-                options: {
-                    getSubcommand: () => 'browse'
-                }
-            };
-            await realEstateCommand.execute(browseInteraction);
-        }
+        await handleRealEstateBackButton(interaction);
         return;
     }
 
@@ -3057,6 +3046,20 @@ async function handleRealEstateButtons(interaction) {
             embeds: [],
             components: []
         });
+        return;
+    }
+
+    // Handle filter buttons
+    if (customId.startsWith('filter_')) {
+        const category = customId.split('_')[1];
+        await handleQuickFilter(interaction, category);
+        return;
+    }
+
+    // Handle sort buttons
+    if (customId.startsWith('sort_')) {
+        const sortType = customId.split('_').slice(1).join('_');
+        await handleQuickSort(interaction, sortType);
         return;
     }
 
@@ -3177,4 +3180,318 @@ async function handleRealEstateButtons(interaction) {
             });
         }
     }
+}
+
+async function handleRealEstateBackButton(interaction) {
+    const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+    
+    // Real estate categories
+    const REAL_ESTATE_CATEGORIES = {
+        apartments: { name: '🏢 Apartments', emoji: '🏢', items: 4 },
+        houses: { name: '🏘️ Houses', emoji: '🏘️', items: 4 },
+        vehicles: { name: '🚗 Vehicles', emoji: '🚗', items: 6 },
+        businesses: { name: '🏢 Businesses', emoji: '🏢', items: 6 }
+    };
+
+    const embed = new EmbedBuilder()
+        .setTitle('🏠 Real Estate Marketplace')
+        .setDescription('Browse our premium selection of properties, vehicles, and businesses')
+        .setColor('#2B2D31')
+        .setTimestamp();
+
+    // Add category overview
+    let categoryOverview = '';
+    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([key, category]) => {
+        const priceRanges = {
+            apartments: '$50 - $500',
+            houses: '$300 - $5,000',
+            vehicles: '$80 - $8,000',
+            businesses: '$200 - $10,000'
+        };
+        categoryOverview += `${category.emoji} **${category.name}**\n`;
+        categoryOverview += `${category.items} properties • ${priceRanges[key]}\n\n`;
+    });
+
+    embed.addFields({
+        name: '🏪 Available Categories',
+        value: categoryOverview,
+        inline: false
+    });
+
+    // Create category selection menu
+    const categoryMenu = new StringSelectMenuBuilder()
+        .setCustomId('realestate_category_select')
+        .setPlaceholder('Select a category to browse...')
+        .addOptions(
+            Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => ({
+                label: category.name,
+                value: key,
+                description: `${category.items} properties available`,
+                emoji: category.emoji
+            }))
+        );
+
+    const row = new ActionRowBuilder().addComponents(categoryMenu);
+
+    await interaction.update({
+        embeds: [embed],
+        components: [row]
+    });
+}
+
+async function handleQuickFilter(interaction, category) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    // Real estate categories
+    const REAL_ESTATE_CATEGORIES = {
+        apartments: {
+            name: '🏢 Apartments',
+            emoji: '🏢',
+            items: [
+                { name: 'Studio Apartment', price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠' },
+                { name: 'One Bedroom Apartment', price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡' },
+                { name: 'Two Bedroom Apartment', price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠' },
+                { name: 'Penthouse Apartment', price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️' }
+            ]
+        },
+        houses: {
+            name: '🏘️ Houses',
+            emoji: '🏘️',
+            items: [
+                { name: 'Starter Home', price: 300, description: 'Perfect first home with garden', emoji: '🏠' },
+                { name: 'Family House', price: 600, description: 'Spacious family home with garage', emoji: '🏡' },
+                { name: 'Luxury Villa', price: 1500, description: 'Elegant villa with pool and gardens', emoji: '🏛️' },
+                { name: 'Mansion', price: 5000, description: 'Grand mansion with multiple wings', emoji: '🏰' }
+            ]
+        },
+        vehicles: {
+            name: '🚗 Vehicles',
+            emoji: '🚗',
+            items: [
+                { name: 'Economy Car', price: 80, description: 'Reliable transportation for daily use', emoji: '🚙' },
+                { name: 'Sports Car', price: 250, description: 'High-performance sports vehicle', emoji: '🏎️' },
+                { name: 'Luxury SUV', price: 400, description: 'Premium SUV with all features', emoji: '🚗' },
+                { name: 'Supercar', price: 1000, description: 'Exclusive supercar for the elite', emoji: '🏎️' },
+                { name: 'Yacht', price: 2500, description: 'Luxury yacht for ocean adventures', emoji: '🛥️' },
+                { name: 'Private Jet', price: 8000, description: 'Personal aircraft for ultimate luxury', emoji: '✈️' }
+            ]
+        },
+        businesses: {
+            name: '🏢 Businesses',
+            emoji: '🏢',
+            items: [
+                { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 15 },
+                { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 45 },
+                { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 120 },
+                { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 220 },
+                { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 350 },
+                { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 1200 }
+            ]
+        }
+    };
+
+    const selectedCategory = REAL_ESTATE_CATEGORIES[category];
+    if (!selectedCategory) {
+        await interaction.reply({
+            content: '❌ Invalid category selected.',
+            ephemeral: true
+        });
+        return;
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🔍 ${selectedCategory.emoji} ${selectedCategory.name} Filter`)
+        .setDescription(`Showing all properties in ${selectedCategory.name.toLowerCase()}`)
+        .setColor('#2B2D31')
+        .setTimestamp();
+
+    // Add property listings
+    const propertyList = selectedCategory.items.map(item => {
+        let line = `${item.emoji} **${item.name}** - $${item.price}`;
+        if (item.monthlyReturn) {
+            line += ` (📈 $${item.monthlyReturn}/month)`;
+        }
+        line += `\n${item.description}`;
+        return line;
+    }).join('\n\n');
+
+    embed.addFields({
+        name: `${selectedCategory.emoji} Available Properties`,
+        value: propertyList,
+        inline: false
+    });
+
+    // Create purchase buttons for each property
+    const buttons = [];
+    selectedCategory.items.forEach((item, index) => {
+        if (index < 5) { // Discord limit of 5 buttons per row
+            buttons.push(
+                new ButtonBuilder()
+                    .setCustomId(`realestate_buy_${category}_${item.name}`)
+                    .setLabel(`Buy ${item.name}`)
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji(item.emoji)
+            );
+        }
+    });
+
+    const rows = [];
+    // Split buttons into rows of 5
+    for (let i = 0; i < buttons.length; i += 5) {
+        rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
+    }
+
+    // Add back button
+    rows.push(new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('realestate_back')
+            .setLabel('Back to Categories')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🔙')
+    ));
+
+    await interaction.update({
+        embeds: [embed],
+        components: rows
+    });
+}
+
+async function handleQuickSort(interaction, sortType) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    // Real estate categories
+    const REAL_ESTATE_CATEGORIES = {
+        apartments: {
+            name: '🏢 Apartments',
+            emoji: '🏢',
+            items: [
+                { name: 'Studio Apartment', price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠' },
+                { name: 'One Bedroom Apartment', price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡' },
+                { name: 'Two Bedroom Apartment', price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠' },
+                { name: 'Penthouse Apartment', price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️' }
+            ]
+        },
+        houses: {
+            name: '🏘️ Houses',
+            emoji: '🏘️',
+            items: [
+                { name: 'Starter Home', price: 300, description: 'Perfect first home with garden', emoji: '🏠' },
+                { name: 'Family House', price: 600, description: 'Spacious family home with garage', emoji: '🏡' },
+                { name: 'Luxury Villa', price: 1500, description: 'Elegant villa with pool and gardens', emoji: '🏛️' },
+                { name: 'Mansion', price: 5000, description: 'Grand mansion with multiple wings', emoji: '🏰' }
+            ]
+        },
+        vehicles: {
+            name: '🚗 Vehicles',
+            emoji: '🚗',
+            items: [
+                { name: 'Economy Car', price: 80, description: 'Reliable transportation for daily use', emoji: '🚙' },
+                { name: 'Sports Car', price: 250, description: 'High-performance sports vehicle', emoji: '🏎️' },
+                { name: 'Luxury SUV', price: 400, description: 'Premium SUV with all features', emoji: '🚗' },
+                { name: 'Supercar', price: 1000, description: 'Exclusive supercar for the elite', emoji: '🏎️' },
+                { name: 'Yacht', price: 2500, description: 'Luxury yacht for ocean adventures', emoji: '🛥️' },
+                { name: 'Private Jet', price: 8000, description: 'Personal aircraft for ultimate luxury', emoji: '✈️' }
+            ]
+        },
+        businesses: {
+            name: '🏢 Businesses',
+            emoji: '🏢',
+            items: [
+                { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 15 },
+                { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 45 },
+                { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 120 },
+                { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 220 },
+                { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 350 },
+                { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 1200 }
+            ]
+        }
+    };
+
+    // Get all properties
+    let allProperties = [];
+    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([categoryKey, categoryData]) => {
+        categoryData.items.forEach(item => {
+            allProperties.push({
+                ...item,
+                category: categoryKey,
+                categoryName: categoryData.name,
+                categoryEmoji: categoryData.emoji
+            });
+        });
+    });
+
+    // Apply sorting
+    switch (sortType) {
+        case 'price_low':
+            allProperties.sort((a, b) => a.price - b.price);
+            break;
+        case 'price_high':
+            allProperties.sort((a, b) => b.price - a.price);
+            break;
+        case 'name_az':
+            allProperties.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+    }
+
+    const sortLabels = {
+        'price_low': 'Price (Low to High)',
+        'price_high': 'Price (High to Low)',
+        'name_az': 'Name (A-Z)'
+    };
+
+    const embed = new EmbedBuilder()
+        .setTitle(`🔄 Sorted Properties - ${sortLabels[sortType]}`)
+        .setDescription(`All properties sorted by ${sortLabels[sortType].toLowerCase()}`)
+        .setColor('#2B2D31')
+        .setTimestamp();
+
+    // Group properties by category for display
+    const groupedProperties = {};
+    allProperties.forEach(prop => {
+        if (!groupedProperties[prop.category]) {
+            groupedProperties[prop.category] = [];
+        }
+        groupedProperties[prop.category].push(prop);
+    });
+
+    // Display properties
+    Object.entries(groupedProperties).forEach(([categoryKey, properties]) => {
+        const categoryData = REAL_ESTATE_CATEGORIES[categoryKey];
+        const propertyList = properties.map(prop => {
+            let line = `${prop.emoji} **${prop.name}** - $${prop.price}`;
+            if (prop.monthlyReturn) {
+                line += ` (📈 $${prop.monthlyReturn}/month)`;
+            }
+            return line;
+        }).join('\n');
+
+        embed.addFields({
+            name: `${categoryData.emoji} ${categoryData.name}`,
+            value: propertyList,
+            inline: true
+        });
+    });
+
+    // Add sort buttons
+    const sortButtons = [
+        new ButtonBuilder()
+            .setCustomId('sort_price_low')
+            .setLabel('Price ↑')
+            .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+            .setCustomId('sort_price_high')
+            .setLabel('Price ↓')
+            .setStyle(ButtonStyle.Primary),
+        new ButtonBuilder()
+            .setCustomId('sort_name_az')
+            .setLabel('A-Z')
+            .setStyle(ButtonStyle.Primary)
+    ];
+
+    const row = new ActionRowBuilder().addComponents(sortButtons);
+
+    await interaction.update({
+        embeds: [embed],
+        components: [row]
+    });
 }
