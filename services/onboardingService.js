@@ -71,102 +71,102 @@ class OnboardingService {
             }
         ];
         
-        // Achievement badges configuration
+        // Achievement badges configuration with alta drone emojis
         this.badges = {
             early_adopter: {
                 name: 'Early Adopter',
                 description: 'Joined the Vexium community',
-                emoji: '🌟',
+                emoji: 'alta_non_binary_drone',
                 rarity: 'common'
             },
             profile_creator: {
                 name: 'Profile Creator',
                 description: 'Set up your first profile',
-                emoji: '👤',
+                emoji: 'alta_lava_drone',
                 rarity: 'common'
             },
             daily_claimer: {
                 name: 'Daily Claimer',
                 description: 'Claimed your first daily reward',
-                emoji: '📅',
+                emoji: 'alta_electric_drone',
                 rarity: 'common'
             },
             hard_worker: {
                 name: 'Hard Worker',
                 description: 'Complete Your First Work',
-                emoji: '💼',
+                emoji: 'alta_lambda_drone',
                 rarity: 'common'
             },
             banker: {
                 name: 'Banker',
                 description: 'Opened your first bank account',
-                emoji: '🏦',
+                emoji: 'alta_trans_drone',
                 rarity: 'common'
             },
             saver: {
                 name: 'Saver',
                 description: 'Made your first bank deposit',
-                emoji: '💰',
+                emoji: 'alta_portal_drone',
                 rarity: 'common'
             },
             explorer: {
                 name: 'Explorer',
                 description: 'Discovered the marketplace',
-                emoji: '🛒',
+                emoji: 'alta_companion_drone',
                 rarity: 'common'
             },
             blockchain_user: {
                 name: 'Blockchain User',
                 description: 'Connected your first wallet',
-                emoji: '🔗',
+                emoji: 'alta_elin_drone',
                 rarity: 'uncommon'
             },
             streak_master: {
                 name: 'Streak Master',
                 description: 'Maintained a 7-day daily streak',
-                emoji: '🔥',
+                emoji: 'alta_non_binary_drone',
                 rarity: 'rare'
             },
             high_roller: {
                 name: 'High Roller',
                 description: 'Accumulated 10,000+ Vexium tokens',
-                emoji: '💎',
+                emoji: 'alta_lava_drone',
                 rarity: 'rare'
             },
             risk_taker: {
                 name: 'Risk Taker',
                 description: 'Completed 10 risk activities',
-                emoji: '🎲',
+                emoji: 'alta_electric_drone',
                 rarity: 'uncommon'
             },
             nft_collector: {
                 name: 'NFT Collector',
                 description: 'Collected your first NFT',
-                emoji: '🎨',
+                emoji: 'alta_lambda_drone',
                 rarity: 'uncommon'
             },
             market_trader: {
                 name: 'Market Trader',
                 description: 'Completed 5 marketplace transactions',
-                emoji: '📈',
+                emoji: 'alta_trans_drone',
                 rarity: 'uncommon'
             },
             community_member: {
                 name: 'Community Member',
                 description: 'Active member for 30 days',
-                emoji: '👥',
+                emoji: 'alta_portal_drone',
                 rarity: 'rare'
             },
             achievement_hunter: {
                 name: 'Achievement Hunter',
                 description: 'Earned 10 different badges',
-                emoji: '🏆',
+                emoji: 'alta_companion_drone',
                 rarity: 'epic'
             },
             vexium_master: {
                 name: 'Vexium Master',
                 description: 'Completed all onboarding steps',
-                emoji: '👑',
+                emoji: 'alta_elin_drone',
                 rarity: 'legendary'
             }
         };
@@ -398,6 +398,21 @@ class OnboardingService {
     }
 
     /**
+     * Get emoji for badge using emojiManager
+     */
+    getBadgeEmoji(badgeKey) {
+        const badge = this.badges[badgeKey];
+        if (!badge) return '🏆';
+        
+        // Use emoji manager to get custom emoji or fallback
+        if (this.client.emojiManager) {
+            return this.client.emojiManager.get(badge.emoji);
+        }
+        
+        return badge.emoji;
+    }
+
+    /**
      * Get user's onboarding progress
      */
     async getProgress(userId) {
@@ -613,7 +628,9 @@ class OnboardingService {
                 if (rarityBadges.length > 0) {
                     const badgeList = rarityBadges.map(badge => {
                         const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
-                        return `**${badge.name}** - ${badge.description}\n*Earned: ${earnedDate}*`;
+                        const badgeKey = Object.keys(this.badges).find(key => this.badges[key].name === badge.name);
+                        const emoji = badgeKey ? this.getBadgeEmoji(badgeKey) : badge.emoji;
+                        return `${emoji} **${badge.name}** - ${badge.description}\n*Earned: ${earnedDate}*`;
                     }).join('\n\n');
                     
                     embed.addFields({
@@ -655,7 +672,7 @@ class OnboardingService {
         }
         
         const badgeList = Object.entries(this.badges)
-            .map(([key, badge]) => `${badge.emoji} **${badge.name}** - ${badge.description}`)
+            .map(([key, badge]) => `${this.getBadgeEmoji(key)} **${badge.name}** - ${badge.description}`)
             .join('\n');
         
         return badgeList || 'Complete onboarding steps to discover badges!';

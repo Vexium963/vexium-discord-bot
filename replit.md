@@ -320,3 +320,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Database Transaction Fix**: Fixed `,dep all` command by correcting transaction type field from 'transactionType' to 'type' 
 - **Unicode Emoji System**: Replaced custom Discord emoji placeholders with standard Unicode emojis for universal compatibility
 - **Enhanced Deposit Command**: Updated deposit all command with proper visual design system integration and error handling
+- **Custom Emoji Manager**: Added EmojiManager class to handle custom Discord server emojis with fallback to Unicode
+- **Alta Drone Badge System**: Updated onboarding badges to use alta drone emojis (altadrone1-16) from Discord server
+- **Dynamic Emoji Integration**: All 16 onboarding achievement badges now use custom server emojis with automatic fallback

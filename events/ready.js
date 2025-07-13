@@ -131,6 +131,20 @@ module.exports = {
             console.log(`Commands: ${client.commands.size}`);
             console.log('=====================');
             
+            // Log available custom emojis
+            console.log('=== Available Custom Emojis ===');
+            client.guilds.cache.forEach(guild => {
+                console.log(`Guild: ${guild.name}`);
+                if (guild.emojis.cache.size > 0) {
+                    guild.emojis.cache.forEach(emoji => {
+                        console.log(`  ${emoji.name}: <${emoji.animated ? 'a' : ''}:${emoji.name}:${emoji.id}>`);
+                    });
+                } else {
+                    console.log('  No custom emojis found');
+                }
+            });
+            console.log('===============================');
+            
         } catch (error) {
             console.error('Error logging startup statistics:', error);
         }
@@ -159,6 +173,11 @@ module.exports = {
         // Initialize user sessions
         if (!client.userSessions) {
             client.userSessions = new Map();
+        }
+        
+        // Initialize emoji manager after bot is ready
+        if (client.emojiManager) {
+            client.emojiManager.initialize();
         }
         
         console.log('Bot is fully ready and operational!');

@@ -57,6 +57,10 @@ client.tokenManager = new TokenManager(client);
 const CustomEmojiManager = require('./utils/customEmojis');
 client.customEmojis = new CustomEmojiManager();
 
+// Initialize Emoji Manager
+const EmojiManager = require('./utils/emojiManager');
+client.emojiManager = new EmojiManager(client);
+
 // Initialize Micro-Interaction Manager
 const MicroInteractionManager = require('./utils/microInteractions');
 client.microInteractionManager = new MicroInteractionManager(client);
