@@ -133,6 +133,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle account deletion buttons
+        if (customId === 'confirm_account_deletion' || customId === 'cancel_account_deletion') {
+            await handleAccountDeletion(interaction);
+            return;
+        }
+        
 
         
         if (customId.startsWith('confirm_')) {
@@ -667,6 +673,62 @@ async function handleWalletAddressModal(interaction) {
         console.error('Error linking wallet address:', error);
         await interaction.reply({
             content: '❌ An error occurred while linking your wallet. Please try again.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleAccountDeletion(interaction) {
+    const customId = interaction.customId;
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const session = interaction.client.deletionSessions.get(interaction.user.id);
+        if (!session) {
+            return await interaction.reply({
+                content: '❌ Session expired. Please start over with `/profile delete`.',
+                ephemeral: true
+            });
+        }
+
+        if (customId === 'cancel_account_deletion') {
+            interaction.client.deletionSessions.delete(interaction.user.id);
+            return await interaction.reply({
+                content: '✅ Account deletion cancelled.',
+                ephemeral: true
+            });
+        }
+
+        if (customId === 'confirm_account_deletion') {
+            // Delete all user data
+            const userId = session.userId;
+            
+            // Delete in proper order to avoid foreign key constraints
+            await storage.deleteUserData(userId);
+            
+            // Clear session
+            interaction.client.deletionSessions.delete(interaction.user.id);
+            
+            const successEmbed = new EmbedBuilder()
+                .setTitle('✅ Account Deleted Successfully')
+                .setDescription('Your economy account and all associated data have been permanently deleted.')
+                .addFields(
+                    { name: '🗑️ Data Removed', value: 'Profile, wallet, banking, loans, investments, and transactions', inline: false },
+                    { name: '🔄 Starting Fresh', value: 'You can create a new account anytime using `,start`', inline: false }
+                )
+                .setColor('#ff0000')
+                .setTimestamp();
+
+            await interaction.reply({
+                embeds: [successEmbed],
+                ephemeral: true
+            });
+        }
+
+    } catch (error) {
+        console.error('Error handling account deletion:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing account deletion.',
             ephemeral: true
         });
     }

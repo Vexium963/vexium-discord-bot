@@ -18,6 +18,7 @@ client.commands = new Collection();
 client.cooldowns = new Collection();
 client.userSessions = new Collection();
 client.linkingSessions = new Collection();
+client.deletionSessions = new Collection();
 
 // Set bot prefix
 client.prefix = ',';

@@ -24,6 +24,11 @@ module.exports = {
             subcommand
                 .setName('create')
                 .setDescription('Create your profile')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('delete')
+                .setDescription('Delete your economy account and all associated data')
         ),
 
     async execute(interaction) {
@@ -192,6 +197,78 @@ module.exports = {
                 editModal.addComponents(editFirstActionRow, editSecondActionRow, editThirdActionRow, editFourthActionRow);
 
                 await interaction.showModal(editModal);
+                break;
+
+            case 'delete':
+                // Get user's data to show what will be deleted
+                const userToDelete = await storage.getUserByDiscordId(interaction.user.id);
+                if (!userToDelete) {
+                    return await interaction.reply({
+                        content: '❌ You don\'t have an economy account to delete.',
+                        ephemeral: true
+                    });
+                }
+
+                const profileToDelete = await storage.getProfile(userToDelete.id);
+                const walletToDelete = await storage.getWallet(userToDelete.id);
+                const bankingToDelete = await storage.getBankingAccount(userToDelete.id);
+                const loansToDelete = await storage.getUserLoans(userToDelete.id);
+                const investmentsToDelete = await storage.getUserInvestments(userToDelete.id);
+                const transactionsToDelete = await storage.getUserTransactions(userToDelete.id, 5);
+
+                // Create warning embed
+                const warningEmbed = new EmbedBuilder()
+                    .setTitle('⚠️ Delete Economy Account')
+                    .setDescription('**WARNING: This action cannot be undone!**\n\nThe following data will be permanently deleted:')
+                    .addFields(
+                        { name: '👤 Profile', value: profileToDelete ? '✅ Will be deleted' : '❌ Not found', inline: true },
+                        { name: '💰 Wallet', value: walletToDelete ? `✅ ${walletToDelete.balance} VXM will be lost` : '❌ Not found', inline: true },
+                        { name: '🏦 Banking', value: bankingToDelete ? `✅ ${bankingToDelete.balance} VXM will be lost` : '❌ Not found', inline: true },
+                        { name: '💳 Loans', value: `${loansToDelete.length} loan(s) will be deleted`, inline: true },
+                        { name: '📊 Investments', value: `${investmentsToDelete.length} investment(s) will be deleted`, inline: true },
+                        { name: '📋 Transactions', value: `${transactionsToDelete.length}+ transaction(s) will be deleted`, inline: true }
+                    )
+                    .setColor('#ff0000')
+                    .setFooter({ text: 'This action cannot be undone!' })
+                    .setTimestamp();
+
+                // Create confirmation buttons
+                const confirmRow = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('confirm_account_deletion')
+                            .setLabel('YES, DELETE MY ACCOUNT')
+                            .setStyle(ButtonStyle.Danger)
+                            .setEmoji('🗑️'),
+                        new ButtonBuilder()
+                            .setCustomId('cancel_account_deletion')
+                            .setLabel('Cancel')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('❌')
+                    );
+
+                await interaction.reply({
+                    embeds: [warningEmbed],
+                    components: [confirmRow],
+                    ephemeral: true
+                });
+
+                // Store deletion session
+                if (!interaction.client.deletionSessions) {
+                    interaction.client.deletionSessions = new Map();
+                }
+                
+                interaction.client.deletionSessions.set(interaction.user.id, {
+                    userId: userToDelete.id,
+                    timestamp: Date.now()
+                });
+
+                // Auto-cancel after 30 seconds
+                setTimeout(() => {
+                    if (interaction.client.deletionSessions.has(interaction.user.id)) {
+                        interaction.client.deletionSessions.delete(interaction.user.id);
+                    }
+                }, 30000);
                 break;
         }
     }

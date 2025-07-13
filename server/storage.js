@@ -186,6 +186,30 @@ class DatabaseStorage {
         const [ticket] = await db.update(tickets).set(updates).where(eq(tickets.channelId, channelId)).returning();
         return ticket || undefined;
     }
+
+    // Delete user data
+    async deleteUserData(userId) {
+        try {
+            // Delete in proper order to avoid foreign key constraints
+            await db.delete(transactions).where(or(
+                eq(transactions.fromUserId, userId),
+                eq(transactions.toUserId, userId)
+            ));
+            await db.delete(investments).where(eq(investments.userId, userId));
+            await db.delete(loans).where(eq(loans.userId, userId));
+            await db.delete(marketplaceListings).where(eq(marketplaceListings.sellerId, userId));
+            await db.delete(bankingAccounts).where(eq(bankingAccounts.userId, userId));
+            await db.delete(wallets).where(eq(wallets.userId, userId));
+            await db.delete(profiles).where(eq(profiles.userId, userId));
+            await db.delete(tickets).where(eq(tickets.userId, userId));
+            await db.delete(users).where(eq(users.id, userId));
+            
+            return true;
+        } catch (error) {
+            console.error('Error deleting user data:', error);
+            throw error;
+        }
+    }
 }
 
 const storage = new DatabaseStorage();
