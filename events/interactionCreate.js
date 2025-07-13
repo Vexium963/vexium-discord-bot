@@ -134,6 +134,14 @@ async function handleButtonInteraction(interaction) {
             await handleOnboardingButtons(interaction);
             return;
         }
+
+        // Handle sparkle buttons
+        if (customId.startsWith('sparkle_')) {
+            if (interaction.client.sparkleEffects) {
+                await interaction.client.sparkleEffects.handleSparkleButton(interaction);
+            }
+            return;
+        }
         
         // Handle progression buttons
         if (customId.startsWith('progression_')) {

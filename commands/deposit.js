@@ -83,5 +83,26 @@ module.exports = {
             .setTimestamp();
 
         await interaction.reply({ embeds: [depositEmbed] });
+        
+        // Trigger sparkle effects for first-time milestones
+        if (interaction.client.sparkleEffects) {
+            const { storage } = require('../server/storage');
+            
+            // Check for first deposit milestone
+            const isFirstDeposit = await interaction.client.sparkleEffects.checkFirstTimeMilestone(
+                interaction.user.id, 
+                'first_deposit', 
+                storage
+            );
+            
+            if (isFirstDeposit) {
+                await interaction.client.sparkleEffects.triggerMilestoneSparkle(
+                    interaction, 
+                    'first_deposit', 
+                    { reward: `${depositAmount.toFixed(2)} Vexium deposited` },
+                    storage
+                );
+            }
+        }
     }
 };

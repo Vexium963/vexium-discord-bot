@@ -85,6 +85,10 @@ client.soundEffects = new SoundEffects();
 const AnimationManager = require('./utils/animations');
 client.animationManager = new AnimationManager();
 
+// Initialize Sparkle Effects System
+const SparkleEffects = require('./utils/sparkleEffects');
+client.sparkleEffects = new SparkleEffects(client.emojiManager);
+
 // Initialize Interest Service
 const InterestService = require('./services/interestService');
 client.interestService = new InterestService(client);

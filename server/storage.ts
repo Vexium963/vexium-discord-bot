@@ -490,6 +490,94 @@ export class DatabaseStorage implements IStorage {
             .orderBy(desc(userAchievementBadges.awardedAt));
         return badges;
     }
+
+    // Milestone tracking methods
+    async getUserMilestone(userId: string, milestoneType: string) {
+        try {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) return null;
+            
+            // Check if milestone exists in user progression
+            const userProg = await this.db.select().from(userProgression)
+                .where(eq(userProgression.userId, user.id));
+            
+            if (!userProg || userProg.length === 0) return null;
+            
+            // Parse milestones from JSON field
+            let milestones = [];
+            if (userProg[0].milestones) {
+                try {
+                    milestones = JSON.parse(userProg[0].milestones);
+                } catch {
+                    milestones = [];
+                }
+            }
+            
+            return milestones.find(m => m.type === milestoneType);
+        } catch (error) {
+            console.error('Error getting user milestone:', error);
+            return null;
+        }
+    }
+
+    async recordMilestone(userId: string, milestoneType: string, data = {}) {
+        try {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) throw new Error('User not found');
+            
+            // Get or create user progression
+            let userProg = await this.db.select().from(userProgression)
+                .where(eq(userProgression.userId, user.id));
+            
+            if (!userProg || userProg.length === 0) {
+                await this.db.insert(userProgression).values({
+                    userId: user.id,
+                    level: 1,
+                    xp: 0,
+                    totalXp: 0,
+                    milestones: JSON.stringify([]),
+                    featuresUnlocked: JSON.stringify([]),
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                });
+                
+                userProg = await this.db.select().from(userProgression)
+                    .where(eq(userProgression.userId, user.id));
+            }
+            
+            // Parse existing milestones
+            let milestones = [];
+            if (userProg[0].milestones) {
+                try {
+                    milestones = JSON.parse(userProg[0].milestones);
+                } catch {
+                    milestones = [];
+                }
+            }
+            
+            // Add new milestone
+            const newMilestone = {
+                type: milestoneType,
+                completedAt: new Date().toISOString(),
+                data: data
+            };
+            
+            milestones.push(newMilestone);
+            
+            // Update user progression
+            await this.db.update(userProgression)
+                .set({
+                    milestones: JSON.stringify(milestones),
+                    updatedAt: new Date()
+                })
+                .where(eq(userProgression.userId, user.id));
+            
+            return { success: true, milestone: newMilestone };
+        } catch (error) {
+            console.error('Error recording milestone:', error);
+            return { success: false, error: error.message };
+        }
+    }
 }
 
 export const storage = new DatabaseStorage();

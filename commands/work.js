@@ -392,6 +392,27 @@ module.exports = {
                         }, 2000);
                     }
                 }
+                
+                // Trigger sparkle effects for first-time milestones
+                if (interaction.client.sparkleEffects) {
+                    const { storage } = require('../server/storage');
+                    
+                    // Check for first work milestone
+                    const isFirstWork = await interaction.client.sparkleEffects.checkFirstTimeMilestone(
+                        interaction.user.id, 
+                        'first_work', 
+                        storage
+                    );
+                    
+                    if (isFirstWork) {
+                        await interaction.client.sparkleEffects.triggerMilestoneSparkle(
+                            interaction, 
+                            'first_work', 
+                            { reward: `${usdAmount.toFixed(2)} USD (${tokenAmount.toFixed(2)} Vexium)` },
+                            storage
+                        );
+                    }
+                }
             }
             
         } catch (error) {

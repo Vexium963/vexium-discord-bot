@@ -212,6 +212,44 @@ module.exports = {
                     }, 2000);
                 }
             }
+            
+            // Trigger sparkle effects for first-time milestones
+            if (interaction.client.sparkleEffects) {
+                const { storage } = require('../server/storage');
+                
+                // Check for first daily claim milestone
+                const isFirstDaily = await interaction.client.sparkleEffects.checkFirstTimeMilestone(
+                    interaction.user.id, 
+                    'first_daily', 
+                    storage
+                );
+                
+                if (isFirstDaily) {
+                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
+                        interaction, 
+                        'first_daily', 
+                        { reward: `${usdAmount.toFixed(2)} USD (${tokenAmount.toFixed(2)} Vexium)` },
+                        storage
+                    );
+                }
+                
+                // Check for streak milestones
+                if (user.dailyStreak === 7) {
+                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
+                        interaction, 
+                        'streak_7', 
+                        { reward: `7-day streak bonus!` },
+                        storage
+                    );
+                } else if (user.dailyStreak === 30) {
+                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
+                        interaction, 
+                        'streak_30', 
+                        { reward: `30-day streak bonus!` },
+                        storage
+                    );
+                }
+            }
 
         } catch (error) {
             console.error('Error in daily command:', error);
