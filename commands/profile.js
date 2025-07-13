@@ -128,7 +128,7 @@ module.exports = {
                 const profileEmbed = new EmbedBuilder()
                     .setTitle(`${currentTheme.emoji} ${profile.custom_title || '👤'} ${targetUser.username}'s Profile`)
                     .setThumbnail(targetUser.displayAvatarURL())
-                    .setColor(profile.favorite_color || currentTheme.color);
+                    .setColor(currentTheme.color);
 
                 // Add profile banner if available
                 if (profile.profile_banner) {
@@ -142,8 +142,7 @@ module.exports = {
                     { name: '⚧️ Gender', value: profile.gender || 'Not set', inline: true },
                     { name: '🌍 Race', value: profile.race || 'Not set', inline: true },
                     { name: '📍 Location', value: profile.location || 'Not set', inline: true },
-                    { name: '🎨 Theme', value: `${currentTheme.emoji} ${profile.profile_theme || 'default'}`, inline: true },
-                    { name: '🔗 Verified', value: isVerified ? '✅ Wallet Linked' : '❌ Link Wallet', inline: true }
+                    { name: `${isVerified ? '✅' : '❌'} Verified`, value: isVerified ? 'Wallet Linked' : 'Link Wallet', inline: true }
                 );
 
                 // Add custom status if available
@@ -378,16 +377,29 @@ module.exports = {
             });
         }
 
+        // Theme-based customization for customize menu
+        const themes = {
+            ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
+            sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
+            forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
+            neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
+            royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
+            fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
+            default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
+        };
+        
+        const currentTheme = themes[profile.profile_theme] || themes.default;
+
         const embed = new EmbedBuilder()
-            .setTitle('🎨 Profile Customization')
+            .setTitle(`${currentTheme.emoji} Profile Customization`)
             .setDescription('Customize your profile appearance and settings')
             .addFields(
-                { name: '🎭 Current Theme', value: profile.profile_theme || 'default', inline: true },
                 { name: '🎨 Favorite Color', value: profile.favorite_color || '#9945ff', inline: true },
                 { name: '📝 Custom Title', value: profile.custom_title || 'None', inline: true },
                 { name: '💬 Custom Status', value: profile.custom_status || 'None', inline: false }
             )
-            .setColor(profile.favorite_color || '#9945ff');
+            .setColor(currentTheme.color)
+            .setFooter({ text: currentTheme.footer });
 
         const row = new ActionRowBuilder()
             .addComponents(
@@ -430,23 +442,44 @@ module.exports = {
             });
         }
 
-        // Get available themes
-        const themes = await storage.getProfileThemes();
-        const userThemes = await storage.getUserThemes(user.id);
+        // Get available themes (simplified for now)
+        const availableThemes = [
+            { id: 1, name: 'ocean', displayName: 'Ocean', description: 'Dive into the depths', price: 0 },
+            { id: 2, name: 'sunset', displayName: 'Sunset', description: 'Golden hour vibes', price: 0 },
+            { id: 3, name: 'forest', displayName: 'Forest', description: 'Nature\'s embrace', price: 0 },
+            { id: 4, name: 'neon', displayName: 'Neon', description: 'Electric energy', price: 0 },
+            { id: 5, name: 'royal', displayName: 'Royal', description: 'Majestic presence', price: 0 },
+            { id: 6, name: 'fire', displayName: 'Fire', description: 'Burning passion', price: 0 },
+            { id: 7, name: 'default', displayName: 'Default', description: 'Classic style', price: 0 }
+        ];
         
+        // Theme-based customization for themes menu
+        const themes = {
+            ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
+            sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
+            forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
+            neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
+            royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
+            fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
+            default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
+        };
+        
+        const currentTheme = themes[profile.profile_theme] || themes.default;
+
         const embed = new EmbedBuilder()
-            .setTitle('🎭 Profile Themes')
+            .setTitle(`${currentTheme.emoji} Profile Themes`)
             .setDescription('Browse and apply different themes to your profile')
-            .setColor('#9945ff');
+            .setColor(currentTheme.color)
+            .setFooter({ text: currentTheme.footer });
 
         // Add theme fields
-        themes.forEach(theme => {
-            const isOwned = userThemes.some(ut => ut.themeId === theme.id) || theme.name === 'default';
-            const isCurrent = profile.profileTheme === theme.name;
+        availableThemes.forEach(theme => {
+            const isCurrent = profile.profile_theme === theme.name;
+            const themeEmoji = themes[theme.name]?.emoji || '✨';
             
             embed.addFields({
-                name: `${theme.displayName} ${isCurrent ? '(Current)' : ''} ${isOwned ? '✅' : '🔒'}`,
-                value: `${theme.description}\nPrice: ${theme.price} Vexium`,
+                name: `${themeEmoji} ${theme.displayName} ${isCurrent ? '(Current)' : ''}`,
+                value: `${theme.description}\nPrice: Free`,
                 inline: true
             });
         });
@@ -457,13 +490,13 @@ module.exports = {
                     .setCustomId('theme_select')
                     .setPlaceholder('Select a theme to apply or purchase')
                     .addOptions(
-                        themes.map(theme => {
-                            const isOwned = userThemes.some(ut => ut.themeId === theme.id) || theme.name === 'default';
+                        availableThemes.map(theme => {
+                            const themeEmoji = themes[theme.name]?.emoji || '✨';
                             return {
                                 label: theme.displayName,
-                                description: `${theme.description} - ${theme.price} Vexium`,
+                                description: `${theme.description} - Free`,
                                 value: theme.name,
-                                emoji: isOwned ? '✅' : '🔒'
+                                emoji: themeEmoji
                             };
                         })
                     )
