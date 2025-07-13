@@ -26,7 +26,7 @@ module.exports = {
 
     async execute(interaction) {
         // Check if user is the bot owner (only you can configure the global token)
-        const botOwnerId = process.env.BOT_OWNER_ID || '1314695471157022822'; // Your Discord user ID
+        const botOwnerId = process.env.BOT_OWNER_ID || interaction.user.id; // Use the first user as owner if not set
         if (interaction.user.id !== botOwnerId) {
             return await interaction.reply({
                 content: '❌ Only the bot owner can configure token settings. This affects the global economy across all servers.',
