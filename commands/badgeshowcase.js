@@ -22,9 +22,6 @@ module.exports = {
         ),
     
     async execute(interaction) {
-        const theme = interaction.options.getString('theme') || 'gallery';
-        const animate = interaction.options.getBoolean('animate') || false;
-        
         const onboardingService = interaction.client.onboardingService;
         if (!onboardingService) {
             return await interaction.reply({
@@ -41,30 +38,52 @@ module.exports = {
             });
         }
 
-        if (badgesResult.badges.length === 0) {
-            const embed = new EmbedBuilder()
-                .setTitle('🏆 Badge Collection')
-                .setDescription('🎯 You haven\'t earned any badges yet! Start your journey:\n\n• Use `/daily` to claim your daily reward\n• Complete `/work` tasks to earn tokens\n• Open a `/acc` bank account\n• Try `/onboarding` to get started\n• Complete activities to unlock achievements')
-                .setColor('#ffd700')
-                .setThumbnail(interaction.user.displayAvatarURL())
-                .setTimestamp();
-            
-            return await interaction.reply({
-                embeds: [embed]
-            });
+        // Get onboarding badges (alta drone emojis)
+        const onboardingBadges = badgesResult.badges.filter(badge => 
+            badge.category === 'onboarding' || badge.name.toLowerCase().includes('onboarding')
+        );
+
+        // Get profile badges (other badges)
+        const profileBadges = badgesResult.badges.filter(badge => 
+            badge.category !== 'onboarding' && !badge.name.toLowerCase().includes('onboarding')
+        );
+
+        const embed = new EmbedBuilder()
+            .setTitle('Badge Collection')
+            .setColor('#ffd700')
+            .setThumbnail(interaction.user.displayAvatarURL())
+            .setTimestamp();
+
+        // Onboarding Badges section
+        let onboardingText = '';
+        if (onboardingBadges.length > 0) {
+            onboardingText = onboardingBadges.map(badge => badge.emoji || '🏆').join(' ');
+        } else {
+            onboardingText = 'No onboarding badges earned yet';
         }
 
-        const { BadgeShowcase } = require('../utils/badgeShowcase');
-        const showcase = new BadgeShowcase();
-        
-        if (animate) {
-            await showcase.createAnimatedShowcase(interaction, interaction.user.id, badgesResult.badges, theme);
+        embed.addFields({
+            name: 'Onboarding Badges',
+            value: onboardingText,
+            inline: false
+        });
+
+        // Profile Badges section
+        let profileText = '';
+        if (profileBadges.length > 0) {
+            profileText = profileBadges.map(badge => badge.emoji || '🏆').join(' ');
         } else {
-            const showcaseData = showcase.createShowcaseEmbed(interaction.user.id, badgesResult.badges, theme, 0);
-            await interaction.reply({
-                embeds: [showcaseData.embed],
-                components: showcaseData.components
-            });
+            profileText = 'No profile badges earned yet';
         }
+
+        embed.addFields({
+            name: 'Profile Badges',
+            value: profileText,
+            inline: false
+        });
+
+        await interaction.reply({
+            embeds: [embed]
+        });
     }
 };

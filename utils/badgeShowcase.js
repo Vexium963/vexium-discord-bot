@@ -1,7 +1,8 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 class BadgeShowcase {
-    constructor() {
+    constructor(emojiManager = null) {
+        this.emojiManager = emojiManager;
         this.animationFrames = {
             sparkle: ['✨', '⭐', '🌟', '💫', '✨'],
             pulse: ['●', '◐', '◑', '◒', '◓', '◔', '◕', '○'],
@@ -63,8 +64,9 @@ class BadgeShowcase {
 
         // Add collection stats
         const rarityCount = this.getRarityStats(badges);
+        const pepstatsEmoji = this.getPepstatsEmoji();
         embed.addFields({
-            name: '📊 Collection Statistics',
+            name: `${pepstatsEmoji} Collection Statistics`,
             value: `**Total Badges:** ${badges.length}\n${Object.entries(rarityCount).map(([rarity, count]) => `${this.getRarityEmoji(rarity)} ${rarity}: ${count}`).join('\n')}`,
             inline: true
         });
@@ -85,10 +87,9 @@ class BadgeShowcase {
             embed.setFooter({ text: `Page ${currentPage + 1} of ${totalPages} • ${badges.length} total badges` });
         }
 
-        // Create navigation components
-        const components = this.createShowcaseButtons(theme, currentPage, totalPages, badges.length);
+        // No navigation components (buttons removed)
         
-        return { embed, components };
+        return { embed, components: [] };
     }
 
     /**
@@ -101,7 +102,14 @@ class BadgeShowcase {
             const rowText = row.map(badge => {
                 const effect = this.rarityEffects[badge.rarity];
                 const animation = this.getAnimationFrame(effect.effect, 0);
-                return `${animation} ${badge.emoji || '🏆'} **${badge.name || 'Badge'}**\n${badge.description || 'Achievement badge'}`;
+                
+                // Special handling for banker badge emoji
+                let badgeEmoji = badge.emoji || '🏆';
+                if (badge.name && badge.name.toLowerCase().includes('banker')) {
+                    badgeEmoji = this.getSparklestarEmoji();
+                }
+                
+                return `${animation} ${badgeEmoji} **${badge.name || 'Badge'}**\n${badge.description || 'Achievement badge'}`;
             }).join('\n\n');
             rows.push(rowText);
         }
@@ -124,8 +132,14 @@ class BadgeShowcase {
             const animation = this.getAnimationFrame(effect.effect, 0);
             const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
             
+            // Special handling for banker badge emoji
+            let badgeEmoji = badge.emoji || '🏆';
+            if (badge.name && badge.name.toLowerCase().includes('banker')) {
+                badgeEmoji = this.getSparklestarEmoji();
+            }
+            
             embed.addFields({
-                name: `${animation} ${badge.emoji || '🏆'} ${badge.name || 'Badge'}`,
+                name: `${animation} ${badgeEmoji} ${badge.name || 'Badge'}`,
                 value: `${badge.description || 'Achievement badge'}\n${this.getRarityEmoji(badge.rarity)} **${badge.rarity.toUpperCase()}**\n📅 Earned: ${earnedDate}`,
                 inline: true
             });
@@ -150,7 +164,13 @@ class BadgeShowcase {
             const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
             const connector = index === sortedBadges.length - 1 ? '└' : '├';
             
-            timelineText += `${connector}─ ${animation} ${badge.emoji || '🏆'} **${badge.name || 'Badge'}**\n`;
+            // Special handling for banker badge emoji
+            let badgeEmoji = badge.emoji || '🏆';
+            if (badge.name && badge.name.toLowerCase().includes('banker')) {
+                badgeEmoji = this.getSparklestarEmoji();
+            }
+            
+            timelineText += `${connector}─ ${animation} ${badgeEmoji} **${badge.name || 'Badge'}**\n`;
             timelineText += `   📅 ${earnedDate} • ${this.getRarityEmoji(badge.rarity)} ${badge.rarity}\n`;
             if (index < sortedBadges.length - 1) timelineText += '│\n';
         });
@@ -254,9 +274,9 @@ class BadgeShowcase {
 
         // Add animated collection stats
         const rarityCount = this.getRarityStats(badges);
-        const sparkleFrame = this.getAnimationFrame('sparkle', frameIndex);
+        const pepstatsEmoji = this.getPepstatsEmoji();
         embed.addFields({
-            name: `${sparkleFrame} Collection Statistics`,
+            name: `${pepstatsEmoji} Collection Statistics`,
             value: `**Total Badges:** ${badges.length}\n${Object.entries(rarityCount).map(([rarity, count]) => `${this.getRarityEmoji(rarity)} ${rarity}: ${count}`).join('\n')}`,
             inline: true
         });
@@ -267,8 +287,14 @@ class BadgeShowcase {
             const animation = this.getAnimationFrame(effect.effect, frameIndex);
             const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
             
+            // Special handling for banker badge emoji
+            let badgeEmoji = badge.emoji || '🏆';
+            if (badge.name && badge.name.toLowerCase().includes('banker')) {
+                badgeEmoji = this.getSparklestarEmoji();
+            }
+            
             embed.addFields({
-                name: `${animation} ${badge.emoji || '🏆'} ${badge.name || 'Badge'}`,
+                name: `${animation} ${badgeEmoji} ${badge.name || 'Badge'}`,
                 value: `${badge.description || 'Achievement badge'}\n${this.getRarityEmoji(badge.rarity)} **${badge.rarity.toUpperCase()}**\n📅 Earned: ${earnedDate}`,
                 inline: true
             });
@@ -279,9 +305,9 @@ class BadgeShowcase {
             embed.setFooter({ text: `Page ${currentPage + 1} of ${totalPages} • ${badges.length} total badges` });
         }
 
-        const components = this.createShowcaseButtons(theme, currentPage, totalPages, badges.length);
+        // No navigation components (buttons removed)
         
-        return { embed, components };
+        return { embed, components: [] };
     }
 
     /**
@@ -383,6 +409,26 @@ class BadgeShowcase {
             legendary: '🟡'
         };
         return rarityEmojis[rarity] || '⚪';
+    }
+
+    /**
+     * Get pepstats Discord emoji
+     */
+    getPepstatsEmoji() {
+        if (this.emojiManager) {
+            return this.emojiManager.getEmoji('pepstats') || '📊';
+        }
+        return '📊';
+    }
+
+    /**
+     * Get sparklestar Discord emoji
+     */
+    getSparklestarEmoji() {
+        if (this.emojiManager) {
+            return this.emojiManager.getEmoji('sparklestar') || '✨';
+        }
+        return '✨';
     }
 
     /**
