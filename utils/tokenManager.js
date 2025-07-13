@@ -3,7 +3,6 @@ const { storage } = require('../server/storage');
 class TokenManager {
     constructor(client) {
         this.client = client;
-        this.vexiumService = client.vexiumService;
         this.priceService = client.priceService;
         this.BURN_RATE = 0.02; // 2% burn rate
         this.TAX_RATE = 0.03; // 3% tax to treasury
@@ -107,8 +106,14 @@ class TokenManager {
             const taxAmount = Math.floor(amount * this.TAX_RATE);
             const netAmount = amount - burnAmount - taxAmount;
 
+            // Get vexium service from client
+            const vexiumService = this.client.vexiumService;
+            if (!vexiumService) {
+                throw new Error('VexiumService not initialized');
+            }
+
             // Distribute real tokens to user's wallet (net amount)
-            const distribution = await this.vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
+            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
             
             if (!distribution.success) {
                 throw new Error(`Token distribution failed: ${distribution.error}`);
@@ -117,7 +122,7 @@ class TokenManager {
             // Process burn (remove tokens from supply)
             let burnTxHash = null;
             if (burnAmount > 0) {
-                const burnResult = await this.vexiumService.burnTokens(burnAmount);
+                const burnResult = await vexiumService.burnTokens(burnAmount);
                 if (burnResult.success) {
                     burnTxHash = burnResult.txHash;
                 }
@@ -126,7 +131,7 @@ class TokenManager {
             // Process tax (send to treasury)
             let taxTxHash = null;
             if (taxAmount > 0) {
-                const taxResult = await this.vexiumService.sendToTreasury(taxAmount);
+                const taxResult = await vexiumService.sendToTreasury(taxAmount);
                 if (taxResult.success) {
                     taxTxHash = taxResult.txHash;
                 }
@@ -236,10 +241,16 @@ class TokenManager {
                 throw new Error(`Insufficient balance including fees. You have ${currentBalance.toFixed(2)} VXM, need ${totalDeduction} VXM (${amount} + ${burnAmount} burn + ${taxAmount} tax)`);
             }
 
+            // Get vexium service from client
+            const vexiumService = this.client.vexiumService;
+            if (!vexiumService) {
+                throw new Error('VexiumService not initialized');
+            }
+
             // Process burn (remove tokens from supply)
             let burnTxHash = null;
             if (burnAmount > 0) {
-                const burnResult = await this.vexiumService.burnTokens(burnAmount);
+                const burnResult = await vexiumService.burnTokens(burnAmount);
                 if (burnResult.success) {
                     burnTxHash = burnResult.txHash;
                 }
@@ -248,7 +259,7 @@ class TokenManager {
             // Process tax (accounting for treasury)
             let taxTxHash = null;
             if (taxAmount > 0) {
-                const taxResult = await this.vexiumService.sendToTreasury(taxAmount);
+                const taxResult = await vexiumService.sendToTreasury(taxAmount);
                 if (taxResult.success) {
                     taxTxHash = taxResult.txHash;
                 }
