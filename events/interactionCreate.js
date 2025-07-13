@@ -216,6 +216,13 @@ async function handleModalSubmit(interaction) {
             return;
         }
         
+        // Handle token configuration modal
+        if (customId === 'token_config_modal') {
+            const { handleTokenConfigModal } = require('../commands/configure');
+            await handleTokenConfigModal(interaction);
+            return;
+        }
+        
         // Handle identity creation modals
         if (customId.endsWith('_modal')) {
             await handleFieldModal(interaction);

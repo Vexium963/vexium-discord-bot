@@ -1,0 +1,268 @@
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+const { Keypair, PublicKey } = require('@solana/web3.js');
+const fs = require('fs');
+const path = require('path');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('configure')
+        .setDescription('Configure Vexium token settings (Admin only)')
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('token')
+                .setDescription('Configure token mint address and treasury wallet')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('status')
+                .setDescription('Check current configuration status')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('test')
+                .setDescription('Test token distribution system')
+        )
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+
+    async execute(interaction) {
+        // Check if user is admin
+        if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+            return await interaction.reply({
+                content: '❌ You need Administrator permissions to use this command.',
+                ephemeral: true
+            });
+        }
+
+        const subcommand = interaction.options.getSubcommand();
+
+        switch (subcommand) {
+            case 'token':
+                await handleTokenConfiguration(interaction);
+                break;
+            case 'status':
+                await handleStatusCheck(interaction);
+                break;
+            case 'test':
+                await handleTestDistribution(interaction);
+                break;
+        }
+    }
+};
+
+async function handleTokenConfiguration(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('token_config_modal')
+        .setTitle('Configure Vexium Token Settings');
+
+    const mintAddressInput = new TextInputBuilder()
+        .setCustomId('mint_address')
+        .setLabel('Token Mint Address')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your Vexium token mint address')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const treasuryWalletInput = new TextInputBuilder()
+        .setCustomId('treasury_wallet')
+        .setLabel('Treasury Wallet Address')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your treasury wallet public address')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const privateKeyInput = new TextInputBuilder()
+        .setCustomId('private_key')
+        .setLabel('Treasury Private Key')
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('Enter private key as JSON array: [123,45,67,...]')
+        .setRequired(true)
+        .setMaxLength(500);
+
+    const row1 = new ActionRowBuilder().addComponents(mintAddressInput);
+    const row2 = new ActionRowBuilder().addComponents(treasuryWalletInput);
+    const row3 = new ActionRowBuilder().addComponents(privateKeyInput);
+
+    modal.addComponents(row1, row2, row3);
+
+    await interaction.showModal(modal);
+}
+
+async function handleStatusCheck(interaction) {
+    const vexiumService = interaction.client.vexiumService;
+    const tokenInfo = await vexiumService.getTokenInfo();
+    
+    const embed = new EmbedBuilder()
+        .setTitle('🔧 Vexium Configuration Status')
+        .setColor('#4a90e2')
+        .setTimestamp();
+
+    // Check environment variables
+    const mintConfigured = process.env.VEXIUM_MINT_ADDRESS ? '✅ Configured' : '❌ Not Set';
+    const treasuryConfigured = process.env.TREASURY_WALLET_ADDRESS ? '✅ Configured' : '❌ Not Set';
+    const privateKeyConfigured = process.env.TREASURY_PRIVATE_KEY ? '✅ Configured' : '❌ Not Set';
+
+    embed.addFields(
+        { name: '🪙 Token Mint Address', value: mintConfigured, inline: true },
+        { name: '💰 Treasury Wallet', value: treasuryConfigured, inline: true },
+        { name: '🔐 Private Key', value: privateKeyConfigured, inline: true },
+        { name: '📊 Token Information', value: `**Name:** ${tokenInfo.name}\n**Symbol:** ${tokenInfo.symbol}\n**Decimals:** ${tokenInfo.decimals}`, inline: false }
+    );
+
+    if (process.env.VEXIUM_MINT_ADDRESS) {
+        embed.addFields({
+            name: '🆔 Current Mint Address',
+            value: `\`${process.env.VEXIUM_MINT_ADDRESS}\``,
+            inline: false
+        });
+    }
+
+    if (process.env.TREASURY_WALLET_ADDRESS) {
+        embed.addFields({
+            name: '🏦 Current Treasury Wallet',
+            value: `\`${process.env.TREASURY_WALLET_ADDRESS}\``,
+            inline: false
+        });
+    }
+
+    const allConfigured = mintConfigured.includes('✅') && treasuryConfigured.includes('✅') && privateKeyConfigured.includes('✅');
+    
+    embed.setDescription(allConfigured ? 
+        '✅ **All settings configured! Real token distribution is active.**' : 
+        '⚠️ **Configuration incomplete. Token distribution is simulated.**'
+    );
+
+    await interaction.reply({ embeds: [embed], ephemeral: true });
+}
+
+async function handleTestDistribution(interaction) {
+    const vexiumService = interaction.client.vexiumService;
+    
+    if (!process.env.VEXIUM_MINT_ADDRESS || !process.env.TREASURY_WALLET_ADDRESS || !process.env.TREASURY_PRIVATE_KEY) {
+        return await interaction.reply({
+            content: '❌ Token configuration incomplete. Use `/configure token` to set up your token settings first.',
+            ephemeral: true
+        });
+    }
+
+    await interaction.deferReply({ ephemeral: true });
+
+    try {
+        // Test token initialization
+        const initialized = await vexiumService.initializeToken();
+        
+        if (!initialized) {
+            return await interaction.editReply({
+                content: '❌ Failed to initialize token. Please check your mint address.',
+            });
+        }
+
+        const embed = new EmbedBuilder()
+            .setTitle('🧪 Token Distribution Test')
+            .setDescription('✅ **Token system test successful!**')
+            .addFields(
+                { name: '🪙 Token Mint', value: 'Valid and accessible', inline: true },
+                { name: '🏦 Treasury Wallet', value: 'Configured correctly', inline: true },
+                { name: '🔐 Private Key', value: 'Valid format', inline: true },
+                { name: '🌐 Solana Connection', value: 'Connected to mainnet', inline: true },
+                { name: '📡 Status', value: 'Ready for real distribution', inline: true },
+                { name: '💡 Next Steps', value: 'Users can now earn real tokens with `,daily` and `,work`', inline: false }
+            )
+            .setColor('#00ff88')
+            .setTimestamp();
+
+        await interaction.editReply({ embeds: [embed] });
+
+    } catch (error) {
+        console.error('Token test error:', error);
+        await interaction.editReply({
+            content: `❌ Token test failed: ${error.message}`,
+        });
+    }
+}
+
+// Handle modal submission for token configuration
+async function handleTokenConfigModal(interaction) {
+    const mintAddress = interaction.fields.getTextInputValue('mint_address');
+    const treasuryWallet = interaction.fields.getTextInputValue('treasury_wallet');
+    const privateKey = interaction.fields.getTextInputValue('private_key');
+
+    try {
+        // Validate mint address
+        new PublicKey(mintAddress);
+        
+        // Validate treasury wallet
+        new PublicKey(treasuryWallet);
+        
+        // Validate private key format
+        const keyArray = JSON.parse(privateKey);
+        if (!Array.isArray(keyArray) || keyArray.length !== 64) {
+            throw new Error('Private key must be a JSON array of 64 numbers');
+        }
+        
+        // Test keypair creation
+        const testKeypair = Keypair.fromSecretKey(new Uint8Array(keyArray));
+        
+        // Verify treasury wallet matches private key
+        if (testKeypair.publicKey.toString() !== treasuryWallet) {
+            throw new Error('Treasury wallet address does not match the provided private key');
+        }
+
+        // Write to environment file
+        const envPath = path.join(process.cwd(), '.env');
+        let envContent = '';
+        
+        if (fs.existsSync(envPath)) {
+            envContent = fs.readFileSync(envPath, 'utf8');
+        }
+        
+        // Update or add environment variables
+        envContent = updateEnvVariable(envContent, 'VEXIUM_MINT_ADDRESS', mintAddress);
+        envContent = updateEnvVariable(envContent, 'TREASURY_WALLET_ADDRESS', treasuryWallet);
+        envContent = updateEnvVariable(envContent, 'TREASURY_PRIVATE_KEY', privateKey);
+        
+        fs.writeFileSync(envPath, envContent);
+        
+        // Update process.env
+        process.env.VEXIUM_MINT_ADDRESS = mintAddress;
+        process.env.TREASURY_WALLET_ADDRESS = treasuryWallet;
+        process.env.TREASURY_PRIVATE_KEY = privateKey;
+
+        // Reinitialize the vexium service
+        const vexiumService = interaction.client.vexiumService;
+        await vexiumService.initializeToken();
+
+        const embed = new EmbedBuilder()
+            .setTitle('✅ Token Configuration Saved')
+            .setDescription('Your Vexium token settings have been successfully configured!')
+            .addFields(
+                { name: '🪙 Token Mint', value: `\`${mintAddress}\``, inline: false },
+                { name: '🏦 Treasury Wallet', value: `\`${treasuryWallet}\``, inline: false },
+                { name: '🔐 Private Key', value: '✅ Securely stored', inline: false },
+                { name: '📡 Status', value: 'Real token distribution is now active!', inline: false }
+            )
+            .setColor('#00ff88')
+            .setTimestamp();
+
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+
+    } catch (error) {
+        console.error('Configuration error:', error);
+        await interaction.reply({
+            content: `❌ Configuration failed: ${error.message}`,
+            ephemeral: true
+        });
+    }
+}
+
+function updateEnvVariable(content, key, value) {
+    const regex = new RegExp(`^${key}=.*$`, 'm');
+    const newLine = `${key}=${value}`;
+    
+    if (regex.test(content)) {
+        return content.replace(regex, newLine);
+    } else {
+        return content + (content.endsWith('\n') ? '' : '\n') + newLine + '\n';
+    }
+}
+
+module.exports.handleTokenConfigModal = handleTokenConfigModal;

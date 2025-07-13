@@ -623,6 +623,7 @@ async function handleEconomyKeywords(message) {
         'wallet',
         'daily',
         'work',
+        'configure',
         'balance',
         'verification'
     ];
