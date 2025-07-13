@@ -101,29 +101,29 @@ module.exports = {
                 const displayBadges = userBadges.slice(0, 5); // Show first 5 badges
                 
                 const profileEmbed = new EmbedBuilder()
-                    .setTitle(`${profile.customTitle || '👤'} ${targetUser.username}'s Profile`)
+                    .setTitle(`${profile.custom_title || '👤'} ${targetUser.username}'s Profile`)
                     .setThumbnail(targetUser.displayAvatarURL())
-                    .setColor(profile.favoriteColor || '#0099ff');
+                    .setColor(profile.favorite_color || '#0099ff');
 
                 // Add profile banner if available
-                if (profile.profileBanner) {
-                    profileEmbed.setImage(profile.profileBanner);
+                if (profile.profile_banner) {
+                    profileEmbed.setImage(profile.profile_banner);
                 }
 
                 // Basic profile information
                 profileEmbed.addFields(
-                    { name: 'Name', value: `${profile.firstName || 'Not set'} ${profile.lastName || ''}`.trim() || 'Not set', inline: true },
+                    { name: 'Name', value: `${profile.first_name || 'Not set'} ${profile.last_name || ''}`.trim() || 'Not set', inline: true },
                     { name: 'Age', value: profile.age?.toString() || 'Not set', inline: true },
                     { name: 'Gender', value: profile.gender || 'Not set', inline: true },
                     { name: 'Race', value: profile.race || 'Not set', inline: true },
                     { name: 'Location', value: profile.location || 'Not set', inline: true },
-                    { name: 'Theme', value: profile.profileTheme || 'default', inline: true },
-                    { name: 'Verified', value: user.isVerified ? '✅ Yes' : '❌ No', inline: true }
+                    { name: 'Theme', value: profile.profile_theme || 'default', inline: true },
+                    { name: 'Verified', value: user.is_verified ? '✅ Yes' : '❌ No', inline: true }
                 );
 
                 // Add custom status if available
-                if (profile.customStatus) {
-                    profileEmbed.addFields({ name: '💬 Status', value: profile.customStatus, inline: false });
+                if (profile.custom_status) {
+                    profileEmbed.addFields({ name: '💬 Status', value: profile.custom_status, inline: false });
                 }
 
                 // Add biography
@@ -142,8 +142,8 @@ module.exports = {
                 }
 
                 // Add social links if available
-                if (profile.socialLinks && Object.keys(profile.socialLinks).length > 0) {
-                    const socialDisplay = Object.entries(profile.socialLinks)
+                if (profile.social_links && Object.keys(profile.social_links).length > 0) {
+                    const socialDisplay = Object.entries(profile.social_links)
                         .map(([platform, url]) => `[${platform}](${url})`)
                         .join(' • ');
                     profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
