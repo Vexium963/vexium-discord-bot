@@ -140,3 +140,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Marketplace Integration**: Buying items and bidding on auctions now uses real token transfers
 - **Transaction Security**: All marketplace and banking transactions include rollback mechanisms for failed token transfers
 - **Auction System**: Bidding reserves tokens and automatically refunds previous bidders using real tokens
+- **Enhanced Configuration**: Added /configure removetoken command to wipe token config and reset to simulation mode
+- **Private Key Support**: Configure command now supports Base58, hex, and JSON array private key formats
+- **Flexible Testing**: Easy switching between real token distribution and simulation mode for development

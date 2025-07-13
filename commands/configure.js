@@ -22,6 +22,11 @@ module.exports = {
                 .setName('test')
                 .setDescription('Test token distribution system')
         )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('removetoken')
+                .setDescription('Remove token configuration and reset to simulation mode')
+        )
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator), // Still shows admin-only in Discord, but code enforces bot owner
 
     async execute(interaction) {
@@ -45,6 +50,9 @@ module.exports = {
                 break;
             case 'test':
                 await handleTestDistribution(interaction);
+                break;
+            case 'removetoken':
+                await handleRemoveToken(interaction);
                 break;
         }
     }
@@ -287,6 +295,65 @@ function updateEnvVariable(content, key, value) {
     } else {
         return content + (content.endsWith('\n') ? '' : '\n') + newLine + '\n';
     }
+}
+
+async function handleRemoveToken(interaction) {
+    await interaction.deferReply({ ephemeral: true });
+
+    try {
+        // Remove environment variables
+        const envPath = path.join(process.cwd(), '.env');
+        let envContent = '';
+        
+        if (fs.existsSync(envPath)) {
+            envContent = fs.readFileSync(envPath, 'utf8');
+        }
+        
+        // Remove token-related environment variables
+        envContent = removeEnvVariable(envContent, 'VEXIUM_MINT_ADDRESS');
+        envContent = removeEnvVariable(envContent, 'TREASURY_WALLET_ADDRESS');
+        envContent = removeEnvVariable(envContent, 'TREASURY_PRIVATE_KEY');
+        
+        fs.writeFileSync(envPath, envContent);
+        
+        // Clear process.env
+        delete process.env.VEXIUM_MINT_ADDRESS;
+        delete process.env.TREASURY_WALLET_ADDRESS;
+        delete process.env.TREASURY_PRIVATE_KEY;
+
+        // Reinitialize the vexium service to simulation mode
+        const vexiumService = interaction.client.vexiumService;
+        vexiumService.tokenMintAddress = null;
+        vexiumService.treasuryWallet = null;
+        await vexiumService.initializeToken();
+
+        const embed = new EmbedBuilder()
+            .setTitle('🗑️ Token Configuration Removed')
+            .setDescription('All token configuration has been cleared. The economy is now in simulation mode.')
+            .addFields(
+                { name: '🪙 Token Mint', value: 'Removed', inline: true },
+                { name: '💰 Treasury Wallet', value: 'Removed', inline: true },
+                { name: '🔐 Private Key', value: 'Removed', inline: true },
+                { name: '📡 Status', value: 'Simulation Mode Active', inline: true },
+                { name: '🌐 Global Impact', value: 'All servers now use simulated token distribution', inline: false },
+                { name: '💡 Note', value: 'Users can still use economy commands but no real tokens will be distributed', inline: false }
+            )
+            .setColor('#ff6b6b')
+            .setTimestamp();
+
+        await interaction.editReply({ embeds: [embed] });
+
+    } catch (error) {
+        console.error('Token removal error:', error);
+        await interaction.editReply({
+            content: `❌ Failed to remove token configuration: ${error.message}`,
+        });
+    }
+}
+
+function removeEnvVariable(content, key) {
+    const regex = new RegExp(`^${key}=.*$\\n?`, 'm');
+    return content.replace(regex, '');
 }
 
 module.exports.handleTokenConfigModal = handleTokenConfigModal;
