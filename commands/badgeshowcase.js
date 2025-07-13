@@ -38,19 +38,16 @@ module.exports = {
             });
         }
 
-        // Get actual onboarding badges (only badges specifically from onboarding steps)
+        // Get actual onboarding badges (only true onboarding step badges)
         const onboardingBadges = badgesResult.badges.filter(badge => 
             badge.name.toLowerCase().includes('onboarding') || 
             badge.name.toLowerCase().includes('first step') ||
-            badge.name.toLowerCase().includes('beginner')
+            badge.name.toLowerCase().includes('beginner') ||
+            badge.name.toLowerCase().includes('welcome')
         );
 
-        // Get profile badges (all other badges including banker, early adopter, etc.)
-        const profileBadges = badgesResult.badges.filter(badge => 
-            !badge.name.toLowerCase().includes('onboarding') &&
-            !badge.name.toLowerCase().includes('first step') &&
-            !badge.name.toLowerCase().includes('beginner')
-        );
+        // Get profile badges (all earned badges including banker, early adopter, etc.)
+        const profileBadges = badgesResult.badges;
 
         // Map onboarding badges to alta drone emojis
         const altaDroneEmojis = [
@@ -65,7 +62,7 @@ module.exports = {
         ];
 
         const embed = new EmbedBuilder()
-            .setTitle('Badge Showcase <a:FireworkStars:1394054510216872088>')
+            .setTitle('Badge Showcase <a:SparkleStars:1394051209580773396>')
             .setColor('#ffd700')
             .setThumbnail(interaction.user.displayAvatarURL())
             .setTimestamp();
@@ -86,33 +83,11 @@ module.exports = {
             inline: false
         });
 
-        // Profile Badges section
+        // Profile Badges section - use alta drone emojis for profile badges too
         let profileText = '';
         if (profileBadges.length > 0) {
-            profileText = profileBadges.map(badge => {
-                if (badge.name.toLowerCase().includes('early adopter')) {
-                    return '<a:SparkleStars:1394051209580773396>';
-                } else if (badge.name.toLowerCase().includes('banker')) {
-                    return '<:icon_bank:1394050576496590858>';
-                } else if (badge.name.toLowerCase().includes('high roller')) {
-                    return '<a:moneybag:1394060071041765456>';
-                } else if (badge.name.toLowerCase().includes('portfolio')) {
-                    return '<:StocksPepe:1394050719648321597>';
-                } else if (badge.name.toLowerCase().includes('trader')) {
-                    return '<a:PixelCoin:1394060459950342325>';
-                } else if (badge.name.toLowerCase().includes('security')) {
-                    return '<:security_sirfus:1394051086209519758>';
-                } else if (badge.name.toLowerCase().includes('leader')) {
-                    return '<:Crown:1394059808969199616>';
-                } else if (badge.name.toLowerCase().includes('social')) {
-                    return '<a:Tada_Purple:1394054195606192263>';
-                } else if (badge.name.toLowerCase().includes('mansion')) {
-                    return '<:Minecraft_house:1394060919730077799>';
-                } else if (badge.name.toLowerCase().includes('room')) {
-                    return '<:MSP_Room:1394060837030727945>';
-                } else {
-                    return badge.emoji || '🏆';
-                }
+            profileText = profileBadges.map((badge, index) => {
+                return altaDroneEmojis[index % altaDroneEmojis.length];
             }).join(' ');
         } else {
             profileText = 'No profile badges earned yet';
