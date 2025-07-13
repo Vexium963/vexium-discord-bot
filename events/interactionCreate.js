@@ -763,7 +763,7 @@ async function handleCreateIdentity(interaction) {
                 .setCustomId('select_gender')
                 .setLabel('Gender')
                 .setStyle(session.gender ? ButtonStyle.Success : ButtonStyle.Primary)
-                .setEmoji('⚧️')
+                .setEmoji('👤')
         );
 
     const actionRow2 = new ActionRowBuilder()
@@ -887,9 +887,10 @@ async function handleFieldModal(interaction) {
     if (modalType === 'age') {
         const ageNum = parseInt(value);
         if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+            const { MessageFlags } = require('discord.js');
             return await interaction.reply({
                 content: '❌ Please enter a valid age between 1 and 120.',
-                ephemeral: true
+                flags: [MessageFlags.Ephemeral]
             });
         }
         value = ageNum;
