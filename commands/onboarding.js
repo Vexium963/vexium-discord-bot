@@ -79,11 +79,9 @@ async function handleStartOnboarding(interaction, onboardingService) {
     
     if (progressResult.success) {
         const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
-        const buttons = onboardingService.createOnboardingButtons(progressResult.progress);
         
         await interaction.reply({
-            embeds: [embed],
-            components: [buttons]
+            embeds: [embed]
         });
         
         // Play welcome sound effect
@@ -114,11 +112,9 @@ async function handleProgressCheck(interaction, onboardingService) {
     }
     
     const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
-    const buttons = onboardingService.createOnboardingButtons(progressResult.progress);
     
     await interaction.reply({
-        embeds: [embed],
-        components: [buttons]
+        embeds: [embed]
     });
 }
 
@@ -132,26 +128,11 @@ async function handleBadgeDisplay(interaction, onboardingService) {
         });
     }
     
-    // Simple badge display without complex showcase
+    // Simple badge display without buttons
     const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
     
-    const actionRow = new ActionRowBuilder()
-        .addComponents(
-            new ButtonBuilder()
-                .setCustomId('onboarding_progress')
-                .setLabel('Check Progress')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('📊'),
-            new ButtonBuilder()
-                .setCustomId('onboarding_start')
-                .setLabel('Continue Onboarding')
-                .setStyle(ButtonStyle.Secondary)
-                .setEmoji('🚀')
-        );
-    
     await interaction.reply({
-        embeds: [embed],
-        components: [actionRow]
+        embeds: [embed]
     });
 }
 

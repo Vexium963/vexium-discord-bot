@@ -666,37 +666,7 @@ class OnboardingService {
         return badge ? badge.id : null;
     }
 
-    /**
-     * Create action buttons for onboarding
-     */
-    createOnboardingButtons(progress) {
-        const row = new ActionRowBuilder();
 
-        if (progress.isCompleted) {
-            row.addComponents(
-                new ButtonBuilder()
-                    .setCustomId('onboarding_badges')
-                    .setLabel('View Badges')
-                    .setStyle(ButtonStyle.Primary)
-                    .setEmoji('🏆')
-            );
-        } else {
-            row.addComponents(
-                new ButtonBuilder()
-                    .setCustomId('onboarding_progress')
-                    .setLabel('Check Progress')
-                    .setStyle(ButtonStyle.Primary)
-                    .setEmoji('📊'),
-                new ButtonBuilder()
-                    .setCustomId('onboarding_skip')
-                    .setLabel('Skip Onboarding')
-                    .setStyle(ButtonStyle.Secondary)
-                    .setEmoji('⏭️')
-            );
-        }
-
-        return row;
-    }
 }
 
 module.exports = OnboardingService;
