@@ -112,28 +112,53 @@ class TokenManager {
                 throw new Error('VexiumService not initialized');
             }
 
-            // Distribute real tokens to user's wallet (net amount)
-            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
+            // Check if in test mode
+            const isTestMode = process.env.TEST_MODE === 'true';
             
-            if (!distribution.success) {
-                throw new Error(`Token distribution failed: ${distribution.error}`);
+            let distribution;
+            if (isTestMode) {
+                // Simulate distribution in test mode
+                distribution = {
+                    success: true,
+                    txHash: 'test_' + Date.now(),
+                    message: `Test mode: ${netAmount} VXM tokens simulated`,
+                    explorerUrl: null
+                };
+                console.log(`🧪 Test mode: Simulating ${netAmount} VXM distribution to ${wallet.phantomAddress}`);
+            } else {
+                // Distribute real tokens to user's wallet (net amount)
+                distribution = await vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
+                
+                if (!distribution.success) {
+                    throw new Error(`Token distribution failed: ${distribution.error}`);
+                }
             }
 
             // Process burn (remove tokens from supply)
             let burnTxHash = null;
             if (burnAmount > 0) {
-                const burnResult = await vexiumService.burnTokens(burnAmount);
-                if (burnResult.success) {
-                    burnTxHash = burnResult.txHash;
+                if (isTestMode) {
+                    burnTxHash = 'test_burn_' + Date.now();
+                    console.log(`🧪 Test mode: Simulating ${burnAmount} VXM burn`);
+                } else {
+                    const burnResult = await vexiumService.burnTokens(burnAmount);
+                    if (burnResult.success) {
+                        burnTxHash = burnResult.txHash;
+                    }
                 }
             }
 
             // Process tax (send to treasury)
             let taxTxHash = null;
             if (taxAmount > 0) {
-                const taxResult = await vexiumService.sendToTreasury(taxAmount);
-                if (taxResult.success) {
-                    taxTxHash = taxResult.txHash;
+                if (isTestMode) {
+                    taxTxHash = 'test_tax_' + Date.now();
+                    console.log(`🧪 Test mode: Simulating ${taxAmount} VXM tax to treasury`);
+                } else {
+                    const taxResult = await vexiumService.sendToTreasury(taxAmount);
+                    if (taxResult.success) {
+                        taxTxHash = taxResult.txHash;
+                    }
                 }
             }
 
