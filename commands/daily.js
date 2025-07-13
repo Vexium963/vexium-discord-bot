@@ -96,7 +96,7 @@ module.exports = {
 
             // Update wallet with daily claim data
             await storage.updateWallet(user.id, {
-                lastDailyClaim: now.toISOString(),
+                lastDailyClaim: now,
                 dailyStreak: newStreak
             });
 

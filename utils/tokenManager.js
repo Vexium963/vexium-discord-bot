@@ -178,7 +178,9 @@ class TokenManager {
                 type: type,
                 status: 'completed',
                 description: `${reason} (${amount} VXM ≈ $${usdValue.toFixed(4)} - ${burnAmount} burned - ${taxAmount} tax)`,
-                reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`
+                reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`,
+                createdAt: new Date(),
+                updatedAt: new Date()
             });
 
             // Create burn record
@@ -188,7 +190,9 @@ class TokenManager {
                     type: 'burn',
                     status: 'completed',
                     description: `Token burn (2% of ${amount} VXM)`,
-                    reference: burnTxHash || `burn_${Date.now()}`
+                    reference: burnTxHash || `burn_${Date.now()}`,
+                    createdAt: new Date(),
+                    updatedAt: new Date()
                 });
             }
 
@@ -199,7 +203,9 @@ class TokenManager {
                     type: 'tax',
                     status: 'completed',
                     description: `Treasury tax (3% of ${amount} VXM)`,
-                    reference: taxTxHash || `tax_${Date.now()}`
+                    reference: taxTxHash || `tax_${Date.now()}`,
+                    createdAt: new Date(),
+                    updatedAt: new Date()
                 });
             }
 
