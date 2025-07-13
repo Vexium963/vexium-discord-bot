@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
+const NumberFormatter = require('../utils/numberFormatter');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -26,8 +27,8 @@ module.exports = {
                     .setTitle('🔗 Wallet Required')
                     .setDescription('Link your Phantom wallet to claim daily rewards!')
                     .addFields(
-                        { name: '💎 Daily Rewards', value: `${tokenManager.usdToTokens(0.50).toFixed(0)} Vexium base + streak bonus`, inline: true },
-                        { name: '🔥 Streak Bonus', value: `+${tokenManager.usdToTokens(0.05).toFixed(0)} per day (max ${tokenManager.usdToTokens(2.50).toFixed(0)})`, inline: true },
+                        { name: '💎 Daily Rewards', value: `${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.50), false)} base + streak bonus`, inline: true },
+                        { name: '🔥 Streak Bonus', value: `+${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.05), false)} per day (max ${NumberFormatter.formatVexium(tokenManager.usdToTokens(2.50), false)})`, inline: true },
                         { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
                     )
                     .setColor('#ff6b6b')

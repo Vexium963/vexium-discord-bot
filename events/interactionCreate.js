@@ -138,6 +138,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle bank visualization chart buttons
+        if (customId.startsWith('chart_')) {
+            await handleBankVisualizationButtons(interaction);
+            return;
+        }
+        
         // Handle portfolio buttons
         if (customId.startsWith('portfolio_')) {
             const portfolioCommand = interaction.client.commands.get('portfolio');
@@ -2291,6 +2297,117 @@ async function handleProgressionButtons(interaction) {
         await interaction.reply({
             content: '❌ Progression action failed. Please try again.',
             ephemeral: true
+        });
+    }
+}
+
+async function handleBankVisualizationButtons(interaction) {
+    const { customId } = interaction;
+    const ChartGenerator = require('../utils/chartGenerator');
+    const NumberFormatter = require('../utils/numberFormatter');
+    const { storage } = require('../server/storage');
+    
+    try {
+        await interaction.deferUpdate();
+        
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.editReply({
+                content: '❌ Please use `/start` to create your account first.',
+                components: []
+            });
+        }
+
+        const bankAccount = await storage.getBankingAccount(user.id);
+        if (!bankAccount) {
+            return await interaction.editReply({
+                content: '❌ You don\'t have a bank account yet. Use `/acc` to create one.',
+                components: []
+            });
+        }
+
+        const chartGenerator = new ChartGenerator();
+        const currentBalance = parseFloat(bankAccount.balance) || 0;
+        const depositDate = bankAccount.lastDepositDate || bankAccount.createdAt;
+        
+        let embed;
+        
+        if (customId === 'chart_balance_growth') {
+            embed = await chartGenerator.createAnimatedChartEmbed(
+                chartGenerator.chartTypes.BALANCE_GROWTH,
+                currentBalance,
+                depositDate,
+                interaction.user.id
+            );
+        } else if (customId === 'chart_interest_timeline') {
+            embed = await chartGenerator.createAnimatedChartEmbed(
+                chartGenerator.chartTypes.INTEREST_TIMELINE,
+                currentBalance,
+                depositDate,
+                interaction.user.id
+            );
+        } else if (customId === 'chart_projected_earnings') {
+            embed = await chartGenerator.createAnimatedChartEmbed(
+                chartGenerator.chartTypes.PROJECTED_EARNINGS,
+                currentBalance,
+                depositDate,
+                interaction.user.id
+            );
+        } else if (customId === 'chart_refresh') {
+            // Refresh current chart
+            const currentEmbed = interaction.message.embeds[0];
+            const title = currentEmbed.title;
+            
+            if (title.includes('Growth Chart')) {
+                embed = await chartGenerator.createAnimatedChartEmbed(
+                    chartGenerator.chartTypes.BALANCE_GROWTH,
+                    currentBalance,
+                    depositDate,
+                    interaction.user.id
+                );
+            } else if (title.includes('Timeline')) {
+                embed = await chartGenerator.createAnimatedChartEmbed(
+                    chartGenerator.chartTypes.INTEREST_TIMELINE,
+                    currentBalance,
+                    depositDate,
+                    interaction.user.id
+                );
+            } else {
+                embed = await chartGenerator.createAnimatedChartEmbed(
+                    chartGenerator.chartTypes.PROJECTED_EARNINGS,
+                    currentBalance,
+                    depositDate,
+                    interaction.user.id
+                );
+            }
+        }
+        
+        // Add updated account summary
+        const depositTime = new Date(depositDate);
+        const now = new Date();
+        const daysPassed = Math.floor((now - depositTime) / (1000 * 60 * 60 * 24));
+        const daysRemaining = Math.max(0, 180 - daysPassed);
+        const bonusAmount = currentBalance * 0.05;
+
+        embed.addFields({
+            name: '📊 Account Summary',
+            value: `**Current Balance:** ${NumberFormatter.formatVexium(currentBalance)}\n` +
+                   `**Days Held:** ${NumberFormatter.formatDuration(daysPassed)}\n` +
+                   `**Days Until Bonus:** ${daysRemaining > 0 ? NumberFormatter.formatDuration(daysRemaining) : '✅ Eligible!'}\n` +
+                   `**Potential Bonus:** ${NumberFormatter.formatVexium(bonusAmount)}`,
+            inline: false
+        });
+
+        await interaction.editReply({
+            embeds: [embed],
+            components: [chartGenerator.createChartButtons()]
+        });
+        
+    } catch (error) {
+        console.error('Error handling bank visualization button:', error);
+        await interaction.editReply({
+            content: '❌ Chart update failed. Please try again.',
+            components: []
         });
     }
 }
