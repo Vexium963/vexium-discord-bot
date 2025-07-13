@@ -41,29 +41,34 @@ async function showMainHelp(interaction) {
     console.log('showMainHelp called for user:', interaction.user.tag);
     
     // Initialize enhanced visual design system
-    const design = new VisualDesignSystem();
+    const design = new VisualDesignSystem(interaction.client.emojiManager);
     
     // Create premium help menu with banners and enhanced visuals
     const helpEmbed = design.createHelpMenu(interaction.user);
 
     // Create category buttons
+    const economyEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
+    const bankingEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
+    const marketplaceEmoji = interaction.client.emojiManager?.get('StocksPepe') || '🛒';
+    const profileEmoji = interaction.client.emojiManager?.get('security_sirfus') || '👤';
+    
     const row1 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
                 .setCustomId('help_economy')
-                .setLabel('💰 Economy')
+                .setLabel(`${economyEmoji} Economy`)
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('help_banking')
-                .setLabel('🏦 Banking')
+                .setLabel(`${bankingEmoji} Banking`)
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('help_marketplace')
-                .setLabel('🛒 Marketplace')
+                .setLabel(`${marketplaceEmoji} Marketplace`)
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('help_profile')
-                .setLabel('👤 Profile')
+                .setLabel(`${profileEmoji} Profile`)
                 .setStyle(ButtonStyle.Secondary)
         );
 

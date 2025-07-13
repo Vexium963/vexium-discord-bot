@@ -24,12 +24,16 @@ module.exports = {
             // Check if user has a linked wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
+                const cashEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
+                const diamondEmoji = interaction.client.emojiManager?.get('diamond') || '💎';
+                const sparkleEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🔥';
+                
                 const noWalletEmbed = new EmbedBuilder()
                     .setTitle('🔗 Wallet Required')
                     .setDescription('Link your Phantom wallet to claim daily rewards!')
                     .addFields(
-                        { name: '💎 Daily Rewards', value: `${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.50), false)} base + streak bonus`, inline: true },
-                        { name: '🔥 Streak Bonus', value: `+${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.05), false)} per day (max ${NumberFormatter.formatVexium(tokenManager.usdToTokens(2.50), false)})`, inline: true },
+                        { name: `${diamondEmoji} Daily Rewards`, value: `${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.50), false)} base + streak bonus`, inline: true },
+                        { name: `${sparkleEmoji} Streak Bonus`, value: `+${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.05), false)} per day (max ${NumberFormatter.formatVexium(tokenManager.usdToTokens(2.50), false)})`, inline: true },
                         { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
                     )
                     .setColor('#ff6b6b')
@@ -54,12 +58,14 @@ module.exports = {
                 const hours = Math.floor(timeUntilReset / (1000 * 60 * 60));
                 const minutes = Math.floor((timeUntilReset % (1000 * 60 * 60)) / (1000 * 60));
                 
+                const sparkleEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🔥';
+                
                 const cooldownEmbed = new EmbedBuilder()
                     .setTitle('⏰ Daily Reward Claimed')
                     .setDescription('You\'ve already claimed your daily reward today!')
                     .addFields(
                         { name: '🔄 Next Claim', value: `${hours}h ${minutes}m`, inline: true },
-                        { name: '🔥 Current Streak', value: `${currentStreak} days`, inline: true },
+                        { name: `${sparkleEmoji} Current Streak`, value: `${currentStreak} days`, inline: true },
                         { name: '💡 Tip', value: 'Come back tomorrow for more rewards!', inline: true }
                     )
                     .setColor('#ffa500')
@@ -128,14 +134,14 @@ module.exports = {
             const tomorrow = new Date(today);
             tomorrow.setDate(tomorrow.getDate() + 1);
             
-            const celebrationEmoji = interaction.client.customEmojis?.getAnimatedEmoji('celebration_burst') || '🎉';
-            const coinEmoji = interaction.client.customEmojis?.getAnimatedEmoji('coin_flip') || '💰';
-            const streakEmoji = interaction.client.customEmojis?.getAnimatedEmoji('fire_animation') || '🔥';
-            const sparkleEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '✨';
-            const walletEmoji = interaction.client.customEmojis?.getAnimatedEmoji('wallet_open') || '💼';
+            const celebrationEmoji = interaction.client.emojiManager?.get('Tada_Purple') || '🎉';
+            const coinEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
+            const streakEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🔥';
+            const sparkleEmoji = interaction.client.emojiManager?.get('FireworkStars') || '✨';
+            const walletEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💼';
             
             // Initialize enhanced visual design system
-            const design = new VisualDesignSystem();
+            const design = new VisualDesignSystem(interaction.client.emojiManager);
             
             // Create premium daily reward card with enhanced visuals
             const rewardData = {

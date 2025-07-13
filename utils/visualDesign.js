@@ -2,7 +2,8 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 class VisualDesignSystem {
-    constructor() {
+    constructor(emojiManager = null) {
+        this.emojiManager = emojiManager;
         // Rich color palette with gradients and themes
         this.colors = {
             // Primary brand colors
@@ -28,7 +29,54 @@ class VisualDesignSystem {
             offline: '#6B7280'
         };
 
-        // Use actual Discord server emojis (fallback to Unicode if not available)
+        // Dynamic emoji mapping that uses custom Discord emojis when available
+        this.emojiMappings = {
+            // Currency & Economy
+            vexium: 'diamond',
+            coins: 'Cash',
+            gem: 'diamond',
+            treasure: 'FireworkStars',
+            bank: 'icon_bank',
+            vault: 'security_sirfus',
+            
+            // Actions & Activities
+            daily: 'Cash',
+            work: 'MoneySoaring',
+            gamble: 'diamond',
+            invest: 'StocksPepe',
+            trade: 'MoneySoaring',
+            
+            // Status & Indicators
+            success: 'SparkleStars',
+            error: 'red_fire',
+            warning: '5StarsYellow',
+            info: 'StarsBlue5',
+            loading: 'StarsGreen5',
+            
+            // Special effects
+            sparkle: 'SparkleStars',
+            fire: 'red_fire',
+            star: 'StarsPink5',
+            rocket: 'MoneySoaring',
+            crown: 'Tada_Purple',
+            shield: 'security_sirfus',
+            
+            // UI Elements - fallback to Unicode
+            arrow_right: '▶️',
+            arrow_left: '◀️',
+            arrow_up: '⬆️',
+            arrow_down: '⬇️',
+            button: '🔘',
+            settings: '⚙️',
+            
+            // Ranks & Levels
+            bronze: '🥉',
+            silver: '🥈',
+            gold: '🥇',
+            diamond: 'diamond',
+        };
+
+        // Fallback emojis when custom ones aren't available
         this.emojis = {
             // Currency & Economy
             vexium: '💎',
@@ -99,41 +147,51 @@ class VisualDesignSystem {
     }
 
     /**
+     * Get emoji with custom Discord server emoji support
+     */
+    getEmoji(emojiName) {
+        if (this.emojiManager && this.emojiMappings[emojiName]) {
+            return this.emojiManager.get(this.emojiMappings[emojiName]);
+        }
+        return this.emojis[emojiName] || '❓';
+    }
+
+    /**
      * Create a premium banking account card
      */
     createBankingCard(user, userData) {
         const embed = new EmbedBuilder()
-            .setTitle(`🏦 PREMIUM BANKING ACCOUNT`)
+            .setTitle(`${this.getEmoji('bank')} PREMIUM BANKING ACCOUNT`)
             .setDescription(`${this.banners.banking}\n\n**Account Holder:** ${user.username}\n**Account ID:** \`${userData.accountNumber}\``)
             .setColor(this.colors.vexium)
             .addFields(
                 { 
-                    name: `💰 Wallet Balance`, 
+                    name: `${this.getEmoji('coins')} Wallet Balance`, 
                     value: `**${this.formatCurrency(userData.balance)}** Vexium\n${this.createProgressBar(userData.balance, 10000)}`, 
                     inline: true 
                 },
                 { 
-                    name: `🏦 Bank Balance`, 
+                    name: `${this.getEmoji('bank')} Bank Balance`, 
                     value: `**${this.formatCurrency(userData.bankBalance)}** Vexium\n${this.createProgressBar(userData.bankBalance, 50000)}`, 
                     inline: true 
                 },
                 { 
-                    name: `📊 Interest Rate`, 
+                    name: `${this.getEmoji('invest')} Interest Rate`, 
                     value: `**${(userData.interestRate * 100).toFixed(2)}%** APY\n${this.getInterestEmoji(userData.interestRate)}`, 
                     inline: true 
                 },
                 { 
-                    name: `🏆 Credit Score`, 
+                    name: `${this.getEmoji('crown')} Credit Score`, 
                     value: `**${userData.creditScore}**/850\n${this.getCreditRating(userData.creditScore)}`, 
                     inline: true 
                 },
                 { 
-                    name: `💎 Total Assets`, 
+                    name: `${this.getEmoji('vexium')} Total Assets`, 
                     value: `**${this.formatCurrency(userData.balance + userData.bankBalance)}** Vexium\n${this.getWealthTier(userData.balance + userData.bankBalance)}`, 
                     inline: true 
                 },
                 { 
-                    name: `⚡ Account Status`, 
+                    name: `${this.getEmoji('success')} Account Status`, 
                     value: `${this.getAccountStatus(userData)} **ACTIVE**\n${this.getAccountBenefits(userData)}`, 
                     inline: true 
                 }
@@ -152,38 +210,38 @@ class VisualDesignSystem {
      */
     createDailyRewardCard(user, rewardData) {
         const embed = new EmbedBuilder()
-            .setTitle(`🌟 DAILY REWARD CLAIMED!`)
-            .setDescription(`${this.banners.economy}\n\n${this.emojis.sparkle} **Congratulations!** You've claimed your daily Vexium tokens!`)
+            .setTitle(`${this.getEmoji('star')} DAILY REWARD CLAIMED!`)
+            .setDescription(`${this.banners.economy}\n\n${this.getEmoji('sparkle')} **Congratulations!** You've claimed your daily Vexium tokens!`)
             .setColor(this.colors.emerald)
             .addFields(
                 { 
-                    name: `💰 Base Reward`, 
-                    value: `**${this.formatCurrency(rewardData.baseReward)}** Vexium\n${this.emojis.coins} Standard daily claim`, 
+                    name: `${this.getEmoji('coins')} Base Reward`, 
+                    value: `**${this.formatCurrency(rewardData.baseReward)}** Vexium\n${this.getEmoji('coins')} Standard daily claim`, 
                     inline: true 
                 },
                 { 
-                    name: `🔥 Streak Bonus`, 
+                    name: `${this.getEmoji('fire')} Streak Bonus`, 
                     value: `**${this.formatCurrency(rewardData.streakBonus)}** Vexium\n${this.getStreakEmoji(rewardData.streak)} Day ${rewardData.streak} bonus!`, 
                     inline: true 
                 },
                 { 
-                    name: `✨ Total Earned`, 
-                    value: `**${this.formatCurrency(rewardData.totalEarned)}** Vexium\n${this.emojis.gem} Added to wallet`, 
+                    name: `${this.getEmoji('sparkle')} Total Earned`, 
+                    value: `**${this.formatCurrency(rewardData.totalEarned)}** Vexium\n${this.getEmoji('gem')} Added to wallet`, 
                     inline: true 
                 },
                 { 
-                    name: `🔥 Current Streak`, 
+                    name: `${this.getEmoji('fire')} Current Streak`, 
                     value: `**${rewardData.streak}** days\n${this.createStreakBar(rewardData.streak)}`, 
                     inline: true 
                 },
                 { 
-                    name: `💼 New Balance`, 
+                    name: `${this.getEmoji('work')} New Balance`, 
                     value: `**${this.formatCurrency(rewardData.newBalance)}** Vexium\n${this.getBalanceTier(rewardData.newBalance)}`, 
                     inline: true 
                 },
                 { 
-                    name: `⏰ Next Claim`, 
-                    value: `<t:${Math.floor(rewardData.nextClaim / 1000)}:R>\n${this.emojis.daily} Come back tomorrow!`, 
+                    name: `${this.getEmoji('loading')} Next Claim`, 
+                    value: `<t:${Math.floor(rewardData.nextClaim / 1000)}:R>\n${this.getEmoji('daily')} Come back tomorrow!`, 
                     inline: true 
                 }
             )
@@ -201,38 +259,38 @@ class VisualDesignSystem {
      */
     createHelpMenu(user) {
         const embed = new EmbedBuilder()
-            .setTitle(`❓ VEXIUM COMMAND CENTER`)
+            .setTitle(`${this.getEmoji('info')} VEXIUM COMMAND CENTER`)
             .setDescription(`${this.banners.vexium}\n\n**Welcome to the most advanced Discord economy bot!**\n\n🔹 **Command Formats:** \`/command\` or \`,command\`\n🔹 **Need help?** Click the buttons below!`)
             .setColor(this.colors.vexium)
             .addFields(
                 { 
-                    name: `💰 Economy Commands`, 
-                    value: `${this.emojis.daily} **Daily rewards**\n${this.emojis.work} **Work system**\n${this.emojis.coins} **Balance management**\n\u200b`, 
+                    name: `${this.getEmoji('coins')} Economy Commands`, 
+                    value: `${this.getEmoji('daily')} **Daily rewards**\n${this.getEmoji('work')} **Work system**\n${this.getEmoji('coins')} **Balance management**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🏦 Banking System`, 
-                    value: `${this.emojis.bank} **Account management**\n${this.emojis.invest} **Investments**\n${this.emojis.vault} **Secure storage**\n\u200b`, 
+                    name: `${this.getEmoji('bank')} Banking System`, 
+                    value: `${this.getEmoji('bank')} **Account management**\n${this.getEmoji('invest')} **Investments**\n${this.getEmoji('vault')} **Secure storage**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🛒 Marketplace`, 
-                    value: `${this.emojis.trade} **Buy & sell items**\n${this.emojis.gem} **NFT trading**\n${this.emojis.treasure} **Auctions**\n\u200b`, 
+                    name: `${this.getEmoji('trade')} Marketplace`, 
+                    value: `${this.getEmoji('trade')} **Buy & sell items**\n${this.getEmoji('gem')} **NFT trading**\n${this.getEmoji('treasure')} **Auctions**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `👤 Profile System`, 
-                    value: `${this.emojis.crown} **Customization**\n${this.emojis.shield} **Badges**\n${this.emojis.star} **Achievements**\n\u200b`, 
+                    name: `${this.getEmoji('shield')} Profile System`, 
+                    value: `${this.getEmoji('crown')} **Customization**\n${this.getEmoji('shield')} **Badges**\n${this.getEmoji('star')} **Achievements**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🎨 NFT System`, 
-                    value: `${this.emojis.gem} **Create collections**\n${this.emojis.treasure} **Mint tokens**\n${this.emojis.trade} **Trading platform**\n\u200b`, 
+                    name: `${this.getEmoji('gem')} NFT System`, 
+                    value: `${this.getEmoji('gem')} **Create collections**\n${this.getEmoji('treasure')} **Mint tokens**\n${this.getEmoji('trade')} **Trading platform**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `⚙️ Utility Tools`, 
-                    value: `${this.emojis.settings} **Configuration**\n${this.emojis.info} **Statistics**\n${this.emojis.button} **Management**\n\u200b`, 
+                    name: `${this.getEmoji('settings')} Utility Tools`, 
+                    value: `${this.getEmoji('settings')} **Configuration**\n${this.getEmoji('info')} **Statistics**\n${this.getEmoji('button')} **Management**\n\u200b`, 
                     inline: true 
                 }
             )

@@ -72,7 +72,10 @@ module.exports = {
                 withdrawAmount = bankBalance;
             }
             
-            console.log(`💸 Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium (${subcommand})`);
+            const withdrawEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💸';
+            const bankEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
+            
+            console.log(`${withdrawEmoji} Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium (${subcommand})`);
             
         
             let withdrawAccount = await storage.getBankingAccount(user.id);
@@ -137,7 +140,7 @@ module.exports = {
             }
 
             const withdrawEmbed = new EmbedBuilder()
-                .setTitle('💸 Withdrawal Successful')
+                .setTitle(`${withdrawEmoji} Withdrawal Successful`)
                 .setDescription(`You have withdrawn ${withdrawAmount} Vexium from your bank account.`)
                 .addFields(
                     { name: 'Amount Withdrawn', value: `${withdrawAmount.toFixed(2)} Vexium`, inline: true },

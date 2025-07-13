@@ -69,8 +69,11 @@ module.exports = {
             balance: newBankBalanceDeposit.toString()
         });
 
+        const successEmoji = interaction.client.emojiManager?.get('SparkleStars') || '💰';
+        const bankEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
+        
         const depositEmbed = new EmbedBuilder()
-            .setTitle('💰 Deposit Successful')
+            .setTitle(`${successEmoji} Deposit Successful`)
             .setDescription(`You have deposited ${depositAmount} Vexium into your bank account.`)
             .addFields(
                 { name: 'Wallet Balance', value: `${removal.newBalance.toFixed(2)} Vexium`, inline: true },

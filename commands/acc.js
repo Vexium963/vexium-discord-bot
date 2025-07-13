@@ -41,7 +41,7 @@ module.exports = {
         const walletBalance = tokenBalance.success ? tokenBalance.balance : 0;
 
         // Initialize enhanced visual design system
-        const design = new VisualDesignSystem();
+        const design = new VisualDesignSystem(interaction.client.emojiManager);
         
         // Create user data object for premium banking card
         const userData = {

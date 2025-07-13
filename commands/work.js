@@ -2,12 +2,12 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const { storage } = require('../server/storage');
 
 // Work activities with USD-based rewards and cooldowns
-const getWorkActivities = (tokenManager) => [
+const getWorkActivities = (tokenManager, emojiManager) => [
     { 
         name: 'Mining', 
         usdReward: [0.20, 0.30], 
         cooldown: 2 * 60 * 60 * 1000, 
-        emoji: '⛏️',
+        emoji: emojiManager?.get('diamond') || '⛏️',
         description: 'Mine digital gold in the blockchain',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.10;
@@ -18,7 +18,7 @@ const getWorkActivities = (tokenManager) => [
         name: 'Trading', 
         usdReward: [0.25, 0.40], 
         cooldown: 3 * 60 * 60 * 1000, 
-        emoji: '📈',
+        emoji: emojiManager?.get('StocksPepe') || '📈',
         description: 'Make profitable trades in the market',
         getTokenReward: () => {
             const usdAmount = 0.25 + Math.random() * 0.15;
@@ -40,7 +40,7 @@ const getWorkActivities = (tokenManager) => [
         name: 'Staking', 
         usdReward: [0.15, 0.25], 
         cooldown: 1 * 60 * 60 * 1000, 
-        emoji: '🏦',
+        emoji: emojiManager?.get('icon_bank') || '🏦',
         description: 'Validate transactions and earn rewards',
         getTokenReward: () => {
             const usdAmount = 0.15 + Math.random() * 0.10;
@@ -51,7 +51,7 @@ const getWorkActivities = (tokenManager) => [
         name: 'Farming', 
         usdReward: [0.20, 0.35], 
         cooldown: 90 * 60 * 1000, 
-        emoji: '🌾',
+        emoji: emojiManager?.get('Cash') || '🌾',
         description: 'Harvest tokens from DeFi protocols',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.15;
@@ -96,16 +96,16 @@ module.exports = {
             }
 
             const tokenManager = interaction.client.tokenManager;
-            const workActivities = getWorkActivities(tokenManager);
+            const workActivities = getWorkActivities(tokenManager, interaction.client.emojiManager);
             
             // Show interactive job selection
             const currentPage = 0;
             const currentJob = workActivities[currentPage];
             
-            const workEmoji = interaction.client.customEmojis?.getAnimatedEmoji('progress_bar') || '💼';
-            const starEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '🌟';
-            const coinEmoji = interaction.client.customEmojis?.getAnimatedEmoji('coin_flip') || '💰';
-            const chartEmoji = interaction.client.customEmojis?.getAnimatedEmoji('chart_rising') || '📊';
+            const workEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💼';
+            const starEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🌟';
+            const coinEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
+            const chartEmoji = interaction.client.emojiManager?.get('StocksPepe') || '📊';
             
             const embed = new EmbedBuilder()
                 .setTitle(`${workEmoji} Choose Your Work`)
@@ -203,7 +203,7 @@ module.exports = {
             }
 
             const tokenManager = interaction.client.tokenManager;
-            const workActivities = getWorkActivities(tokenManager);
+            const workActivities = getWorkActivities(tokenManager, interaction.client.emojiManager);
             
             if (action === 'prev' || action === 'next') {
                 const currentPage = parseInt(param1);
