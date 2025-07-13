@@ -96,6 +96,14 @@ module.exports = {
                     }
                 }
 
+                // Debug logging
+                console.log('Profile data:', {
+                    custom_title: profile.custom_title,
+                    favorite_color: profile.favorite_color,
+                    profile_theme: profile.profile_theme,
+                    custom_status: profile.custom_status
+                });
+
                 // Get user badges for display
                 const userBadges = await storage.getUserBadges(user.id);
                 const displayBadges = userBadges.slice(0, 5); // Show first 5 badges
