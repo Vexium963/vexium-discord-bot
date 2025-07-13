@@ -127,6 +127,20 @@ class DatabaseStorage {
         return listing || undefined;
     }
 
+    async getUserPurchases(userId, category = null) {
+        let query = db.select().from(marketplaceListings)
+            .where(and(
+                eq(marketplaceListings.sellerId, userId),
+                eq(marketplaceListings.status, 'sold')
+            ));
+        
+        if (category) {
+            query = query.where(eq(marketplaceListings.category, category));
+        }
+        
+        return await query.orderBy(desc(marketplaceListings.createdAt));
+    }
+
     // Banking operations
     async getBankingAccount(userId) {
         const [account] = await db.select().from(bankingAccounts).where(eq(bankingAccounts.userId, userId));

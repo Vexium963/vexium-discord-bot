@@ -169,6 +169,12 @@ async function handleButtonInteraction(interaction) {
             }
             return;
         }
+
+        // Handle real estate buttons
+        if (customId.startsWith('realestate_')) {
+            await handleRealEstateButtons(interaction);
+            return;
+        }
         
         // Handle ticket system buttons
         if (customId.startsWith('start_verification') || customId === 'close_ticket') {
@@ -345,6 +351,12 @@ async function handleSelectMenu(interaction) {
         // Handle marketplace category selection
         if (customId === 'marketplace_category_select') {
             await handleMarketplaceCategorySelect(interaction);
+            return;
+        }
+
+        // Handle real estate category selection
+        if (customId === 'realestate_category_select') {
+            await handleRealEstateCategorySelect(interaction);
             return;
         }
         
@@ -2894,5 +2906,275 @@ async function handleBadgeShowcase(interaction) {
             content: '❌ Failed to update badge showcase.',
             ephemeral: true
         });
+    }
+}
+
+async function handleRealEstateCategorySelect(interaction) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const category = interaction.values[0];
+    
+    // Import the real estate categories
+    const realEstateCommand = interaction.client.commands.get('realestate');
+    if (!realEstateCommand) {
+        await interaction.reply({
+            content: '❌ Real estate command not found.',
+            ephemeral: true
+        });
+        return;
+    }
+
+    // Define categories (matching the command file)
+    const REAL_ESTATE_CATEGORIES = {
+        apartments: {
+            name: '🏢 Apartments',
+            emoji: '🏢',
+            items: [
+                { name: 'Studio Apartment', price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠' },
+                { name: 'One Bedroom Apartment', price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡' },
+                { name: 'Two Bedroom Apartment', price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠' },
+                { name: 'Penthouse Apartment', price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️' }
+            ]
+        },
+        houses: {
+            name: '🏘️ Houses',
+            emoji: '🏘️',
+            items: [
+                { name: 'Starter Home', price: 300, description: 'Perfect first home with garden', emoji: '🏠' },
+                { name: 'Family House', price: 600, description: 'Spacious family home with garage', emoji: '🏡' },
+                { name: 'Luxury Villa', price: 1500, description: 'Elegant villa with pool and gardens', emoji: '🏛️' },
+                { name: 'Mansion', price: 5000, description: 'Grand mansion with multiple wings', emoji: '🏰' }
+            ]
+        },
+        vehicles: {
+            name: '🚗 Vehicles',
+            emoji: '🚗',
+            items: [
+                { name: 'Economy Car', price: 80, description: 'Reliable transportation for daily use', emoji: '🚙' },
+                { name: 'Sports Car', price: 250, description: 'High-performance sports vehicle', emoji: '🏎️' },
+                { name: 'Luxury SUV', price: 400, description: 'Premium SUV with all features', emoji: '🚗' },
+                { name: 'Supercar', price: 1000, description: 'Exclusive supercar for the elite', emoji: '🏎️' },
+                { name: 'Yacht', price: 2500, description: 'Luxury yacht for ocean adventures', emoji: '🛥️' },
+                { name: 'Private Jet', price: 8000, description: 'Personal aircraft for ultimate luxury', emoji: '✈️' }
+            ]
+        },
+        businesses: {
+            name: '🏢 Businesses',
+            emoji: '🏢',
+            items: [
+                { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚' },
+                { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕' },
+                { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️' },
+                { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻' },
+                { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢' },
+                { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼' }
+            ]
+        }
+    };
+
+    const selectedCategory = REAL_ESTATE_CATEGORIES[category];
+    if (!selectedCategory) {
+        await interaction.reply({
+            content: '❌ Invalid category selected.',
+            ephemeral: true
+        });
+        return;
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle(`${selectedCategory.emoji} ${selectedCategory.name}`)
+        .setDescription(`Browse available properties in the ${selectedCategory.name.toLowerCase()} category`)
+        .setColor('#2B2D31')
+        .setTimestamp();
+
+    // Add property listings
+    selectedCategory.items.forEach(item => {
+        embed.addFields({
+            name: `${item.emoji} ${item.name}`,
+            value: `**Price:** $${item.price}\n**Description:** ${item.description}`,
+            inline: true
+        });
+    });
+
+    // Create purchase buttons for each property
+    const buttons = [];
+    selectedCategory.items.forEach((item, index) => {
+        if (index < 5) { // Discord limit of 5 buttons per row
+            buttons.push(
+                new ButtonBuilder()
+                    .setCustomId(`realestate_buy_${category}_${item.name}`)
+                    .setLabel(`Buy ${item.name}`)
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji(item.emoji)
+            );
+        }
+    });
+
+    const rows = [];
+    // Split buttons into rows of 5
+    for (let i = 0; i < buttons.length; i += 5) {
+        rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
+    }
+
+    // Add back button
+    rows.push(new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('realestate_back')
+            .setLabel('Back to Categories')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🔙')
+    ));
+
+    await interaction.update({
+        embeds: [embed],
+        components: rows
+    });
+}
+
+async function handleRealEstateButtons(interaction) {
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const customId = interaction.customId;
+
+    if (customId === 'realestate_back') {
+        // Go back to main browse view
+        const realEstateCommand = interaction.client.commands.get('realestate');
+        if (realEstateCommand) {
+            await interaction.deferUpdate();
+            // Create a new interaction object to simulate the browse subcommand
+            const browseInteraction = {
+                ...interaction,
+                options: {
+                    getSubcommand: () => 'browse'
+                }
+            };
+            await realEstateCommand.execute(browseInteraction);
+        }
+        return;
+    }
+
+    if (customId === 'realestate_cancel') {
+        await interaction.update({
+            content: '❌ Purchase cancelled.',
+            embeds: [],
+            components: []
+        });
+        return;
+    }
+
+    if (customId.startsWith('realestate_buy_')) {
+        const parts = customId.split('_');
+        const category = parts[2];
+        const propertyName = parts.slice(3).join('_');
+        
+        try {
+            // Get user and wallet
+            let user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    avatarUrl: interaction.user.displayAvatarURL()
+                });
+            }
+
+            let wallet = await storage.getWallet(user.id);
+            if (!wallet) {
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    balance: '0'
+                });
+            }
+
+            // Define property details
+            const propertyMap = {
+                'Studio Apartment': { price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠' },
+                'One Bedroom Apartment': { price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡' },
+                'Two Bedroom Apartment': { price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠' },
+                'Penthouse Apartment': { price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️' },
+                'Starter Home': { price: 300, description: 'Perfect first home with garden', emoji: '🏠' },
+                'Family House': { price: 600, description: 'Spacious family home with garage', emoji: '🏡' },
+                'Luxury Villa': { price: 1500, description: 'Elegant villa with pool and gardens', emoji: '🏛️' },
+                'Mansion': { price: 5000, description: 'Grand mansion with multiple wings', emoji: '🏰' },
+                'Economy Car': { price: 80, description: 'Reliable transportation for daily use', emoji: '🚙' },
+                'Sports Car': { price: 250, description: 'High-performance sports vehicle', emoji: '🏎️' },
+                'Luxury SUV': { price: 400, description: 'Premium SUV with all features', emoji: '🚗' },
+                'Supercar': { price: 1000, description: 'Exclusive supercar for the elite', emoji: '🏎️' },
+                'Yacht': { price: 2500, description: 'Luxury yacht for ocean adventures', emoji: '🛥️' },
+                'Private Jet': { price: 8000, description: 'Personal aircraft for ultimate luxury', emoji: '✈️' },
+                'Food Truck': { price: 200, description: 'Mobile food business startup', emoji: '🚚' },
+                'Coffee Shop': { price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕' },
+                'Restaurant': { price: 1200, description: 'Full-service restaurant business', emoji: '🍽️' },
+                'Tech Startup': { price: 2000, description: 'Innovative technology company', emoji: '💻' },
+                'Real Estate Agency': { price: 3000, description: 'Property management business', emoji: '🏢' },
+                'Investment Firm': { price: 10000, description: 'Elite financial services company', emoji: '💼' }
+            };
+
+            const property = propertyMap[propertyName];
+            if (!property) {
+                await interaction.reply({
+                    content: '❌ Property not found.',
+                    ephemeral: true
+                });
+                return;
+            }
+
+            const tokenManager = interaction.client.tokenManager;
+            const usdPrice = property.price;
+            const tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462;
+            const currentBalance = parseFloat(wallet.balance || 0);
+
+            if (currentBalance < tokenPrice) {
+                const shortfall = tokenPrice - currentBalance;
+                await interaction.reply({
+                    content: `❌ Insufficient funds!\n\n**${property.emoji} ${propertyName}**\nPrice: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)\nYour balance: ${currentBalance.toLocaleString()} Vexium\nShortfall: ${shortfall.toLocaleString()} Vexium`,
+                    ephemeral: true
+                });
+                return;
+            }
+
+            // Process the purchase
+            const newBalance = currentBalance - tokenPrice;
+            await storage.updateWallet(user.id, {
+                balance: newBalance.toString()
+            });
+
+            // Create a marketplace listing record for the purchase
+            await storage.createMarketplaceListing({
+                sellerId: user.id,
+                title: propertyName,
+                description: property.description,
+                price: usdPrice.toString(),
+                category: 'real_estate',
+                type: 'purchase',
+                status: 'sold',
+                emoji: property.emoji,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            });
+
+            // Success message
+            const successEmbed = new EmbedBuilder()
+                .setTitle('🎉 Purchase Successful!')
+                .setDescription(`You have successfully purchased **${propertyName}**!`)
+                .setColor('#00ff00')
+                .addFields(
+                    { name: '🏷️ Property', value: `${property.emoji} ${propertyName}`, inline: true },
+                    { name: '💰 Price Paid', value: `$${usdPrice} (${tokenPrice.toLocaleString()} Vexium)`, inline: true },
+                    { name: '💳 New Balance', value: `${newBalance.toLocaleString()} Vexium`, inline: true },
+                    { name: '📝 Description', value: property.description, inline: false }
+                )
+                .setTimestamp();
+
+            await interaction.update({
+                embeds: [successEmbed],
+                components: []
+            });
+
+        } catch (error) {
+            console.error('Error processing real estate purchase:', error);
+            await interaction.reply({
+                content: '❌ Error processing purchase. Please try again.',
+                ephemeral: true
+            });
+        }
     }
 }
