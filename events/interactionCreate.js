@@ -5,7 +5,7 @@ const { rateLimiter } = require('../utils/security');
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
-        console.log('Interaction received:', interaction.type, interaction.customId || 'no-customId');
+        // console.log('Interaction received:', interaction.type, interaction.customId || 'no-customId');
         
         // Handle slash commands
         if (interaction.isChatInputCommand()) {
@@ -99,7 +99,7 @@ async function handleSlashCommand(interaction) {
 
 async function handleButtonInteraction(interaction) {
     const customId = interaction.customId;
-    console.log('Button interaction detected:', customId);
+    // console.log('Button interaction detected:', customId);
     
     try {
         // Handle help command buttons
@@ -2588,8 +2588,7 @@ async function handleSoundTestButtons(interaction) {
 async function handleOnboardingButtons(interaction) {
     const { customId } = interaction;
     const onboardingService = interaction.client.onboardingService;
-    
-    console.log('Onboarding button clicked:', customId);
+
     
     if (!onboardingService) {
         return await interaction.reply({
@@ -2637,9 +2636,7 @@ async function handleOnboardingButtons(interaction) {
                 });
             }
         } else if (customId === 'onboarding_badges') {
-            console.log('Processing badges button...');
             const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
-            console.log('Badges result:', badgesResult);
             
             if (!badgesResult.success) {
                 await interaction.update({
@@ -2650,50 +2647,31 @@ async function handleOnboardingButtons(interaction) {
                 return;
             }
             
-            // Use animated badge showcase if user has badges
-            if (badgesResult.badges && badgesResult.badges.length > 0) {
-                console.log('User has badges, creating showcase...');
-                const { BadgeShowcase } = require('../utils/badgeShowcase');
-                const showcase = new BadgeShowcase();
-                
-                const showcaseData = showcase.createShowcaseEmbed(interaction.user.id, badgesResult.badges, 'gallery', 0);
-                console.log('Showcase data created, updating interaction...');
-                
-                await interaction.update({
-                    embeds: [showcaseData.embed],
-                    components: showcaseData.components
-                });
-            } else {
-                console.log('User has no badges, showing fallback...');
-                // Fallback to regular badge embed for users with no badges
-                const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
-                
-                const actionRow = new ActionRowBuilder()
-                    .addComponents(
-                        new ButtonBuilder()
-                            .setCustomId('onboarding_progress')
-                            .setLabel('Check Progress')
-                            .setStyle(ButtonStyle.Primary)
-                            .setEmoji('📊'),
-                        new ButtonBuilder()
-                            .setCustomId('onboarding_start')
-                            .setLabel('Continue Onboarding')
-                            .setStyle(ButtonStyle.Secondary)
-                            .setEmoji('🚀')
-                    );
-                
-                await interaction.update({
-                    embeds: [embed],
-                    components: [actionRow]
-                });
-            }
+            // Simple badge display
+            const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
+            
+            const actionRow = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('onboarding_progress')
+                        .setLabel('Check Progress')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('📊'),
+                    new ButtonBuilder()
+                        .setCustomId('onboarding_start')
+                        .setLabel('Continue Onboarding')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🚀')
+                );
+            
+            await interaction.update({
+                embeds: [embed],
+                components: [actionRow]
+            });
         } else if (customId.startsWith('badge_hover_')) {
             await handleBadgeHover(interaction);
         } else if (customId.startsWith('showcase_')) {
             await handleBadgeShowcase(interaction);
-        } else if (customId === 'showcase_back_onboarding') {
-            // Handle back button from showcase to onboarding
-            await handleOnboardingButtons(interaction);
         } else if (customId === 'onboarding_skip') {
             const result = await onboardingService.skipOnboarding(interaction.user.id);
             

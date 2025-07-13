@@ -132,16 +132,7 @@ async function handleBadgeDisplay(interaction, onboardingService) {
         });
     }
     
-    // Use animated badge showcase if user has badges
-    if (badgesResult.badges && badgesResult.badges.length > 0) {
-        const { BadgeShowcase } = require('../utils/badgeShowcase');
-        const showcase = new BadgeShowcase();
-        
-        await showcase.createAnimatedShowcase(interaction, interaction.user.id, badgesResult.badges, 'gallery');
-        return;
-    }
-    
-    // Fallback to regular badge embed for users with no badges
+    // Simple badge display without complex showcase
     const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
     
     const actionRow = new ActionRowBuilder()

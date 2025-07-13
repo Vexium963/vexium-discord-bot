@@ -350,11 +350,7 @@ class BadgeShowcase {
                         .setLabel('Share')
                         .setStyle(ButtonStyle.Secondary)
                         .setEmoji('🔗'),
-                    new ButtonBuilder()
-                        .setCustomId(`showcase_back_onboarding`)
-                        .setLabel('Back')
-                        .setStyle(ButtonStyle.Secondary)
-                        .setEmoji('↩️'),
+
                     new ButtonBuilder()
                         .setCustomId(`showcase_stats_${theme}_${currentPage}`)
                         .setLabel('Stats')
