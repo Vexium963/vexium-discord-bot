@@ -73,11 +73,9 @@ module.exports = {
         // Onboarding Badges section
         let onboardingText = '';
         if (onboardingBadges.length > 0) {
-            // Use alta drone emojis for onboarding badges (one emoji per badge)
-            const onboardingEmojiText = onboardingBadges.map((badge, index) => {
+            onboardingText = onboardingBadges.map((badge, index) => {
                 return altaDroneEmojis[index % altaDroneEmojis.length];
             }).join(' ');
-            onboardingText = onboardingEmojiText;
         } else {
             onboardingText = 'No onboarding badges earned yet';
         }
@@ -91,9 +89,7 @@ module.exports = {
         // Profile Badges section
         let profileText = '';
         if (profileBadges.length > 0) {
-            // Use appropriate emojis for profile badges
-            const profileEmojiText = profileBadges.map(badge => {
-                // Handle specific badge types
+            profileText = profileBadges.map(badge => {
                 if (badge.name.toLowerCase().includes('early adopter')) {
                     return '<a:SparkleStars:1394051209580773396>';
                 } else if (badge.name.toLowerCase().includes('banker')) {
@@ -118,7 +114,6 @@ module.exports = {
                     return badge.emoji || '🏆';
                 }
             }).join(' ');
-            profileText = profileEmojiText;
         } else {
             profileText = 'No profile badges earned yet';
         }
@@ -129,37 +124,19 @@ module.exports = {
             inline: false
         });
 
-        // Add engaging progress bar
+        // Add progress bar
         const totalBadges = badgesResult.badges.length;
-        const totalAvailableBadges = 16; // Total badges available in the system
+        const totalAvailableBadges = 16;
         const progressPercentage = Math.round((totalBadges / totalAvailableBadges) * 100);
         
-        // Create visual progress bar
         const progressBarLength = 20;
         const filledBars = Math.round((progressPercentage / 100) * progressBarLength);
         const emptyBars = progressBarLength - filledBars;
-        
         const progressBar = '▓'.repeat(filledBars) + '░'.repeat(emptyBars);
-        
-        // Progress messages based on completion
-        let progressMessage = '';
-        if (progressPercentage === 0) {
-            progressMessage = '🌟 Start your badge journey! Use `/daily` and `/work` to earn your first badges!';
-        } else if (progressPercentage < 25) {
-            progressMessage = '🚀 Great start! Keep using commands to unlock more badges!';
-        } else if (progressPercentage < 50) {
-            progressMessage = '⭐ You\'re making progress! Try `/onboarding` to complete steps!';
-        } else if (progressPercentage < 75) {
-            progressMessage = '🏆 Excellent work! You\'re becoming a badge master!';
-        } else if (progressPercentage < 100) {
-            progressMessage = '💎 Almost there! Just a few more badges to collect!';
-        } else {
-            progressMessage = '🎉 Badge Master! You\'ve collected all available badges!';
-        }
 
         embed.addFields({
-            name: '<a:diamond:1394056358420283392> Badge Collection Progress',
-            value: `\`\`\`\n${progressBar}\`\`\`\n**${totalBadges}/${totalAvailableBadges} badges collected (${progressPercentage}%)**\n\n${progressMessage}`,
+            name: 'Badge Collection Progress',
+            value: `\`\`\`\n${progressBar}\`\`\`\n**${totalBadges}/${totalAvailableBadges} badges collected (${progressPercentage}%)**`,
             inline: false
         });
 
