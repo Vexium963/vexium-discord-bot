@@ -82,23 +82,23 @@ module.exports = {
             // Send wallet linking instructions in ticket
             const walletEmbed = new EmbedBuilder()
                 .setTitle('🔗 Wallet Linking')
-                .setDescription('Welcome to your wallet linking ticket! Please follow these steps:')
+                .setDescription('Welcome to your wallet linking ticket! Please select an option below:')
                 .addFields(
-                    { name: '📱 Step 1', value: 'Open your Phantom wallet app or browser extension', inline: false },
-                    { name: '📋 Step 2', value: 'Copy your wallet address (it starts with letters/numbers)', inline: false },
-                    { name: '💬 Step 3', value: '**Just paste your wallet address directly in this channel**', inline: false },
-                    { name: '✅ Step 4', value: 'I will automatically detect and link your wallet', inline: false }
-                )
-                .addFields(
-                    { name: '⚠️ Important', value: 'Only paste your PUBLIC wallet address, never your private key or seed phrase!', inline: false },
-                    { name: '🔐 Security', value: 'Your wallet address is safe to share - it\'s like your account number', inline: false },
-                    { name: '📝 No Forms Needed', value: 'Just paste your address as a regular message - no dropdowns or forms required!', inline: false }
+                    { name: '📱 Option 1: Use Menu Below', value: 'Click the "Link Wallet" button below to enter your wallet address', inline: false },
+                    { name: '💬 Option 2: Direct Message', value: 'Or simply paste your wallet address directly in this channel', inline: false },
+                    { name: '⚠️ Important', value: 'Only share your PUBLIC wallet address, never your private key or seed phrase!', inline: false },
+                    { name: '🔐 Security', value: 'Your wallet address is safe to share - it\'s like your account number', inline: false }
                 )
                 .setColor('#9945ff')
                 .setTimestamp();
 
-            const closeButton = new ActionRowBuilder()
+            const actionRow = new ActionRowBuilder()
                 .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('link_wallet_button')
+                        .setLabel('Link Wallet')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('🔗'),
                     new ButtonBuilder()
                         .setCustomId('close_ticket')
                         .setLabel('Close Ticket')
@@ -109,7 +109,7 @@ module.exports = {
             await ticketChannel.send({
                 content: `<@${user.discordId}> Your wallet linking ticket has been created!`,
                 embeds: [walletEmbed],
-                components: [closeButton]
+                components: [actionRow]
             });
 
             // Reply to user with ticket info

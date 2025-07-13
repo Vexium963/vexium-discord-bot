@@ -137,8 +137,11 @@ const tickets = pgTable('tickets', {
   id: serial('id').primaryKey(),
   userId: integer('user_id').references(() => users.id).notNull(),
   channelId: text('channel_id').unique().notNull(),
+  guildId: text('guild_id').notNull(),
   subject: text('subject').notNull(),
+  type: text('type').default('general'),
   status: ticketStatusEnum('status').default('open'),
+  staffId: text('staff_id'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });

@@ -117,3 +117,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Advanced NFT Marketplace**: Added nftmarketplace command with trending, search, floor prices, and analytics
 - **NFT Discovery**: Enhanced marketplace with search functionality and collection statistics
 - **Marketplace Analytics**: Real-time volume tracking, floor prices, and trending NFT analysis
+- **Category-Based Wallet Linking**: Added modal form with "Link Wallet" button for structured address input
+- **Database Schema Fixes**: Fixed tickets table with missing columns for proper functionality
+- **Enhanced Wallet Validation**: Improved address format checking and error handling
