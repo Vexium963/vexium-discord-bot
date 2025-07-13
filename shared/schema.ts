@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, boolean, timestamp, decimal, jsonb, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, integer, boolean, timestamp, decimal, jsonb, varchar, real } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // Users table
@@ -215,3 +215,52 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = typeof transactions.$inferInsert;
 export type Ticket = typeof tickets.$inferSelect;
 export type InsertTicket = typeof tickets.$inferInsert;
+
+// Investment Portfolios
+export const portfolios = pgTable('portfolios', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    name: varchar('name', { length: 100 }).notNull(),
+    strategy: varchar('strategy', { length: 50 }).notNull(),
+    strategyName: varchar('strategy_name', { length: 100 }).notNull(),
+    description: text('description'),
+    expectedReturn: real('expected_return').notNull(),
+    riskLevel: integer('risk_level').notNull(),
+    targetAllocation: jsonb('target_allocation').notNull(),
+    currentAllocation: jsonb('current_allocation').notNull(),
+    totalValue: decimal('total_value', { precision: 18, scale: 8 }).default('0'),
+    totalInvested: decimal('total_invested', { precision: 18, scale: 8 }).default('0'),
+    performance: jsonb('performance'),
+    lastRebalance: timestamp('last_rebalance').defaultNow(),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Portfolio Investments (individual investments within portfolios)
+export const portfolioInvestments = pgTable('portfolio_investments', {
+    id: serial('id').primaryKey(),
+    portfolioId: integer('portfolio_id').references(() => portfolios.id).notNull(),
+    assetType: varchar('asset_type', { length: 50 }).notNull(),
+    amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
+    purchasePrice: decimal('purchase_price', { precision: 18, scale: 8 }).notNull(),
+    currentValue: decimal('current_value', { precision: 18, scale: 8 }).notNull(),
+    performance: real('performance').default(0),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Portfolio relations
+export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
+    user: one(users, { fields: [portfolios.userId], references: [users.id] }),
+    investments: many(portfolioInvestments)
+}));
+
+export const portfolioInvestmentsRelations = relations(portfolioInvestments, ({ one }) => ({
+    portfolio: one(portfolios, { fields: [portfolioInvestments.portfolioId], references: [portfolios.id] })
+}));
+
+// Portfolio types
+export type Portfolio = typeof portfolios.$inferSelect;
+export type InsertPortfolio = typeof portfolios.$inferInsert;
+export type PortfolioInvestment = typeof portfolioInvestments.$inferSelect;
+export type InsertPortfolioInvestment = typeof portfolioInvestments.$inferInsert;

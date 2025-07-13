@@ -108,6 +108,15 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle portfolio buttons
+        if (customId.startsWith('portfolio_')) {
+            const portfolioCommand = interaction.client.commands.get('portfolio');
+            if (portfolioCommand && portfolioCommand.handlePortfolioButton) {
+                await portfolioCommand.handlePortfolioButton(interaction);
+            }
+            return;
+        }
+        
         // Handle ticket system buttons
         if (customId.startsWith('start_verification') || customId === 'close_ticket') {
             if (customId === 'close_ticket') {

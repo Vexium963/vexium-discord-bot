@@ -347,6 +347,90 @@ class DatabaseStorage {
         `, [id, ...values]);
         return result.rows[0] || null;
     }
+
+    // Portfolio methods
+    async getUserPortfolios(userId) {
+        const result = await pool.query(`
+            SELECT * FROM portfolios 
+            WHERE user_id = $1 
+            ORDER BY created_at DESC
+        `, [userId]);
+        return result.rows;
+    }
+
+    async getPortfolio(id) {
+        const result = await pool.query(`
+            SELECT * FROM portfolios WHERE id = $1
+        `, [id]);
+        return result.rows[0] || null;
+    }
+
+    async createPortfolio(insertPortfolio) {
+        const result = await pool.query(`
+            INSERT INTO portfolios (user_id, name, strategy, strategy_name, description, expected_return, risk_level, target_allocation, current_allocation, total_value, total_invested, performance, last_rebalance)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+            RETURNING *
+        `, [
+            insertPortfolio.userId, insertPortfolio.name, insertPortfolio.strategy, insertPortfolio.strategyName,
+            insertPortfolio.description, insertPortfolio.expectedReturn, insertPortfolio.riskLevel,
+            insertPortfolio.targetAllocation, insertPortfolio.currentAllocation, insertPortfolio.totalValue,
+            insertPortfolio.totalInvested, insertPortfolio.performance, insertPortfolio.lastRebalance
+        ]);
+        return result.rows[0];
+    }
+
+    async updatePortfolio(id, updates) {
+        const keys = Object.keys(updates);
+        const values = Object.values(updates);
+        const setClause = keys.map((key, index) => `${key} = $${index + 2}`).join(', ');
+        
+        const result = await pool.query(`
+            UPDATE portfolios 
+            SET ${setClause}, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...values]);
+        return result.rows[0] || null;
+    }
+
+    async deletePortfolio(id) {
+        await pool.query(`DELETE FROM portfolios WHERE id = $1`, [id]);
+    }
+
+    async getPortfolioInvestments(portfolioId) {
+        const result = await pool.query(`
+            SELECT * FROM portfolio_investments 
+            WHERE portfolio_id = $1 
+            ORDER BY created_at DESC
+        `, [portfolioId]);
+        return result.rows;
+    }
+
+    async createPortfolioInvestment(insertInvestment) {
+        const result = await pool.query(`
+            INSERT INTO portfolio_investments (portfolio_id, asset_type, amount, purchase_price, current_value, performance)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+        `, [
+            insertInvestment.portfolioId, insertInvestment.assetType, insertInvestment.amount,
+            insertInvestment.purchasePrice, insertInvestment.currentValue, insertInvestment.performance
+        ]);
+        return result.rows[0];
+    }
+
+    async updatePortfolioInvestment(id, updates) {
+        const keys = Object.keys(updates);
+        const values = Object.values(updates);
+        const setClause = keys.map((key, index) => `${key} = $${index + 2}`).join(', ');
+        
+        const result = await pool.query(`
+            UPDATE portfolio_investments 
+            SET ${setClause}, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...values]);
+        return result.rows[0] || null;
+    }
 }
 
 const storage = new DatabaseStorage();
