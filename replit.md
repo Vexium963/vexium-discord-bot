@@ -307,14 +307,16 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Complete Filter Integration**: Filter system works with all 18 properties across 4 categories
 - **Enhanced Business Spacing**: Business listings now use single field with clear separators for better readability
 - **Purchase Confirmation System**: Added dual payment options with full purchase or 36-month financing
-- **Monthly Payment Plans**: Properties can be purchased with monthly payments over 36 months with 12% interest
-- **Interest Calculation**: Monthly financing includes 12% interest on total amount (e.g., $500 property = $560 total with interest)
-- **Purchase Confirmation UI**: Interactive confirmation embed showing full price, monthly payment, and total financing costs with interest
+- **25% Down Payment Requirement**: All real estate financing now requires 25% down payment upfront
+- **Monthly Payment Plans**: Properties can be purchased with monthly payments over 36 months with 12% interest on remaining balance after down payment
+- **Interest Calculation**: Monthly financing includes 12% interest on financed amount after down payment (e.g., $500 property = $125 down + $31/month for 36 months)
+- **Purchase Confirmation UI**: Interactive confirmation embed showing full price, down payment, monthly payment, and total financing costs with interest
 - **Payment Type Tracking**: Database tracks purchase type (full payment vs financing) in marketplace listings
 - **Property Selling System**: Complete property selling functionality with interactive menu selection and dual sale options
 - **Inflation-Based Pricing**: Properties gain value at 0.5% per month (6% annually) for market value sales
 - **Dual Sale Options**: Immediate sale (80% of original price) or market value sale (inflation-adjusted price)
 - **Property Sale Tracking**: Sold properties marked as 'sold_back' in marketplace listings for proper record keeping
+- **Enhanced Purchase Messages**: Success and error messages now clearly show down payment structure for financing
 - **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy, sell)
 
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation

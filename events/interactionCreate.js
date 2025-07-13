@@ -3149,7 +3149,10 @@ async function handleRealEstateButtons(interaction) {
 
         // Show purchase confirmation with payment options
         const interestRate = 0.12; // 12% interest
-        const totalWithInterest = property.price * (1 + interestRate);
+        const downPaymentPercent = 0.25; // 25% down payment required
+        const downPaymentAmount = Math.ceil(property.price * downPaymentPercent);
+        const financedAmount = property.price - downPaymentAmount;
+        const totalWithInterest = financedAmount * (1 + interestRate);
         const monthlyPayment = Math.ceil(totalWithInterest / 36);
         
         const confirmEmbed = new EmbedBuilder()
@@ -3157,8 +3160,11 @@ async function handleRealEstateButtons(interaction) {
             .setDescription(`**${propertyName}**\n${property.description}`)
             .addFields(
                 { name: '💰 Full Price', value: `$${property.price}`, inline: true },
+                { name: '💸 Down Payment (25%)', value: `$${downPaymentAmount}`, inline: true },
                 { name: '📅 Monthly Payment', value: `$${monthlyPayment} x 36 months`, inline: true },
-                { name: '📊 Total with Financing', value: `$${Math.ceil(totalWithInterest)} (includes 12% interest)`, inline: true }
+                { name: '🏦 Amount Financed', value: `$${financedAmount}`, inline: true },
+                { name: '📊 Total Cost (Financing)', value: `$${downPaymentAmount + Math.ceil(totalWithInterest)} (includes 12% interest)`, inline: true },
+                { name: '💵 Interest Paid', value: `$${Math.ceil(totalWithInterest) - financedAmount}`, inline: true }
             )
             .setColor('#5865F2')
             .setTimestamp();
@@ -3181,7 +3187,7 @@ async function handleRealEstateButtons(interaction) {
                     .setEmoji('💰'),
                 new ButtonBuilder()
                     .setCustomId(`realestate_confirm_monthly_${category}_${propertyName}`)
-                    .setLabel(`Monthly Payment ($${monthlyPayment})`)
+                    .setLabel(`Finance (${downPaymentAmount} down + $${monthlyPayment}/mo)`)
                     .setStyle(ButtonStyle.Primary)
                     .setEmoji('📅'),
                 new ButtonBuilder()
@@ -3282,10 +3288,16 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
             usdPrice = property.price;
             tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000; // Use consistent fallback
         } else {
-            // Monthly payment with 12% interest
+            // Monthly payment with 25% down payment and 12% interest
+            const downPaymentPercent = 0.25; // 25% down payment required
+            const downPaymentAmount = Math.ceil(property.price * downPaymentPercent);
+            const financedAmount = property.price - downPaymentAmount;
             const interestRate = 0.12; // 12% interest
-            const totalWithInterest = property.price * (1 + interestRate);
-            usdPrice = Math.ceil(totalWithInterest / 36);
+            const totalWithInterest = financedAmount * (1 + interestRate);
+            const monthlyPayment = Math.ceil(totalWithInterest / 36);
+            
+            // For monthly payment, user pays down payment upfront
+            usdPrice = downPaymentAmount;
             tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000; // Use consistent fallback
         }
 
@@ -3293,8 +3305,16 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
 
         if (currentBalance < tokenPrice) {
             const shortfall = tokenPrice - currentBalance;
+            let priceDescription = '';
+            
+            if (paymentType === 'full') {
+                priceDescription = `Full Price: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)`;
+            } else {
+                priceDescription = `Down Payment Required: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)`;
+            }
+            
             await interaction.update({
-                content: `❌ Insufficient funds!\n\n**${property.emoji} ${propertyName}**\nPrice: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)\nYour balance: ${currentBalance.toLocaleString()} Vexium\nShortfall: ${shortfall.toLocaleString()} Vexium`,
+                content: `❌ Insufficient funds!\n\n**${property.emoji} ${propertyName}**\n${priceDescription}\nYour balance: ${currentBalance.toLocaleString()} Vexium\nShortfall: ${shortfall.toLocaleString()} Vexium`,
                 embeds: [],
                 components: []
             });
@@ -3333,11 +3353,17 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
             .setTimestamp();
 
         if (paymentType === 'monthly') {
-            const interestRate = 0.12; // 12% interest
-            const totalWithInterest = property.price * (1 + interestRate);
+            const downPaymentPercent = 0.25;
+            const downPaymentAmount = Math.ceil(property.price * downPaymentPercent);
+            const financedAmount = property.price - downPaymentAmount;
+            const interestRate = 0.12;
+            const totalWithInterest = financedAmount * (1 + interestRate);
+            const monthlyPayment = Math.ceil(totalWithInterest / 36);
+            const totalCost = downPaymentAmount + Math.ceil(totalWithInterest);
+            
             successEmbed.addFields({
                 name: '📅 Payment Plan',
-                value: `Monthly payments of $${usdPrice} for 36 months\nRemaining payments: 35\nTotal cost: $${Math.ceil(totalWithInterest)} (includes 12% interest)`,
+                value: `**Down Payment:** $${downPaymentAmount} (25% - paid today)\n**Monthly Payment:** $${monthlyPayment} x 36 months\n**Amount Financed:** $${financedAmount}\n**Total Cost:** $${totalCost} (includes 12% interest)`,
                 inline: false
             });
         }
