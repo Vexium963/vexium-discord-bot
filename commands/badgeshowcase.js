@@ -48,8 +48,20 @@ module.exports = {
             badge.category !== 'onboarding' && !badge.name.toLowerCase().includes('onboarding')
         );
 
+        // Map onboarding badges to alta drone emojis
+        const altaDroneEmojis = [
+            '<a:alta_non_binary_drone:1394053332066238539>',
+            '<a:alta_lava_drone:1394053406078926970>',
+            '<a:alta_electric_drone:1394053484214751293>',
+            '<a:alta_lambda_drone:1394053554175606875>',
+            '<a:alta_trans_drone:1394053670345248940>',
+            '<a:alta_portal_drone:1394053766478827561>',
+            '<a:alta_companion_drone:1394053838109147317>',
+            '<a:alta_elin_drone:1394053985668960358>'
+        ];
+
         const embed = new EmbedBuilder()
-            .setTitle('Badge Collection')
+            .setTitle('Badge Showcase <a:FireworkStars:1394054510216872088>')
             .setColor('#ffd700')
             .setThumbnail(interaction.user.displayAvatarURL())
             .setTimestamp();
@@ -57,7 +69,11 @@ module.exports = {
         // Onboarding Badges section
         let onboardingText = '';
         if (onboardingBadges.length > 0) {
-            onboardingText = onboardingBadges.map(badge => badge.emoji || '🏆').join(' ');
+            // Use alta drone emojis for onboarding badges (one emoji per badge)
+            const onboardingEmojiText = onboardingBadges.map((badge, index) => {
+                return altaDroneEmojis[index % altaDroneEmojis.length];
+            }).join(' ');
+            onboardingText = onboardingEmojiText;
         } else {
             onboardingText = 'No onboarding badges earned yet';
         }
@@ -71,7 +87,34 @@ module.exports = {
         // Profile Badges section
         let profileText = '';
         if (profileBadges.length > 0) {
-            profileText = profileBadges.map(badge => badge.emoji || '🏆').join(' ');
+            // Use appropriate emojis for profile badges
+            const profileEmojiText = profileBadges.map(badge => {
+                // Handle specific badge types
+                if (badge.name.toLowerCase().includes('early adopter')) {
+                    return '⚡';
+                } else if (badge.name.toLowerCase().includes('banker')) {
+                    return '<a:SparkleStars:1394051209580773396>';
+                } else if (badge.name.toLowerCase().includes('high roller')) {
+                    return '<a:moneybag:1394060071041765456>';
+                } else if (badge.name.toLowerCase().includes('portfolio')) {
+                    return '<:StocksPepe:1394050719648321597>';
+                } else if (badge.name.toLowerCase().includes('trader')) {
+                    return '<a:PixelCoin:1394060459950342325>';
+                } else if (badge.name.toLowerCase().includes('security')) {
+                    return '<:security_sirfus:1394051086209519758>';
+                } else if (badge.name.toLowerCase().includes('leader')) {
+                    return '<:Crown:1394059808969199616>';
+                } else if (badge.name.toLowerCase().includes('social')) {
+                    return '<a:Tada_Purple:1394054195606192263>';
+                } else if (badge.name.toLowerCase().includes('mansion')) {
+                    return '<:Minecraft_house:1394060919730077799>';
+                } else if (badge.name.toLowerCase().includes('room')) {
+                    return '<:MSP_Room:1394060837030727945>';
+                } else {
+                    return badge.emoji || '🏆';
+                }
+            }).join(' ');
+            profileText = profileEmojiText;
         } else {
             profileText = 'No profile badges earned yet';
         }
