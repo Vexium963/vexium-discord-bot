@@ -127,19 +127,39 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        // Handle verification buttons
-        if (customId === 'start_verification') {
-            await handleStartVerification(interaction);
+        // Handle identity creation buttons
+        if (customId === 'create_identity') {
+            await handleCreateIdentity(interaction);
             return;
         }
         
-        if (customId === 'close_ticket') {
-            await handleCloseTicket(interaction);
+        if (customId === 'confirm_name') {
+            await handleConfirmName(interaction);
             return;
         }
         
-        if (customId === 'skip_wallet') {
-            await handleSkipWallet(interaction);
+        if (customId === 'confirm_age') {
+            await handleConfirmAge(interaction);
+            return;
+        }
+        
+        if (customId === 'confirm_gender') {
+            await handleConfirmGender(interaction);
+            return;
+        }
+        
+        if (customId === 'confirm_race') {
+            await handleConfirmRace(interaction);
+            return;
+        }
+        
+        if (customId === 'confirm_location') {
+            await handleConfirmLocation(interaction);
+            return;
+        }
+        
+        if (customId === 'complete_identity') {
+            await handleCompleteIdentity(interaction);
             return;
         }
         
@@ -187,6 +207,32 @@ async function handleModalSubmit(interaction) {
         // Handle wallet address modal
         if (customId === 'phantom_address_modal') {
             await handlePhantomAddressModal(interaction);
+            return;
+        }
+        
+        // Handle identity creation modals
+        if (customId === 'name_modal') {
+            await handleNameModal(interaction);
+            return;
+        }
+        
+        if (customId === 'age_modal') {
+            await handleAgeModal(interaction);
+            return;
+        }
+        
+        if (customId === 'gender_modal') {
+            await handleGenderModal(interaction);
+            return;
+        }
+        
+        if (customId === 'race_modal') {
+            await handleRaceModal(interaction);
+            return;
+        }
+        
+        if (customId === 'location_modal') {
+            await handleLocationModal(interaction);
             return;
         }
         
@@ -701,6 +747,336 @@ async function handleSkipWallet(interaction) {
         console.error('Error skipping wallet:', error);
         await interaction.reply({
             content: '❌ An error occurred while completing verification.',
+            ephemeral: true
+        });
+    }
+}
+
+// Identity Creation Flow Handlers
+async function handleCreateIdentity(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('name_modal')
+        .setTitle('Step 1: Your Name');
+
+    const nameInput = new TextInputBuilder()
+        .setCustomId('full_name')
+        .setLabel('Full Name (First and Last)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your full name')
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(nameInput);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleNameModal(interaction) {
+    const fullName = interaction.fields.getTextInputValue('full_name');
+    
+    // Store temporarily in client userSessions
+    if (!interaction.client.userSessions.has(interaction.user.id)) {
+        interaction.client.userSessions.set(interaction.user.id, {});
+    }
+    interaction.client.userSessions.get(interaction.user.id).fullName = fullName;
+    
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const nameEmbed = new EmbedBuilder()
+        .setTitle('✅ Step 1 Complete: Name')
+        .setDescription(`**Name:** ${fullName}`)
+        .addFields(
+            { name: 'Next Step', value: 'Please confirm your age' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('confirm_age')
+                .setLabel('Confirm Age')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🎂')
+        );
+
+    await interaction.reply({ embeds: [nameEmbed], components: [actionRow], ephemeral: true });
+}
+
+async function handleConfirmAge(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('age_modal')
+        .setTitle('Step 2: Your Age');
+
+    const ageInput = new TextInputBuilder()
+        .setCustomId('age')
+        .setLabel('Age')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your age')
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(ageInput);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleAgeModal(interaction) {
+    const age = interaction.fields.getTextInputValue('age');
+    const ageNum = parseInt(age);
+    
+    if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+        return await interaction.reply({
+            content: '❌ Please enter a valid age between 1 and 120.',
+            ephemeral: true
+        });
+    }
+    
+    // Store temporarily
+    interaction.client.userSessions.get(interaction.user.id).age = ageNum;
+    
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const ageEmbed = new EmbedBuilder()
+        .setTitle('✅ Step 2 Complete: Age')
+        .setDescription(`**Age:** ${age}`)
+        .addFields(
+            { name: 'Next Step', value: 'Please confirm your gender' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('confirm_gender')
+                .setLabel('Confirm Gender')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('⚧️')
+        );
+
+    await interaction.reply({ embeds: [ageEmbed], components: [actionRow], ephemeral: true });
+}
+
+async function handleConfirmGender(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('gender_modal')
+        .setTitle('Step 3: Your Gender');
+
+    const genderInput = new TextInputBuilder()
+        .setCustomId('gender')
+        .setLabel('Gender')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your gender')
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(genderInput);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleGenderModal(interaction) {
+    const gender = interaction.fields.getTextInputValue('gender');
+    
+    // Store temporarily
+    interaction.client.userSessions.get(interaction.user.id).gender = gender;
+    
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const genderEmbed = new EmbedBuilder()
+        .setTitle('✅ Step 3 Complete: Gender')
+        .setDescription(`**Gender:** ${gender}`)
+        .addFields(
+            { name: 'Next Step', value: 'Please confirm your race/ethnicity' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('confirm_race')
+                .setLabel('Confirm Race/Ethnicity')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🌍')
+        );
+
+    await interaction.reply({ embeds: [genderEmbed], components: [actionRow], ephemeral: true });
+}
+
+async function handleConfirmRace(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('race_modal')
+        .setTitle('Step 4: Your Race/Ethnicity');
+
+    const raceInput = new TextInputBuilder()
+        .setCustomId('race')
+        .setLabel('Race/Ethnicity')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your race/ethnicity')
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(raceInput);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleRaceModal(interaction) {
+    const race = interaction.fields.getTextInputValue('race');
+    
+    // Store temporarily
+    interaction.client.userSessions.get(interaction.user.id).race = race;
+    
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const raceEmbed = new EmbedBuilder()
+        .setTitle('✅ Step 4 Complete: Race/Ethnicity')
+        .setDescription(`**Race/Ethnicity:** ${race}`)
+        .addFields(
+            { name: 'Next Step', value: 'Please confirm your location' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('confirm_location')
+                .setLabel('Confirm Location')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('📍')
+        );
+
+    await interaction.reply({ embeds: [raceEmbed], components: [actionRow], ephemeral: true });
+}
+
+async function handleConfirmLocation(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('location_modal')
+        .setTitle('Step 5: Your Location');
+
+    const locationInput = new TextInputBuilder()
+        .setCustomId('location')
+        .setLabel('Location (City, State/Country)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your location')
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(locationInput);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleLocationModal(interaction) {
+    const location = interaction.fields.getTextInputValue('location');
+    
+    // Store temporarily
+    interaction.client.userSessions.get(interaction.user.id).location = location;
+    
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const locationEmbed = new EmbedBuilder()
+        .setTitle('✅ Step 5 Complete: Location')
+        .setDescription(`**Location:** ${location}`)
+        .addFields(
+            { name: 'Final Step', value: 'Complete your identity creation' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('complete_identity')
+                .setLabel('Complete Identity')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('🎉')
+        );
+
+    await interaction.reply({ embeds: [locationEmbed], components: [actionRow], ephemeral: true });
+}
+
+async function handleCompleteIdentity(interaction) {
+    try {
+        const userSession = interaction.client.userSessions.get(interaction.user.id);
+        
+        if (!userSession) {
+            return await interaction.reply({
+                content: '❌ Session expired. Please start over with `,start`.',
+                ephemeral: true
+            });
+        }
+
+        // Get user from database
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found. Please try again.',
+                ephemeral: true
+            });
+        }
+
+        // Create profile
+        await storage.createProfile({
+            userId: user.id,
+            fullName: userSession.fullName,
+            age: userSession.age,
+            gender: userSession.gender,
+            race: userSession.race,
+            location: userSession.location,
+            isVerified: true
+        });
+
+        // Create wallet
+        await storage.createWallet({
+            userId: user.id,
+            balance: '0',
+            phantomAddress: null,
+            isLinked: false
+        });
+
+        // Clear session
+        interaction.client.userSessions.delete(interaction.user.id);
+
+        const { EmbedBuilder } = require('discord.js');
+        
+        const completedEmbed = new EmbedBuilder()
+            .setTitle('🎉 Identity Created Successfully!')
+            .setDescription('Your identity has been verified and you are now part of the Vexium ecosystem!')
+            .addFields(
+                { name: '✅ Full Name', value: userSession.fullName, inline: true },
+                { name: '✅ Age', value: userSession.age.toString(), inline: true },
+                { name: '✅ Gender', value: userSession.gender, inline: true },
+                { name: '✅ Race/Ethnicity', value: userSession.race, inline: true },
+                { name: '✅ Location', value: userSession.location, inline: true },
+                { name: '💰 Starting Balance', value: '0 VXM', inline: true },
+                { name: '🎯 Next Steps', value: 'Use `,linkwallet` to connect your Phantom wallet\nUse `,help` to see all available commands' }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
+        await interaction.reply({ 
+            embeds: [completedEmbed],
+            ephemeral: true
+        });
+
+    } catch (error) {
+        console.error('Error completing identity:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while completing your identity.',
             ephemeral: true
         });
     }
