@@ -24,15 +24,15 @@ module.exports = {
                         .setDescription('Collection description')
                         .setRequired(true)
                 )
-                .addIntegerOption(option =>
-                    option.setName('max-supply')
-                        .setDescription('Maximum supply (optional)')
-                        .setRequired(false)
-                )
                 .addAttachmentOption(option =>
                     option.setName('image')
                         .setDescription('Collection image')
                         .setRequired(true)
+                )
+                .addIntegerOption(option =>
+                    option.setName('max-supply')
+                        .setDescription('Maximum supply (optional)')
+                        .setRequired(false)
                 )
         )
         .addSubcommand(subcommand =>
