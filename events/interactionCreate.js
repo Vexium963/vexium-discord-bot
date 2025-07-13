@@ -2986,21 +2986,34 @@ async function handleRealEstateCategorySelect(interaction) {
         .setColor('#2B2D31')
         .setTimestamp();
 
-    // Add property listings
-    selectedCategory.items.forEach(item => {
-        let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
-        
-        // Add monthly return for businesses
-        if (item.monthlyReturn) {
-            value += `\n📈 **Monthly Return:** $${item.monthlyReturn}`;
-        }
-        
-        embed.addFields({
-            name: `${item.emoji} ${item.name}`,
-            value: value,
-            inline: true
+    // Add property listings with better spacing for businesses
+    if (category === 'businesses') {
+        // For businesses, use non-inline fields with more spacing
+        selectedCategory.items.forEach((item, index) => {
+            let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
+            
+            if (item.monthlyReturn) {
+                value += `\n📈 **Monthly Return:** $${item.monthlyReturn}`;
+            }
+            
+            embed.addFields({
+                name: `${item.emoji} ${item.name}`,
+                value: value,
+                inline: false
+            });
         });
-    });
+    } else {
+        // For other categories, use inline fields
+        selectedCategory.items.forEach(item => {
+            let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
+            
+            embed.addFields({
+                name: `${item.emoji} ${item.name}`,
+                value: value,
+                inline: true
+            });
+        });
+    }
 
     // Create purchase buttons for each property
     const buttons = [];
