@@ -999,7 +999,7 @@ class OnboardingService {
         
         allBadges.forEach(badge => {
             if (!earnedBadgeNames.includes(badge.name)) {
-                opportunities.push(`• **${badge.name}** - Use \`${badge.command}\` to ${badge.description}`);
+                opportunities.push(`🎁 **${badge.name}** - Use \`${badge.command}\` to ${badge.description}`);
             }
         });
         

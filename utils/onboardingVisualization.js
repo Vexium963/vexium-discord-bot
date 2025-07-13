@@ -219,13 +219,13 @@ class OnboardingVisualization {
         
         // Badge-based recommendations
         if (!earnedBadgeNames.includes('Hard Worker')) {
-            recommendations.push('🎯 Complete more work tasks to earn the Hard Worker badge');
+            recommendations.push('🎁 Use `/work` to earn the Hard Worker badge');
         }
         if (!earnedBadgeNames.includes('Banker')) {
-            recommendations.push('💳 Open a bank account to earn the Banker badge');
+            recommendations.push('🎁 Use `/acc` to earn the Banker badge');
         }
         if (!earnedBadgeNames.includes('Profile Creator')) {
-            recommendations.push('✨ Customize your profile to earn the Profile Creator badge');
+            recommendations.push('🎁 Use `/profile` to earn the Profile Creator badge');
         }
         
         return recommendations.slice(0, 3); // Show top 3 recommendations
