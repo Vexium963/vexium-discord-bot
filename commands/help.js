@@ -21,7 +21,7 @@ module.exports = {
         ),
     
     async execute(interaction) {
-        const category = interaction.options?.getSubcommand?.() || interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
+        const category = interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
         
         console.log('Help command executed with category:', category);
         console.log('Interaction type:', interaction.isButton && interaction.isButton() ? 'Button' : 'Command');
