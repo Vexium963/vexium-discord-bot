@@ -133,28 +133,13 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        if (customId === 'confirm_name') {
-            await handleConfirmName(interaction);
+        if (customId.startsWith('select_')) {
+            await handleFieldSelection(interaction);
             return;
         }
         
-        if (customId === 'confirm_age') {
-            await handleConfirmAge(interaction);
-            return;
-        }
-        
-        if (customId === 'confirm_gender') {
-            await handleConfirmGender(interaction);
-            return;
-        }
-        
-        if (customId === 'confirm_race') {
-            await handleConfirmRace(interaction);
-            return;
-        }
-        
-        if (customId === 'confirm_location') {
-            await handleConfirmLocation(interaction);
+        if (customId.startsWith('confirm_')) {
+            await handleFieldConfirmation(interaction);
             return;
         }
         
@@ -211,28 +196,8 @@ async function handleModalSubmit(interaction) {
         }
         
         // Handle identity creation modals
-        if (customId === 'name_modal') {
-            await handleNameModal(interaction);
-            return;
-        }
-        
-        if (customId === 'age_modal') {
-            await handleAgeModal(interaction);
-            return;
-        }
-        
-        if (customId === 'gender_modal') {
-            await handleGenderModal(interaction);
-            return;
-        }
-        
-        if (customId === 'race_modal') {
-            await handleRaceModal(interaction);
-            return;
-        }
-        
-        if (customId === 'location_modal') {
-            await handleLocationModal(interaction);
+        if (customId.endsWith('_modal')) {
+            await handleFieldModal(interaction);
             return;
         }
         
@@ -754,260 +719,224 @@ async function handleSkipWallet(interaction) {
 
 // Identity Creation Flow Handlers
 async function handleCreateIdentity(interaction) {
-    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-    
-    const modal = new ModalBuilder()
-        .setCustomId('name_modal')
-        .setTitle('Step 1: Your Name');
-
-    const nameInput = new TextInputBuilder()
-        .setCustomId('full_name')
-        .setLabel('Full Name (First and Last)')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your full name')
-        .setRequired(true);
-
-    const actionRow = new ActionRowBuilder().addComponents(nameInput);
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-}
-
-async function handleNameModal(interaction) {
-    const fullName = interaction.fields.getTextInputValue('full_name');
-    
-    // Store temporarily in client userSessions
+    // Initialize user session
     if (!interaction.client.userSessions.has(interaction.user.id)) {
-        interaction.client.userSessions.set(interaction.user.id, {});
-    }
-    interaction.client.userSessions.get(interaction.user.id).fullName = fullName;
-    
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-    
-    const nameEmbed = new EmbedBuilder()
-        .setTitle('✅ Step 1 Complete: Name')
-        .setDescription(`**Name:** ${fullName}`)
-        .addFields(
-            { name: 'Next Step', value: 'Please confirm your age' }
-        )
-        .setColor('#00ff00')
-        .setTimestamp();
-
-    const actionRow = new ActionRowBuilder()
-        .addComponents(
-            new ButtonBuilder()
-                .setCustomId('confirm_age')
-                .setLabel('Confirm Age')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('🎂')
-        );
-
-    await interaction.reply({ embeds: [nameEmbed], components: [actionRow], ephemeral: true });
-}
-
-async function handleConfirmAge(interaction) {
-    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-    
-    const modal = new ModalBuilder()
-        .setCustomId('age_modal')
-        .setTitle('Step 2: Your Age');
-
-    const ageInput = new TextInputBuilder()
-        .setCustomId('age')
-        .setLabel('Age')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your age')
-        .setRequired(true);
-
-    const actionRow = new ActionRowBuilder().addComponents(ageInput);
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-}
-
-async function handleAgeModal(interaction) {
-    const age = interaction.fields.getTextInputValue('age');
-    const ageNum = parseInt(age);
-    
-    if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
-        return await interaction.reply({
-            content: '❌ Please enter a valid age between 1 and 120.',
-            ephemeral: true
+        interaction.client.userSessions.set(interaction.user.id, {
+            fullName: null,
+            age: null,
+            gender: null,
+            race: null,
+            location: null
         });
     }
-    
-    // Store temporarily
-    interaction.client.userSessions.get(interaction.user.id).age = ageNum;
-    
+
     const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
     
-    const ageEmbed = new EmbedBuilder()
-        .setTitle('✅ Step 2 Complete: Age')
-        .setDescription(`**Age:** ${age}`)
+    const session = interaction.client.userSessions.get(interaction.user.id);
+    
+    const identityEmbed = new EmbedBuilder()
+        .setTitle('🆔 Identity Creation Categories')
+        .setDescription('Click on each category to add your information. All fields are required.')
         .addFields(
-            { name: 'Next Step', value: 'Please confirm your gender' }
+            { name: '👤 Full Name', value: session.fullName ? `✅ ${session.fullName}` : '❌ Not set', inline: true },
+            { name: '🎂 Age', value: session.age ? `✅ ${session.age}` : '❌ Not set', inline: true },
+            { name: '⚧️ Gender', value: session.gender ? `✅ ${session.gender}` : '❌ Not set', inline: true },
+            { name: '🌍 Race/Ethnicity', value: session.race ? `✅ ${session.race}` : '❌ Not set', inline: true },
+            { name: '📍 Location', value: session.location ? `✅ ${session.location}` : '❌ Not set', inline: true }
         )
-        .setColor('#00ff00')
+        .setColor('#9945ff')
         .setTimestamp();
 
-    const actionRow = new ActionRowBuilder()
+    const actionRow1 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('confirm_gender')
-                .setLabel('Confirm Gender')
-                .setStyle(ButtonStyle.Primary)
+                .setCustomId('select_fullname')
+                .setLabel('Full Name')
+                .setStyle(session.fullName ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setEmoji('👤'),
+            new ButtonBuilder()
+                .setCustomId('select_age')
+                .setLabel('Age')
+                .setStyle(session.age ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setEmoji('🎂'),
+            new ButtonBuilder()
+                .setCustomId('select_gender')
+                .setLabel('Gender')
+                .setStyle(session.gender ? ButtonStyle.Success : ButtonStyle.Primary)
                 .setEmoji('⚧️')
         );
 
-    await interaction.reply({ embeds: [ageEmbed], components: [actionRow], ephemeral: true });
-}
-
-async function handleConfirmGender(interaction) {
-    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-    
-    const modal = new ModalBuilder()
-        .setCustomId('gender_modal')
-        .setTitle('Step 3: Your Gender');
-
-    const genderInput = new TextInputBuilder()
-        .setCustomId('gender')
-        .setLabel('Gender')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your gender')
-        .setRequired(true);
-
-    const actionRow = new ActionRowBuilder().addComponents(genderInput);
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-}
-
-async function handleGenderModal(interaction) {
-    const gender = interaction.fields.getTextInputValue('gender');
-    
-    // Store temporarily
-    interaction.client.userSessions.get(interaction.user.id).gender = gender;
-    
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-    
-    const genderEmbed = new EmbedBuilder()
-        .setTitle('✅ Step 3 Complete: Gender')
-        .setDescription(`**Gender:** ${gender}`)
-        .addFields(
-            { name: 'Next Step', value: 'Please confirm your race/ethnicity' }
-        )
-        .setColor('#00ff00')
-        .setTimestamp();
-
-    const actionRow = new ActionRowBuilder()
+    const actionRow2 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('confirm_race')
-                .setLabel('Confirm Race/Ethnicity')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('🌍')
-        );
-
-    await interaction.reply({ embeds: [genderEmbed], components: [actionRow], ephemeral: true });
-}
-
-async function handleConfirmRace(interaction) {
-    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-    
-    const modal = new ModalBuilder()
-        .setCustomId('race_modal')
-        .setTitle('Step 4: Your Race/Ethnicity');
-
-    const raceInput = new TextInputBuilder()
-        .setCustomId('race')
-        .setLabel('Race/Ethnicity')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your race/ethnicity')
-        .setRequired(true);
-
-    const actionRow = new ActionRowBuilder().addComponents(raceInput);
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-}
-
-async function handleRaceModal(interaction) {
-    const race = interaction.fields.getTextInputValue('race');
-    
-    // Store temporarily
-    interaction.client.userSessions.get(interaction.user.id).race = race;
-    
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-    
-    const raceEmbed = new EmbedBuilder()
-        .setTitle('✅ Step 4 Complete: Race/Ethnicity')
-        .setDescription(`**Race/Ethnicity:** ${race}`)
-        .addFields(
-            { name: 'Next Step', value: 'Please confirm your location' }
-        )
-        .setColor('#00ff00')
-        .setTimestamp();
-
-    const actionRow = new ActionRowBuilder()
-        .addComponents(
+                .setCustomId('select_race')
+                .setLabel('Race/Ethnicity')
+                .setStyle(session.race ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setEmoji('🌍'),
             new ButtonBuilder()
-                .setCustomId('confirm_location')
-                .setLabel('Confirm Location')
-                .setStyle(ButtonStyle.Primary)
+                .setCustomId('select_location')
+                .setLabel('Location')
+                .setStyle(session.location ? ButtonStyle.Success : ButtonStyle.Primary)
                 .setEmoji('📍')
         );
 
-    await interaction.reply({ embeds: [raceEmbed], components: [actionRow], ephemeral: true });
-}
-
-async function handleConfirmLocation(interaction) {
-    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
-    
-    const modal = new ModalBuilder()
-        .setCustomId('location_modal')
-        .setTitle('Step 5: Your Location');
-
-    const locationInput = new TextInputBuilder()
-        .setCustomId('location')
-        .setLabel('Location (City, State/Country)')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your location')
-        .setRequired(true);
-
-    const actionRow = new ActionRowBuilder().addComponents(locationInput);
-    modal.addComponents(actionRow);
-
-    await interaction.showModal(modal);
-}
-
-async function handleLocationModal(interaction) {
-    const location = interaction.fields.getTextInputValue('location');
-    
-    // Store temporarily
-    interaction.client.userSessions.get(interaction.user.id).location = location;
-    
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-    
-    const locationEmbed = new EmbedBuilder()
-        .setTitle('✅ Step 5 Complete: Location')
-        .setDescription(`**Location:** ${location}`)
-        .addFields(
-            { name: 'Final Step', value: 'Complete your identity creation' }
-        )
-        .setColor('#00ff00')
-        .setTimestamp();
-
-    const actionRow = new ActionRowBuilder()
+    const actionRow3 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
                 .setCustomId('complete_identity')
                 .setLabel('Complete Identity')
                 .setStyle(ButtonStyle.Success)
                 .setEmoji('🎉')
+                .setDisabled(!(session.fullName && session.age && session.gender && session.race && session.location))
         );
 
-    await interaction.reply({ embeds: [locationEmbed], components: [actionRow], ephemeral: true });
+    await interaction.reply({ 
+        embeds: [identityEmbed], 
+        components: [actionRow1, actionRow2, actionRow3] 
+    });
 }
+
+async function handleFieldSelection(interaction) {
+    const field = interaction.customId.split('_')[1]; // Extract field name from select_fieldname
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modals = {
+        fullname: {
+            title: 'Your Full Name',
+            customId: 'fullname_modal',
+            inputId: 'full_name',
+            label: 'Full Name (First and Last)',
+            placeholder: 'Enter your full name'
+        },
+        age: {
+            title: 'Your Age',
+            customId: 'age_modal',
+            inputId: 'age',
+            label: 'Age',
+            placeholder: 'Enter your age'
+        },
+        gender: {
+            title: 'Your Gender',
+            customId: 'gender_modal',
+            inputId: 'gender',
+            label: 'Gender',
+            placeholder: 'Enter your gender'
+        },
+        race: {
+            title: 'Your Race/Ethnicity',
+            customId: 'race_modal',
+            inputId: 'race',
+            label: 'Race/Ethnicity',
+            placeholder: 'Enter your race/ethnicity'
+        },
+        location: {
+            title: 'Your Location',
+            customId: 'location_modal',
+            inputId: 'location',
+            label: 'Location (City, State/Country)',
+            placeholder: 'Enter your location'
+        }
+    };
+
+    const modalConfig = modals[field];
+    if (!modalConfig) return;
+
+    const modal = new ModalBuilder()
+        .setCustomId(modalConfig.customId)
+        .setTitle(modalConfig.title);
+
+    const input = new TextInputBuilder()
+        .setCustomId(modalConfig.inputId)
+        .setLabel(modalConfig.label)
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder(modalConfig.placeholder)
+        .setRequired(true);
+
+    const actionRow = new ActionRowBuilder().addComponents(input);
+    modal.addComponents(actionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleFieldModal(interaction) {
+    const modalType = interaction.customId.split('_')[0]; // Extract field type from fieldname_modal
+    const fieldMap = {
+        fullname: 'fullName',
+        age: 'age',
+        gender: 'gender',
+        race: 'race',
+        location: 'location'
+    };
+
+    const inputMap = {
+        fullname: 'full_name',
+        age: 'age',
+        gender: 'gender',
+        race: 'race',
+        location: 'location'
+    };
+
+    const fieldName = fieldMap[modalType];
+    const inputId = inputMap[modalType];
+    
+    if (!fieldName || !inputId) return;
+
+    let value = interaction.fields.getTextInputValue(inputId);
+    
+    // Validate age specifically
+    if (modalType === 'age') {
+        const ageNum = parseInt(value);
+        if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+            return await interaction.reply({
+                content: '❌ Please enter a valid age between 1 and 120.',
+                ephemeral: true
+            });
+        }
+        value = ageNum;
+    }
+
+    // Store in session
+    if (!interaction.client.userSessions.has(interaction.user.id)) {
+        interaction.client.userSessions.set(interaction.user.id, {});
+    }
+    interaction.client.userSessions.get(interaction.user.id)[fieldName] = value;
+
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    
+    const confirmEmbed = new EmbedBuilder()
+        .setTitle(`✅ ${modalType.charAt(0).toUpperCase() + modalType.slice(1)} Set`)
+        .setDescription(`**${fieldName}:** ${value}`)
+        .addFields(
+            { name: 'Next Step', value: 'Click "Confirm" to save this information, or go back to edit other fields.' }
+        )
+        .setColor('#00ff00')
+        .setTimestamp();
+
+    const actionRow = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId(`confirm_${modalType}`)
+                .setLabel(`Confirm ${modalType.charAt(0).toUpperCase() + modalType.slice(1)}`)
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('✅'),
+            new ButtonBuilder()
+                .setCustomId('create_identity')
+                .setLabel('Back to Categories')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🔙')
+        );
+
+    await interaction.reply({ embeds: [confirmEmbed], components: [actionRow] });
+}
+
+async function handleFieldConfirmation(interaction) {
+    const fieldType = interaction.customId.split('_')[1]; // Extract field type from confirm_fieldname
+    
+    // Simply go back to the main category screen
+    await handleCreateIdentity(interaction);
+}
+
+
 
 async function handleCompleteIdentity(interaction) {
     try {
@@ -1069,9 +998,32 @@ async function handleCompleteIdentity(interaction) {
             .setTimestamp();
 
         await interaction.reply({ 
-            embeds: [completedEmbed],
-            ephemeral: true
+            embeds: [completedEmbed]
         });
+
+        // Close ticket after 10 seconds
+        setTimeout(async () => {
+            try {
+                await storage.updateTicket(interaction.channel.id, {
+                    status: 'closed'
+                });
+                
+                await interaction.followUp({
+                    content: '🎫 Identity verification complete! This ticket will close in 5 seconds.'
+                });
+                
+                setTimeout(async () => {
+                    try {
+                        await interaction.channel.delete();
+                    } catch (error) {
+                        console.error('Error deleting ticket channel:', error);
+                    }
+                }, 5000);
+                
+            } catch (error) {
+                console.error('Error closing ticket:', error);
+            }
+        }, 10000);
 
     } catch (error) {
         console.error('Error completing identity:', error);

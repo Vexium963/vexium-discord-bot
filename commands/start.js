@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, PermissionFlagsBits } = require('discord.js');
 const { storage } = require('../server/storage');
 
 module.exports = {
@@ -28,14 +28,64 @@ module.exports = {
                 });
             }
 
-            // Create identity creation embed
-            const identityEmbed = new EmbedBuilder()
-                .setTitle('🆔 Create Your Identity')
-                .setDescription('Welcome to Vexium! Click the button below to create your identity and get verified.')
+            // Get server info
+            const server = await storage.getServer(interaction.guild.id);
+            if (!server || !server.ticketCategoryId) {
+                return await interaction.reply({
+                    content: '❌ The server admin needs to set up the bot first. Please contact an administrator.',
+                    ephemeral: true
+                });
+            }
+
+            // Check if user already has an open ticket
+            const existingTicket = await storage.getTicket(`verification-${interaction.user.id}`);
+            if (existingTicket && existingTicket.status === 'open') {
+                const ticketChannel = interaction.guild.channels.cache.get(existingTicket.channelId);
+                if (ticketChannel) {
+                    return await interaction.reply({
+                        content: `⏳ You already have an open verification ticket: ${ticketChannel}`,
+                        ephemeral: true
+                    });
+                }
+            }
+
+            // Create ticket channel
+            const ticketChannel = await interaction.guild.channels.create({
+                name: `verification-${interaction.user.username}`,
+                type: ChannelType.GuildText,
+                parent: server.ticketCategoryId,
+                permissionOverwrites: [
+                    {
+                        id: interaction.guild.id,
+                        deny: [PermissionFlagsBits.ViewChannel],
+                    },
+                    {
+                        id: interaction.user.id,
+                        allow: [
+                            PermissionFlagsBits.ViewChannel,
+                            PermissionFlagsBits.SendMessages,
+                            PermissionFlagsBits.ReadMessageHistory,
+                        ],
+                    },
+                ],
+            });
+
+            // Create ticket record
+            await storage.createTicket({
+                userId: user.id,
+                channelId: ticketChannel.id,
+                subject: 'Identity Verification',
+                status: 'open'
+            });
+
+            // Create welcome embed for ticket
+            const welcomeEmbed = new EmbedBuilder()
+                .setTitle('🎫 Welcome to Your Identity Verification Ticket')
+                .setDescription('This is your private verification channel. Click the button below to start creating your identity.')
                 .addFields(
-                    { name: '📋 What You\'ll Need', value: '• Full Name\n• Age\n• Gender\n• Race/Ethnicity\n• Location', inline: false },
-                    { name: '👛 After Identity', value: 'You can link your Phantom wallet using `,linkwallet`', inline: false },
-                    { name: '🔒 Privacy', value: 'Your information is kept secure and private', inline: false }
+                    { name: '📋 What You\'ll Provide', value: '• Full Name\n• Age\n• Gender\n• Race/Ethnicity\n• Location', inline: false },
+                    { name: '👛 After Verification', value: 'You can link your Phantom wallet using `,linkwallet`', inline: false },
+                    { name: '🔒 Privacy', value: 'This channel is private and secure', inline: false }
                 )
                 .setColor('#9945ff')
                 .setTimestamp();
@@ -45,22 +95,33 @@ module.exports = {
                 .addComponents(
                     new ButtonBuilder()
                         .setCustomId('create_identity')
-                        .setLabel('Create Identity')
+                        .setLabel('Create Your Identity')
                         .setStyle(ButtonStyle.Primary)
-                        .setEmoji('🆔')
+                        .setEmoji('🆔'),
+                    new ButtonBuilder()
+                        .setCustomId('close_ticket')
+                        .setLabel('Close Ticket')
+                        .setStyle(ButtonStyle.Danger)
+                        .setEmoji('❌')
                 );
 
-            // Send identity creation message
-            await interaction.reply({ 
-                embeds: [identityEmbed], 
-                components: [actionRow],
+            // Send welcome message to ticket channel
+            await ticketChannel.send({ 
+                content: `<@${interaction.user.id}>`, 
+                embeds: [welcomeEmbed], 
+                components: [actionRow] 
+            });
+
+            // Reply to user with ticket link
+            await interaction.reply({
+                content: `🎫 Your identity verification ticket has been created! Continue in ${ticketChannel}`,
                 ephemeral: true
             });
 
         } catch (error) {
-            console.error('Error starting identity creation:', error);
+            console.error('Error creating verification ticket:', error);
             await interaction.reply({
-                content: '❌ There was an error starting the identity creation process. Please try again.',
+                content: '❌ There was an error creating your verification ticket. Please try again or contact an administrator.',
                 ephemeral: true
             });
         }
