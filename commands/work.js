@@ -106,7 +106,7 @@ module.exports = {
                 .setTitle('💼 Choose Your Work')
                 .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
                 .addFields(
-                    { name: '💰 Reward', value: `$${currentJob.usdReward[0].toFixed(2)} - $${currentJob.usdReward[1].toFixed(2)}`, inline: true },
+                    { name: '💰 Reward', value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
                     { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
                     { name: '📊 Page', value: `${currentPage + 1} / ${workActivities.length}`, inline: true }
                 )
@@ -175,7 +175,7 @@ module.exports = {
                     .setTitle('💼 Choose Your Work')
                     .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
                     .addFields(
-                        { name: '💰 Reward', value: `$${currentJob.usdReward[0].toFixed(2)} - $${currentJob.usdReward[1].toFixed(2)}`, inline: true },
+                        { name: '💰 Reward', value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
                         { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
                         { name: '📊 Page', value: `${newPage + 1} / ${workActivities.length}`, inline: true }
                     )
@@ -312,8 +312,8 @@ module.exports = {
                     .setDescription(randomMessage)
                     .addFields(
                         { name: '💰 Earned', value: `${tokenAmount.toFixed(2)} Vexium`, inline: true },
-                        { name: '💵 USD Value', value: `$${usdAmount.toFixed(2)}`, inline: true },
-                        { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true }
+                        { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
+                        { name: '🎯 Next Job', value: 'Use `/work` to work again!', inline: true }
                     )
                     .setColor('#00ff00')
                     .setFooter({ text: 'Keep grinding! 💪' })

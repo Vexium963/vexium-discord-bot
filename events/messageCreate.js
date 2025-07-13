@@ -283,6 +283,8 @@ async function handleGuildMessage(message) {
                     reply: async (content) => {
                         if (typeof content === 'string') {
                             return await message.reply(content);
+                        } else if (content.embeds && content.components) {
+                            return await message.reply({ embeds: content.embeds, components: content.components });
                         } else if (content.embeds) {
                             return await message.reply({ embeds: content.embeds });
                         } else {

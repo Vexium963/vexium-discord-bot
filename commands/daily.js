@@ -26,8 +26,8 @@ module.exports = {
                     .setTitle('🔗 Wallet Required')
                     .setDescription('Link your Phantom wallet to claim daily rewards!')
                     .addFields(
-                        { name: '💎 Daily Rewards', value: '$0.50 base + streak bonus', inline: true },
-                        { name: '🔥 Streak Bonus', value: '+$0.05 per day (max $2.50)', inline: true },
+                        { name: '💎 Daily Rewards', value: `${tokenManager.usdToTokens(0.50).toFixed(0)} Vexium base + streak bonus`, inline: true },
+                        { name: '🔥 Streak Bonus', value: `+${tokenManager.usdToTokens(0.05).toFixed(0)} per day (max ${tokenManager.usdToTokens(2.50).toFixed(0)})`, inline: true },
                         { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
                     )
                     .setColor('#ff6b6b')
@@ -43,6 +43,7 @@ module.exports = {
             const lastClaim = wallet.lastDailyClaim ? new Date(wallet.lastDailyClaim) : null;
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const currentStreak = wallet.dailyStreak || 0;
             
             if (lastClaim && lastClaim >= today) {
                 const tomorrow = new Date(today);
@@ -56,7 +57,7 @@ module.exports = {
                     .setDescription('You\'ve already claimed your daily reward today!')
                     .addFields(
                         { name: '🔄 Next Claim', value: `${hours}h ${minutes}m`, inline: true },
-                        { name: '🔥 Current Streak', value: `${currentStreak || 0} days`, inline: true },
+                        { name: '🔥 Current Streak', value: `${currentStreak} days`, inline: true },
                         { name: '💡 Tip', value: 'Come back tomorrow for more rewards!', inline: true }
                     )
                     .setColor('#ffa500')
@@ -71,7 +72,6 @@ module.exports = {
             // Calculate daily reward using USD-based system
             const tokenManager = interaction.client.tokenManager;
             const baseUsdReward = tokenManager.USD_REWARDS.DAILY; // $0.50
-            const currentStreak = wallet.dailyStreak || 0;
             const streakBonusUsd = Math.min(currentStreak * 0.05, 2.50); // Max $2.50 bonus
             const totalUsdReward = baseUsdReward + streakBonusUsd;
             
