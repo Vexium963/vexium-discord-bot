@@ -57,9 +57,14 @@ module.exports = {
             yesterday.setDate(yesterday.getDate() - 1);
             const newStreak = (lastClaim && lastClaim >= yesterday) ? currentStreak + 1 : 1;
 
-            // Distribute real tokens to user's wallet
-            const vexiumService = interaction.client.vexiumService;
-            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, totalReward);
+            // Distribute real tokens using token manager
+            const tokenManager = interaction.client.tokenManager;
+            const distribution = await tokenManager.addTokens(
+                interaction.user.id,
+                totalReward,
+                `Daily reward claim - Day ${newStreak}`,
+                'daily_reward'
+            );
             
             if (!distribution.success) {
                 return await interaction.reply({
@@ -68,25 +73,16 @@ module.exports = {
                 });
             }
 
-            // Update wallet with reward
-            const newBalance = parseFloat(wallet.balance || '0') + totalReward;
+            // Update wallet with daily claim data
             await storage.updateWallet(user.id, {
-                balance: newBalance.toString(),
                 lastDailyClaim: now.toISOString(),
                 dailyStreak: newStreak
             });
 
-            // Create transaction record
-            await storage.createTransaction({
-                toUserId: user.id,
-                amount: totalReward.toString(),
-                type: 'reward',
-                status: 'completed',
-                description: `Daily reward claim - Day ${newStreak}`,
-                reference: distribution.txHash || `daily_${user.id}_${Date.now()}`
-            });
-
             // Create success embed
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
             const embed = new EmbedBuilder()
                 .setTitle('🎉 Daily Reward Claimed!')
                 .setDescription(`You've successfully claimed your daily Vexium tokens!`)
@@ -95,7 +91,7 @@ module.exports = {
                     { name: '🔥 Streak Bonus', value: `${streakBonus} VXM`, inline: true },
                     { name: '✨ Total Earned', value: `${totalReward} VXM`, inline: true },
                     { name: '📊 Daily Streak', value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                    { name: '💼 New Balance', value: `${newBalance.toFixed(2)} VXM`, inline: true },
+                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
                     { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
                 )
                 .setColor('#00ff88')
@@ -103,10 +99,10 @@ module.exports = {
                 .setFooter({ text: 'Come back tomorrow for more rewards!' });
 
             // Add transaction info if real distribution occurred
-            if (distribution.txHash && distribution.txHash !== 'simulated_' + Date.now()) {
+            if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {
                 embed.addFields({
                     name: '🔗 Transaction', 
-                    value: `[View on Solscan](${distribution.explorerUrl || `https://solscan.io/tx/${distribution.txHash}`})`,
+                    value: `[View on Solscan](${distribution.explorerUrl})`,
                     inline: false
                 });
             }

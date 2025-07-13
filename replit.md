@@ -132,3 +132,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Configuration System**: Added /configure command for secure token setup through Discord
 - **Real Token Distribution**: Integrated actual Solana token transfers from treasury wallet
 - **Bot Commands**: Total of 16 commands including daily, work, walletbalance, and configure
+- **Universal Token Integration**: All economy commands now use real token distribution system
+- **Token Manager**: Centralized token management for all commands (daily, work, risk, banking, marketplace)
+- **Risk Commands**: Updated rob, launder, slut commands to use real token transfers with penalties/rewards
+- **Bot Owner Configuration**: Configure command restricted to bot owner only, affects all servers globally

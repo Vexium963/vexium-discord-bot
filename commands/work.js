@@ -105,9 +105,14 @@ module.exports = {
             // Calculate random reward
             const reward = Math.floor(Math.random() * (activity.reward[1] - activity.reward[0] + 1)) + activity.reward[0];
             
-            // Distribute real tokens to user's wallet
-            const vexiumService = interaction.client.vexiumService;
-            const distribution = await vexiumService.distributeTokens(wallet.phantomAddress, reward);
+            // Distribute real tokens using token manager
+            const tokenManager = interaction.client.tokenManager;
+            const distribution = await tokenManager.addTokens(
+                interaction.user.id,
+                reward,
+                `Work reward - ${activity.name}`,
+                'work_reward'
+            );
             
             if (!distribution.success) {
                 return await interaction.reply({
@@ -116,25 +121,11 @@ module.exports = {
                 });
             }
 
-            // Update wallet balance
-            const newBalance = parseFloat(wallet.balance || '0') + reward;
-            
             // Update work times
             lastWork[activityName] = now.toISOString();
             
             await storage.updateWallet(user.id, {
-                balance: newBalance.toString(),
                 lastWorkTimes: JSON.stringify(lastWork)
-            });
-
-            // Create transaction record
-            await storage.createTransaction({
-                toUserId: user.id,
-                amount: reward.toString(),
-                type: 'reward',
-                status: 'completed',
-                description: `Work reward - ${activity.name}`,
-                reference: distribution.txHash || `work_${activityName}_${user.id}_${Date.now()}`
             });
 
             // Work completion messages
@@ -155,7 +146,7 @@ module.exports = {
                 .addFields(
                     { name: '💼 Activity', value: activity.name, inline: true },
                     { name: '💰 Earned', value: `${reward} VXM`, inline: true },
-                    { name: '💼 New Balance', value: `${newBalance.toFixed(2)} VXM`, inline: true },
+                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
                     { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false }
                 )
                 .setColor('#00ff88')
@@ -166,7 +157,7 @@ module.exports = {
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {
                 embed.addFields({
                     name: '🔗 Transaction', 
-                    value: `[View on Solscan](${distribution.explorerUrl || `https://solscan.io/tx/${distribution.txHash}`})`,
+                    value: `[View on Solscan](${distribution.explorerUrl})`,
                     inline: false
                 });
             }
