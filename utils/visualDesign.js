@@ -127,7 +127,7 @@ class VisualDesignSystem {
 
         // Simple Discord-friendly banners
         this.banners = {
-            vexium: `🌟 **V E X I U M** 🌟\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💎 Premium Discord Bot 💎`,
+            vexium: `⭐ **V E X I U M** ⭐\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💎 Premium Discord Economy 💎`,
             
             economy: `💰 **E C O N O M Y   S Y S T E M** 💰\n═══════════════════════════════\n🏆 Build Your Fortune 🏆`,
             
@@ -258,9 +258,13 @@ class VisualDesignSystem {
      * Create a premium help menu
      */
     createHelpMenu(user) {
+        const starEmoji = this.getEmoji('star');
+        const diamondEmoji = this.getEmoji('diamond');
+        const customBanner = `${starEmoji} **V E X I U M** ${starEmoji}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${diamondEmoji} Premium Discord Economy ${diamondEmoji}`;
+        
         const embed = new EmbedBuilder()
             .setTitle(`${this.getEmoji('info')} VEXIUM COMMAND CENTER`)
-            .setDescription(`${this.banners.vexium}\n\n**Welcome to the most advanced Discord economy bot!**\n\n🔹 **Command Formats:** \`/command\` or \`,command\`\n🔹 **Need help?** Click the buttons below!`)
+            .setDescription(`${customBanner}\n\n**Welcome to the most advanced Discord economy bot!**\n\n🔹 **Command Formats:** \`/command\` or \`,command\`\n🔹 **Need help?** Click the buttons below!`)
             .setColor(this.colors.vexium)
             .addFields(
                 { 
