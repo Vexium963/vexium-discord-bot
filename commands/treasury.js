@@ -52,13 +52,13 @@ module.exports = {
                         inline: false
                     },
                     {
-                        name: '🔧 Setup Options',
-                        value: '**Full Control (Recommended):**\n1. Create token and mint 100% to your wallet\n2. Set up liquidity (20-40% of supply)\n3. Keep remainder for treasury/distributions\n\n**Limited Budget:**\n1. Create token with smaller initial supply\n2. Mint what you can afford to treasury\n3. Expand supply later as needed',
+                        name: '🔧 Token Creation Steps',
+                        value: '**Step 1:** Create token (costs ~$50-200)\n**Step 2:** Mint tokens to your wallets (FREE)\n  - 60% to treasury wallet\n  - 40% to your personal wallet\n**Step 3:** Add liquidity for trading (optional)\n  - Use some of your 40% for liquidity pools\n  - Only costs the SOL you pair with tokens',
                         inline: false
                     },
                     {
-                        name: '💡 Budget-Friendly Approach',
-                        value: 'Start with a smaller supply (e.g., 10M tokens) that you can fully control, then increase supply as your project grows. You control the minting process.',
+                        name: '💡 Token Creation Reality',
+                        value: 'You don\'t BUY tokens when creating them - you MINT them for free! You only pay creation fees (~$50-200) and liquidity costs if you want trading.',
                         inline: false
                     },
                     {

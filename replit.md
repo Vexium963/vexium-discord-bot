@@ -10,7 +10,7 @@ Preferred communication style: Simple, everyday language.
 Command format: Both slash commands (/) and prefix commands (,) supported for accessibility.
 Wallet linking: Users prefer seamless wallet address input functionality.
 Token configuration: Only bot owner can configure global token settings (not server admins).
-Token creation understanding: User understands that creating a custom token requires manually minting tokens to treasury wallet (not automatic 100% supply allocation).
+Token creation understanding: User understands that token creation involves FREE minting to chosen wallets during creation (not buying tokens after creation).
 
 ## System Architecture
 
