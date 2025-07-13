@@ -954,21 +954,24 @@ async function handleCompleteIdentity(interaction) {
             });
         }
 
-        // Create profile
+        // Create profile  
+        const nameParts = userSession.fullName.split(' ');
+        const firstName = nameParts[0];
+        const lastName = nameParts.slice(1).join(' ') || '';
+        
         await storage.createProfile({
             userId: user.id,
-            fullName: userSession.fullName,
+            firstName: firstName,
+            lastName: lastName,
             age: userSession.age,
             gender: userSession.gender,
-            race: userSession.race,
-            location: userSession.location,
-            isVerified: true
+            race: userSession.race
         });
 
         // Create wallet
         await storage.createWallet({
             userId: user.id,
-            balance: '0',
+            vexiumBalance: '0',
             phantomAddress: null,
             isLinked: false
         });
@@ -986,7 +989,6 @@ async function handleCompleteIdentity(interaction) {
                 { name: '✅ Age', value: userSession.age.toString(), inline: true },
                 { name: '✅ Gender', value: userSession.gender, inline: true },
                 { name: '✅ Race/Ethnicity', value: userSession.race, inline: true },
-                { name: '✅ Location', value: userSession.location, inline: true },
                 { name: '💰 Starting Balance', value: '0 VXM', inline: true },
                 { name: '🎯 Next Steps', value: 'Use `,linkwallet` to connect your Phantom wallet\nUse `,help` to see all available commands' }
             )
