@@ -14,6 +14,8 @@ module.exports = {
                     { name: 'Marketplace', value: 'marketplace' },
                     { name: 'Profile', value: 'profile' },
                     { name: 'Risk', value: 'risk' },
+                    { name: 'NFT', value: 'nft' },
+                    { name: 'Utility', value: 'utility' },
                     { name: 'Admin', value: 'admin' }
                 )
         ),
@@ -31,43 +33,52 @@ module.exports = {
 
 async function showMainHelp(interaction) {
     const helpEmbed = new EmbedBuilder()
-        .setTitle('🤖 Vexium Bot - Command Help')
-        .setDescription('**Available Command Formats:**\n`/command` (Slash Commands)\n`,command` (Prefix Commands)\n\n**Command Categories:**')
+        .setTitle('Vexium Bot Commands')
+        .setDescription('Choose a category to view available commands\n\n**Command Formats:** `/command` or `,command`')
         .addFields(
             {
-                name: '💰 Economy Commands',
-                value: '`,help economy` - Basic economy features\n`/economy`, `,economy` - Balance, daily rewards, transfer',
+                name: '💰 Economy',
+                value: '`/help economy`\nDaily rewards, work, balance',
                 inline: true
             },
             {
-                name: '🏦 Banking Commands', 
-                value: '`,help banking` - Banking system\n`/banking`, `,banking` - Deposits, loans, investments',
+                name: '🏦 Banking',
+                value: '`/help banking`\nAccount, deposits, loans, investments',
                 inline: true
             },
             {
-                name: '🛒 Marketplace Commands',
-                value: '`,help marketplace` - Trading system\n`/marketplace`, `,marketplace` - Buy, sell, auction items',
+                name: '🛒 Marketplace',
+                value: '`/help marketplace`\nBuy, sell, auction items',
                 inline: true
             },
             {
-                name: '👤 Profile Commands',
-                value: '`,help profile` - User profiles\n`/profile`, `,profile` - Create and manage profiles',
+                name: '👤 Profile',
+                value: '`/help profile`\nUser profiles, customization',
                 inline: true
             },
             {
-                name: '🎲 Risk Commands',
-                value: '`,help risk` - Risk-based activities\n`/risk`, `,risk` - Rob, heist, money games',
+                name: '🎲 Risk',
+                value: '`/help risk`\nRob, heist, gambling',
                 inline: true
             },
             {
-                name: '⚙️ Admin Commands',
-                value: '`,help admin` - Server management\n`/admin`, `,admin` - Bot setup, user management',
+                name: '🎨 NFT',
+                value: '`/help nft`\nCreate, trade, collections',
+                inline: true
+            },
+            {
+                name: '🔧 Utility',
+                value: '`/help utility`\nWallet, leaderboard, purge',
+                inline: true
+            },
+            {
+                name: '⚙️ Admin',
+                value: '`/help admin`\nServer management',
                 inline: true
             }
         )
-        .setColor('#9945ff')
-        .setFooter({ text: 'Use ,help [category] or /help [category] for detailed command info' })
-        .setTimestamp();
+        .setColor('#2f3136')
+        .setFooter({ text: 'Use /help [category] for detailed commands' });
 
     await interaction.reply({ embeds: [helpEmbed] });
 }

@@ -269,6 +269,51 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle purge command
+        if (commandName === 'purge') {
+            const purgeCommand = message.client.commands.get('purge');
+            if (purgeCommand) {
+                const mockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    message: message,
+                    args: args,
+                    deferred: false,
+                    replied: false,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async (options) => {
+                        // For prefix commands, just send typing
+                        await message.channel.sendTyping();
+                        mockInteraction.deferred = true;
+                        return;
+                    },
+                    editReply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    }
+                };
+                
+                await purgeCommand.execute(mockInteraction);
+                return;
+            }
+        }
+        
         // Handle work command
         if (commandName === 'work') {
             const workCommand = message.client.commands.get('work');
