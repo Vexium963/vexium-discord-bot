@@ -2961,12 +2961,12 @@ async function handleRealEstateCategorySelect(interaction) {
             name: '🏢 Businesses',
             emoji: '🏢',
             items: [
-                { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚' },
-                { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕' },
-                { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️' },
-                { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻' },
-                { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢' },
-                { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼' }
+                { name: 'Food Truck', price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 15 },
+                { name: 'Coffee Shop', price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 45 },
+                { name: 'Restaurant', price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 120 },
+                { name: 'Tech Startup', price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 220 },
+                { name: 'Real Estate Agency', price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 350 },
+                { name: 'Investment Firm', price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 1200 }
             ]
         }
     };
@@ -2988,9 +2988,17 @@ async function handleRealEstateCategorySelect(interaction) {
 
     // Add property listings
     selectedCategory.items.forEach(item => {
+        let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
+        
+        // Add monthly return for businesses
+        if (item.monthlyReturn) {
+            const roi = ((item.monthlyReturn * 12) / item.price * 100).toFixed(1);
+            value += `\n📈 **Monthly Return:** $${item.monthlyReturn} (${roi}% ROI)`;
+        }
+        
         embed.addFields({
             name: `${item.emoji} ${item.name}`,
-            value: `**Price:** $${item.price}\n**Description:** ${item.description}`,
+            value: value,
             inline: true
         });
     });
@@ -3103,12 +3111,12 @@ async function handleRealEstateButtons(interaction) {
                 'Supercar': { price: 1000, description: 'Exclusive supercar for the elite', emoji: '🏎️' },
                 'Yacht': { price: 2500, description: 'Luxury yacht for ocean adventures', emoji: '🛥️' },
                 'Private Jet': { price: 8000, description: 'Personal aircraft for ultimate luxury', emoji: '✈️' },
-                'Food Truck': { price: 200, description: 'Mobile food business startup', emoji: '🚚' },
-                'Coffee Shop': { price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕' },
-                'Restaurant': { price: 1200, description: 'Full-service restaurant business', emoji: '🍽️' },
-                'Tech Startup': { price: 2000, description: 'Innovative technology company', emoji: '💻' },
-                'Real Estate Agency': { price: 3000, description: 'Property management business', emoji: '🏢' },
-                'Investment Firm': { price: 10000, description: 'Elite financial services company', emoji: '💼' }
+                'Food Truck': { price: 200, description: 'Mobile food business startup', emoji: '🚚', monthlyReturn: 15 },
+                'Coffee Shop': { price: 500, description: 'Cozy neighborhood coffee shop', emoji: '☕', monthlyReturn: 45 },
+                'Restaurant': { price: 1200, description: 'Full-service restaurant business', emoji: '🍽️', monthlyReturn: 120 },
+                'Tech Startup': { price: 2000, description: 'Innovative technology company', emoji: '💻', monthlyReturn: 220 },
+                'Real Estate Agency': { price: 3000, description: 'Property management business', emoji: '🏢', monthlyReturn: 350 },
+                'Investment Firm': { price: 10000, description: 'Elite financial services company', emoji: '💼', monthlyReturn: 1200 }
             };
 
             const property = propertyMap[propertyName];
