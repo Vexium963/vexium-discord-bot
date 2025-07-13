@@ -209,39 +209,56 @@ async function handleTokenConfigModal(interaction) {
         // Validate treasury wallet
         new PublicKey(treasuryWallet);
         
-        // Validate private key format - accept multiple formats
+        // Validate private key format - try multiple formats
         let testKeypair;
-        try {
-            if (privateKey.startsWith('[') && privateKey.endsWith(']')) {
-                // JSON array format
+        let formatAttempts = [];
+        
+        // First try JSON array format
+        if (privateKey.startsWith('[') && privateKey.endsWith(']')) {
+            try {
                 const keyArray = JSON.parse(privateKey);
                 if (!Array.isArray(keyArray) || keyArray.length !== 64) {
                     throw new Error('Private key array must have 64 numbers');
                 }
                 testKeypair = Keypair.fromSecretKey(new Uint8Array(keyArray));
-            } else if (privateKey.length >= 87 && privateKey.length <= 88) {
-                // Base58 format (common Solana format) - allow 87-88 characters
-                try {
-                    const decoded = bs58.decode(privateKey);
-                    if (decoded.length !== 64) {
-                        throw new Error('Base58 decoded key must be 64 bytes');
-                    }
-                    testKeypair = Keypair.fromSecretKey(decoded);
-                } catch (bs58Error) {
-                    throw new Error('Invalid Base58 private key format');
-                }
-            } else if (privateKey.length === 128) {
-                // Hex format
-                const keyBytes = Buffer.from(privateKey, 'hex');
-                if (keyBytes.length !== 64) {
-                    throw new Error('Hex key must be 64 bytes');
-                }
-                testKeypair = Keypair.fromSecretKey(keyBytes);
-            } else {
-                throw new Error(`Invalid private key format. Length: ${privateKey.length}. Expected: Base58 (87-88 chars), Hex (128 chars), or JSON array [1,2,3,...]`);
+            } catch (jsonError) {
+                formatAttempts.push(`JSON array: ${jsonError.message}`);
             }
-        } catch (parseError) {
-            throw new Error(`Invalid private key format: ${parseError.message}`);
+        }
+        
+        // Try Base58 format if not already successful
+        if (!testKeypair) {
+            try {
+                const decoded = bs58.decode(privateKey);
+                if (decoded.length === 64) {
+                    testKeypair = Keypair.fromSecretKey(decoded);
+                } else {
+                    formatAttempts.push(`Base58: Decoded to ${decoded.length} bytes, expected 64`);
+                }
+            } catch (bs58Error) {
+                formatAttempts.push(`Base58: ${bs58Error.message}`);
+            }
+        }
+        
+        // Try Hex format if not already successful
+        if (!testKeypair && privateKey.length === 128) {
+            try {
+                const keyBytes = Buffer.from(privateKey, 'hex');
+                if (keyBytes.length === 64) {
+                    testKeypair = Keypair.fromSecretKey(keyBytes);
+                } else {
+                    formatAttempts.push(`Hex: Decoded to ${keyBytes.length} bytes, expected 64`);
+                }
+            } catch (hexError) {
+                formatAttempts.push(`Hex: ${hexError.message}`);
+            }
+        }
+        
+        // If none worked, provide detailed error
+        if (!testKeypair) {
+            console.log('Private key length:', privateKey.length);
+            console.log('Format attempts:', formatAttempts);
+            throw new Error(`Unable to parse private key (length: ${privateKey.length}). Attempts: ${formatAttempts.join(', ')}`);
         }
         
         // Verify treasury wallet matches private key
