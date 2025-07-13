@@ -406,7 +406,9 @@ class OnboardingService {
      */
     async getUserBadges(userId) {
         try {
+            // Use the storage method that already handles Discord ID conversion
             const userBadges = await this.storage.getUserBadges(userId);
+            console.log('Raw user achievement badges data:', userBadges);
             
             const badges = userBadges.map(userBadge => ({
                 id: userBadge.badge.id,
@@ -419,6 +421,9 @@ class OnboardingService {
                 reward: userBadge.badge.reward,
                 awardedAt: userBadge.earnedAt
             }));
+            
+            console.log('Processed badges:', badges);
+            console.log('Badge count:', badges.length);
 
             return {
                 success: true,
@@ -469,8 +474,10 @@ class OnboardingService {
         const currentStep = progress.currentStepData;
         
         // Get user's earned badges
+        console.log('Looking up badges for userId:', userId);
         const badgesResult = await this.getUserBadges(userId);
         const earnedBadges = badgesResult.success ? badgesResult.badges : [];
+        console.log('Onboarding embed - earned badges:', earnedBadges);
         
         // Create progress bar
         const progressBar = this.createProgressBar(progress.progressPercentage);
@@ -483,10 +490,20 @@ class OnboardingService {
 
         if (progress.isCompleted) {
             embed.addFields({
-                name: '✅ Onboarding Complete',
-                value: `You've successfully completed all **${progress.totalSteps}** onboarding steps.\n\n**Achievements Unlocked:**\n${this.formatEarnedBadges(earnedBadges)}\n\n**Status:** Certified Vexium User\n**Next Steps:** Explore advanced features and start earning!`,
+                name: '✅ Onboarding Steps Complete',
+                value: `You've successfully completed all **${progress.totalSteps}** onboarding steps.\n\n**Achievements Earned:** ${earnedBadges.length} badges\n${this.formatEarnedBadges(earnedBadges)}\n\n**Status:** Certified Vexium User`,
                 inline: false
             });
+            
+            // Show remaining badge opportunities
+            const remainingBadges = this.getRemainingBadgeOpportunities(earnedBadges);
+            if (remainingBadges.length > 0) {
+                embed.addFields({
+                    name: '🎯 More Badges Available',
+                    value: remainingBadges.join('\n'),
+                    inline: false
+                });
+            }
         } else if (currentStep) {
             embed.addFields(
                 {
@@ -942,6 +959,34 @@ class OnboardingService {
         });
         
         return grouped;
+    }
+
+    /**
+     * Get remaining badge opportunities
+     */
+    getRemainingBadgeOpportunities(earnedBadges) {
+        const earnedBadgeNames = earnedBadges.map(badge => badge.name);
+        const opportunities = [];
+        
+        // Define all available badges and how to earn them
+        const allBadges = [
+            { name: 'Early Adopter', command: '/daily', description: 'Claim daily rewards' },
+            { name: 'Hard Worker', command: '/work', description: 'Complete work tasks' },
+            { name: 'Banker', command: '/acc', description: 'Open bank account' },
+            { name: 'Profile Creator', command: '/profile', description: 'Customize your profile' },
+            { name: 'Investor', command: '/invest', description: 'Make investments' },
+            { name: 'Risk Taker', command: '/rob', description: 'Take risks for rewards' },
+            { name: 'Marketplace User', command: '/marketplace', description: 'Buy items from marketplace' },
+            { name: 'Vexium Master', command: 'Complete onboarding', description: 'Finish all onboarding steps' }
+        ];
+        
+        allBadges.forEach(badge => {
+            if (!earnedBadgeNames.includes(badge.name)) {
+                opportunities.push(`• **${badge.name}** - Use \`${badge.command}\` to ${badge.description}`);
+            }
+        });
+        
+        return opportunities;
     }
 
 
