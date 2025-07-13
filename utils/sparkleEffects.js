@@ -262,10 +262,17 @@ class SparkleEffects {
             const milestone = this.milestoneEffects[milestoneType];
             const shareEmoji = this.emojiManager?.get('FireworkStars') || '📢';
             
-            await interaction.reply({
-                content: `${shareEmoji} **ACHIEVEMENT SHARED!** ${shareEmoji}\n\n🏆 **${interaction.user.username}** has reached: **${milestone.title}**\n\n${milestone.description}\n\n${this.getSparkleFrame(0)} Congratulations! ${this.getSparkleFrame(1)}`,
-                ephemeral: false
-            });
+            if (milestone) {
+                await interaction.reply({
+                    content: `${shareEmoji} **ACHIEVEMENT SHARED!** ${shareEmoji}\n\n🏆 **${interaction.user.username}** has reached: **${milestone.title}**\n\n${milestone.description}\n\n${this.getSparkleFrame(0)} Congratulations! ${this.getSparkleFrame(1)}`,
+                    ephemeral: false
+                });
+            } else {
+                await interaction.reply({
+                    content: `${shareEmoji} **ACHIEVEMENT SHARED!** ${shareEmoji}\n\n🏆 **${interaction.user.username}** has reached a milestone!\n\n${this.getSparkleFrame(0)} Congratulations! ${this.getSparkleFrame(1)}`,
+                    ephemeral: false
+                });
+            }
         }
     }
     

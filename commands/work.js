@@ -393,18 +393,15 @@ module.exports = {
                     }
                 }
                 
-                // Trigger sparkle effects for first-time milestones
+                // Trigger sparkle effects for first-time work milestone (only once ever)
                 if (interaction.client.sparkleEffects) {
                     const { storage } = require('../server/storage');
                     
-                    // Check for first work milestone
-                    const isFirstWork = await interaction.client.sparkleEffects.checkFirstTimeMilestone(
-                        interaction.user.id, 
-                        'first_work', 
-                        storage
-                    );
+                    // Check if this is the user's first work command ever
+                    const wallet = await storage.getWallet(user.id);
+                    const hasWorkedBefore = wallet && wallet.lastWorkTimes && wallet.lastWorkTimes !== '{}';
                     
-                    if (isFirstWork) {
+                    if (!hasWorkedBefore) {
                         await interaction.client.sparkleEffects.triggerMilestoneSparkle(
                             interaction, 
                             'first_work', 
