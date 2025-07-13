@@ -69,7 +69,7 @@ module.exports = {
             balance: newBankBalanceDeposit.toString()
         });
 
-        const successEmoji = interaction.client.emojiManager?.get('SparkleStars') || '💰';
+        const successEmoji = interaction.client.emojiManager?.get('5StarsYellow') || '💰';
         const bankEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
         
         const depositEmbed = new EmbedBuilder()

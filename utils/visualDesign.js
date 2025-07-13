@@ -33,18 +33,18 @@ class VisualDesignSystem {
         this.emojiMappings = {
             // Currency & Economy
             vexium: 'diamond',
-            coins: 'Cash',
+            coins: 'PixelCoin',
             gem: 'diamond',
             treasure: 'FireworkStars',
             bank: 'icon_bank',
             vault: 'security_sirfus',
             
             // Actions & Activities
-            daily: 'Cash',
+            daily: 'GD_SecretCoinSpin',
             work: 'MoneySoaring',
-            gamble: 'diamond',
+            gamble: 'GD_UserCoinSpin',
             invest: 'StocksPepe',
-            trade: 'MoneySoaring',
+            trade: 'moneybag',
             
             // Status & Indicators
             success: 'SparkleStars',
@@ -58,7 +58,7 @@ class VisualDesignSystem {
             fire: 'red_fire',
             star: 'StarsPink5',
             rocket: 'MoneySoaring',
-            crown: 'Tada_Purple',
+            crown: 'Crown',
             shield: 'security_sirfus',
             
             // UI Elements - fallback to Unicode
@@ -120,7 +120,7 @@ class VisualDesignSystem {
             bronze: '🥉',
             silver: '🥈',
             gold: '🥇',
-            diamond: '💎',
+            diamond: '<a:diamond:1394056358420283392>',
             master: '👑',
             legend: '🌟'
         };

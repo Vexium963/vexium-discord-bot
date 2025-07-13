@@ -7,7 +7,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Mining', 
         usdReward: [0.20, 0.30], 
         cooldown: 2 * 60 * 60 * 1000, 
-        emoji: emojiManager?.get('diamond') || '⛏️',
+        emoji: emojiManager?.get('PixelCoin') || '⛏️',
         description: 'Mine digital gold in the blockchain',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.10;
@@ -29,7 +29,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Coding', 
         usdReward: [0.35, 0.50], 
         cooldown: 4 * 60 * 60 * 1000, 
-        emoji: '💻',
+        emoji: emojiManager?.get('MSP_Room') || '💻',
         description: 'Write code and build applications',
         getTokenReward: () => {
             const usdAmount = 0.35 + Math.random() * 0.15;
@@ -51,7 +51,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Farming', 
         usdReward: [0.20, 0.35], 
         cooldown: 90 * 60 * 1000, 
-        emoji: emojiManager?.get('Cash') || '🌾',
+        emoji: emojiManager?.get('Minecraft_house') || '🌾',
         description: 'Harvest tokens from DeFi protocols',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.15;
@@ -213,13 +213,18 @@ module.exports = {
                 
                 const currentJob = workActivities[newPage];
                 
+                const workEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💼';
+                const starEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🌟';
+                const rewardEmoji = interaction.client.emojiManager?.get('GD_UserCoinSpin') || '💰';
+                const chartEmoji = interaction.client.emojiManager?.get('StocksPepe') || '📊';
+                
                 const embed = new EmbedBuilder()
-                    .setTitle('💼 Choose Your Work')
-                    .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
+                    .setTitle(`${workEmoji} Choose Your Work`)
+                    .setDescription(`${starEmoji} **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
                     .addFields(
-                        { name: '💰 Reward', value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
+                        { name: `${rewardEmoji} Reward`, value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
                         { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
-                        { name: '📊 Page', value: `${newPage + 1} / ${workActivities.length}`, inline: true }
+                        { name: `${chartEmoji} Page`, value: `${newPage + 1} / ${workActivities.length}`, inline: true }
                     )
                     .setColor('#4a90e2')
                     .setFooter({ text: 'Use buttons to browse jobs and select one!' })

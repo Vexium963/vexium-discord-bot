@@ -9,20 +9,20 @@ class EmojiManager {
         this.customEmojis = new Map();
         this.fallbackEmojis = {
             // Currency & Economy
-            vexium: '💎',
-            coins: '🪙',
-            gem: '💎',
-            treasure: '🏆',
-            bank: '🏦',
-            vault: '🔒',
-            wallet: '💳',
+            vexium: '<a:diamond:1394056358420283392>',
+            coins: '<a:PixelCoin:1394060459950342325>',
+            gem: '<a:diamond:1394056358420283392>',
+            treasure: '<a:FireworkStars:1394054510216872088>',
+            bank: '<:icon_bank:1394050576496590858>',
+            vault: '<:security_sirfus:1394051086209519758>',
+            wallet: '<a:moneybag:1394060071041765456>',
             
             // Actions & Activities
-            daily: '📅',
-            work: '💼',
-            gamble: '🎲',
-            invest: '📈',
-            trade: '🔄',
+            daily: '<a:GD_SecretCoinSpin:1394060531148783717>',
+            work: '<a:MoneySoaring:1394050325786394664>',
+            gamble: '<a:GD_UserCoinSpin:1394060599218012242>',
+            invest: '<:StocksPepe:1394050719648321597>',
+            trade: '<a:moneybag:1394060071041765456>',
             
             // Status & Indicators
             success: '✅',
@@ -36,7 +36,7 @@ class EmojiManager {
             fire: '🔥',
             star: '⭐',
             rocket: '🚀',
-            crown: '👑',
+            crown: '<:Crown:1394059808969199616>',
             shield: '🛡️',
             
             // UI Elements
@@ -51,7 +51,7 @@ class EmojiManager {
             bronze: '🥉',
             silver: '🥈',
             gold: '🥇',
-            diamond: '💎',
+            diamond: '<a:diamond:1394056358420283392>',
             master: '👑',
             legend: '🌟'
         };

@@ -47,10 +47,10 @@ async function showMainHelp(interaction) {
     const helpEmbed = design.createHelpMenu(interaction.user);
 
     // Create category buttons
-    const economyEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
+    const economyEmoji = interaction.client.emojiManager?.get('moneybag') || '💰';
     const bankingEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
     const marketplaceEmoji = interaction.client.emojiManager?.get('StocksPepe') || '🛒';
-    const profileEmoji = interaction.client.emojiManager?.get('security_sirfus') || '👤';
+    const profileEmoji = interaction.client.emojiManager?.get('Crown') || '👤';
     
     const row1 = new ActionRowBuilder()
         .addComponents(

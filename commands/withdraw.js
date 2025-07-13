@@ -72,7 +72,7 @@ module.exports = {
                 withdrawAmount = bankBalance;
             }
             
-            const withdrawEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💸';
+            const withdrawEmoji = interaction.client.emojiManager?.get('Cash') || '💸';
             const bankEmoji = interaction.client.emojiManager?.get('icon_bank') || '🏦';
             
             console.log(`${withdrawEmoji} Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium (${subcommand})`);

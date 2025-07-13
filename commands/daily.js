@@ -135,10 +135,10 @@ module.exports = {
             tomorrow.setDate(tomorrow.getDate() + 1);
             
             const celebrationEmoji = interaction.client.emojiManager?.get('Tada_Purple') || '🎉';
-            const coinEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
-            const streakEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🔥';
-            const sparkleEmoji = interaction.client.emojiManager?.get('FireworkStars') || '✨';
-            const walletEmoji = interaction.client.emojiManager?.get('MoneySoaring') || '💼';
+            const coinEmoji = interaction.client.emojiManager?.get('GD_SecretCoinSpin') || '💰';
+            const streakEmoji = interaction.client.emojiManager?.get('red_fire') || '🔥';
+            const sparkleEmoji = interaction.client.emojiManager?.get('Tada_Purple') || '✨';
+            const walletEmoji = interaction.client.emojiManager?.get('moneybag') || '💼';
             
             // Initialize enhanced visual design system
             const design = new VisualDesignSystem(interaction.client.emojiManager);
