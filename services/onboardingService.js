@@ -356,9 +356,22 @@ class OnboardingService {
                 return { success: false, error: 'Badge not found' };
             }
 
-            // Check if user already has this badge
+            // Check if user already has this badge by mapped name
             const userBadges = await this.storage.getUserBadges(userId);
-            if (userBadges.some(b => b.badge && b.badge.name === badge.name)) {
+            const badgeNameMapping = {
+                'Early Adopter': 'Early Adopter',
+                'Profile Creator': 'Welcome Explorer',
+                'Daily Claimer': 'First Steps',
+                'Hard Worker': 'Worker Bee',
+                'Banker': 'Banker',
+                'Saver': 'Market Explorer',
+                'Explorer': 'Market Explorer',
+                'Blockchain User': 'Security Conscious',
+                'Vexium Master': 'Onboarding Complete'
+            };
+            
+            const mappedName = badgeNameMapping[badge.name] || badge.name;
+            if (userBadges.some(b => b.badge && b.badge.name === mappedName)) {
                 return { success: false, error: 'Badge already awarded', alreadyEarned: true };
             }
 
@@ -730,7 +743,24 @@ class OnboardingService {
      */
     async findBadgeIdByName(badgeName) {
         const badges = await this.storage.getAllBadges();
-        const badge = badges.find(b => b.name === badgeName);
+        
+        // Map onboarding service badge names to database badge names
+        const badgeNameMapping = {
+            'Early Adopter': 'Early Adopter',
+            'Profile Creator': 'Welcome Explorer',
+            'Daily Claimer': 'First Steps',
+            'Hard Worker': 'Worker Bee',
+            'Banker': 'Banker',
+            'Saver': 'Market Explorer',
+            'Explorer': 'Market Explorer',
+            'Blockchain User': 'Security Conscious',
+            'Vexium Master': 'Onboarding Complete'
+        };
+        
+        const mappedName = badgeNameMapping[badgeName] || badgeName;
+        const badge = badges.find(b => b.name === mappedName);
+        
+        console.log(`🔍 Looking for badge: ${badgeName} -> ${mappedName}, found: ${badge ? badge.id : 'not found'}`);
         return badge ? badge.id : null;
     }
 
