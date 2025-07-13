@@ -1598,6 +1598,8 @@ async function handleProfileCustomizationButtons(interaction) {
 
 async function handleProfileCustomizationModals(interaction) {
     const { EmbedBuilder } = require('discord.js');
+    const { db } = require('../server/db');
+    const { sql } = require('drizzle-orm');
     const customId = interaction.customId;
     
     try {
@@ -1614,10 +1616,8 @@ async function handleProfileCustomizationModals(interaction) {
             case 'theme_modal':
                 const themeName = interaction.fields.getTextInputValue('theme_name');
                 
-                // Update profile theme
-                await storage.updateProfile(user.id, {
-                    profileTheme: themeName
-                });
+                // Update profile theme using direct SQL
+                await db.execute(sql`UPDATE profiles SET profile_theme = ${themeName} WHERE user_id = ${user.id}`);
 
                 const themeEmbed = new EmbedBuilder()
                     .setTitle('🎭 Theme Updated!')
@@ -1642,10 +1642,8 @@ async function handleProfileCustomizationModals(interaction) {
                     });
                 }
 
-                // Update profile color
-                await storage.updateProfile(user.id, {
-                    favoriteColor: colorValue
-                });
+                // Update profile color using direct SQL
+                await db.execute(sql`UPDATE profiles SET favorite_color = ${colorValue} WHERE user_id = ${user.id}`);
 
                 const colorEmbed = new EmbedBuilder()
                     .setTitle('🎨 Color Updated!')
@@ -1662,10 +1660,8 @@ async function handleProfileCustomizationModals(interaction) {
             case 'title_modal':
                 const titleValue = interaction.fields.getTextInputValue('title_value');
                 
-                // Update profile title
-                await storage.updateProfile(user.id, {
-                    customTitle: titleValue || null
-                });
+                // Update profile title using direct SQL
+                await db.execute(sql`UPDATE profiles SET custom_title = ${titleValue || null} WHERE user_id = ${user.id}`);
 
                 const titleEmbed = new EmbedBuilder()
                     .setTitle('📝 Title Updated!')
@@ -1682,10 +1678,8 @@ async function handleProfileCustomizationModals(interaction) {
             case 'status_modal':
                 const statusValue = interaction.fields.getTextInputValue('status_value');
                 
-                // Update profile status
-                await storage.updateProfile(user.id, {
-                    customStatus: statusValue || null
-                });
+                // Update profile status using direct SQL
+                await db.execute(sql`UPDATE profiles SET custom_status = ${statusValue || null} WHERE user_id = ${user.id}`);
 
                 const statusEmbed = new EmbedBuilder()
                     .setTitle('💬 Status Updated!')
