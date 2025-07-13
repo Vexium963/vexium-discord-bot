@@ -1,8 +1,16 @@
 const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { Keypair, PublicKey } = require('@solana/web3.js');
-const bs58 = require('bs58');
 const fs = require('fs');
 const path = require('path');
+
+// Import bs58 with fallback
+let bs58;
+try {
+    bs58 = require('bs58');
+} catch (e) {
+    console.error('bs58 not available:', e.message);
+    bs58 = null;
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -84,9 +92,9 @@ async function handleTokenConfiguration(interaction) {
         .setCustomId('private_key')
         .setLabel('Treasury Private Key')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Enter as Base58, hex, or JSON array: [123,45,67,...]')
+        .setPlaceholder('Supports Base58 (88+ chars), hex (128 chars), JSON array [1,2,3...], or base64 format')
         .setRequired(true)
-        .setMaxLength(500);
+        .setMaxLength(1000);
 
     const row1 = new ActionRowBuilder().addComponents(mintAddressInput);
     const row2 = new ActionRowBuilder().addComponents(treasuryWalletInput);
@@ -227,7 +235,7 @@ async function handleTokenConfigModal(interaction) {
         }
         
         // Try Base58 format if not already successful
-        if (!testKeypair) {
+        if (!testKeypair && bs58) {
             try {
                 const decoded = bs58.decode(privateKey);
                 if (decoded.length === 64) {
@@ -238,6 +246,8 @@ async function handleTokenConfigModal(interaction) {
             } catch (bs58Error) {
                 formatAttempts.push(`Base58: ${bs58Error.message}`);
             }
+        } else if (!testKeypair && !bs58) {
+            formatAttempts.push('Base58: Library not available');
         }
         
         // Try Hex format if not already successful
@@ -251,6 +261,21 @@ async function handleTokenConfigModal(interaction) {
                 }
             } catch (hexError) {
                 formatAttempts.push(`Hex: ${hexError.message}`);
+            }
+        }
+        
+        // Try interpreting as a longer Base58 string (some wallets export longer keys)
+        if (!testKeypair && privateKey.length > 100) {
+            try {
+                // Try to extract the first 64 bytes from a longer key
+                const keyBytes = Buffer.from(privateKey, 'base64');
+                if (keyBytes.length >= 64) {
+                    testKeypair = Keypair.fromSecretKey(keyBytes.slice(0, 64));
+                } else {
+                    formatAttempts.push(`Base64: Only ${keyBytes.length} bytes available, need 64`);
+                }
+            } catch (base64Error) {
+                formatAttempts.push(`Base64: ${base64Error.message}`);
             }
         }
         
