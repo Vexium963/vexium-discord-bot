@@ -1,0 +1,213 @@
+const { pgTable, serial, text, timestamp, boolean, integer, decimal, pgEnum } = require('drizzle-orm/pg-core');
+const { relations } = require('drizzle-orm');
+
+// Enums
+const genderEnum = pgEnum('gender', ['male', 'female', 'other', 'prefer_not_to_say']);
+const raceEnum = pgEnum('race', ['white', 'black', 'asian', 'hispanic', 'native_american', 'pacific_islander', 'mixed', 'other', 'prefer_not_to_say']);
+const listingStatusEnum = pgEnum('listing_status', ['active', 'sold', 'expired', 'removed']);
+const listingTypeEnum = pgEnum('listing_type', ['buy_now', 'auction']);
+const transactionTypeEnum = pgEnum('transaction_type', ['transfer', 'deposit', 'withdrawal', 'purchase', 'sale', 'loan', 'loan_payment', 'interest', 'fee', 'reward', 'penalty', 'mint', 'burn']);
+const transactionStatusEnum = pgEnum('transaction_status', ['pending', 'completed', 'failed', 'cancelled']);
+const loanStatusEnum = pgEnum('loan_status', ['active', 'paid', 'defaulted', 'cancelled']);
+const investmentTypeEnum = pgEnum('investment_type', ['stocks', 'bonds', 'crypto', 'real_estate', 'savings', 'staking']);
+const investmentStatusEnum = pgEnum('investment_status', ['active', 'matured', 'cancelled']);
+const ticketStatusEnum = pgEnum('ticket_status', ['open', 'closed', 'pending']);
+
+// Tables
+const users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  discordId: text('discord_id').unique().notNull(),
+  username: text('username').notNull(),
+  discriminator: text('discriminator'),
+  avatarUrl: text('avatar_url'),
+  isVerified: boolean('is_verified').default(false),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const profiles = pgTable('profiles', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  age: integer('age'),
+  gender: genderEnum('gender'),
+  race: raceEnum('race'),
+  location: text('location'),
+  biography: text('biography'),
+  profilePicture: text('profile_picture'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const servers = pgTable('servers', {
+  id: serial('id').primaryKey(),
+  guildId: text('guild_id').unique().notNull(),
+  name: text('name').notNull(),
+  ticketCategoryId: text('ticket_category_id'),
+  verifiedRoleId: text('verified_role_id'),
+  isActive: boolean('is_active').default(true),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const wallets = pgTable('wallets', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  balance: decimal('balance', { precision: 20, scale: 8 }).default('0'),
+  phantomAddress: text('phantom_address'),
+  isLinked: boolean('is_linked').default(false),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const marketplaceListings = pgTable('marketplace_listings', {
+  id: serial('id').primaryKey(),
+  sellerId: integer('seller_id').references(() => users.id).notNull(),
+  title: text('title').notNull(),
+  description: text('description'),
+  category: text('category').notNull(),
+  price: decimal('price', { precision: 20, scale: 8 }),
+  currentBid: decimal('current_bid', { precision: 20, scale: 8 }),
+  buyerId: integer('buyer_id').references(() => users.id),
+  highestBidderId: integer('highest_bidder_id').references(() => users.id),
+  status: listingStatusEnum('status').default('active'),
+  type: listingTypeEnum('type').default('buy_now'),
+  imageUrl: text('image_url'),
+  expiresAt: timestamp('expires_at'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const bankingAccounts = pgTable('banking_accounts', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  accountNumber: text('account_number').unique().notNull(),
+  balance: decimal('balance', { precision: 20, scale: 8 }).default('0'),
+  creditScore: integer('credit_score').default(300),
+  interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).default('0.0025'),
+  isActive: boolean('is_active').default(true),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const loans = pgTable('loans', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  amount: decimal('amount', { precision: 20, scale: 8 }).notNull(),
+  interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).notNull(),
+  termInDays: integer('term_in_days').notNull(),
+  amountPaid: decimal('amount_paid', { precision: 20, scale: 8 }).default('0'),
+  status: loanStatusEnum('status').default('active'),
+  dueDate: timestamp('due_date').notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const investments = pgTable('investments', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  type: investmentTypeEnum('type').notNull(),
+  amount: decimal('amount', { precision: 20, scale: 8 }).notNull(),
+  currentValue: decimal('current_value', { precision: 20, scale: 8 }).notNull(),
+  expectedReturn: decimal('expected_return', { precision: 5, scale: 4 }),
+  maturityDate: timestamp('maturity_date'),
+  status: investmentStatusEnum('status').default('active'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const transactions = pgTable('transactions', {
+  id: serial('id').primaryKey(),
+  fromUserId: integer('from_user_id').references(() => users.id),
+  toUserId: integer('to_user_id').references(() => users.id),
+  amount: decimal('amount', { precision: 20, scale: 8 }).notNull(),
+  type: transactionTypeEnum('type').notNull(),
+  status: transactionStatusEnum('status').default('pending'),
+  description: text('description'),
+  reference: text('reference'),
+  fee: decimal('fee', { precision: 20, scale: 8 }).default('0'),
+  timestamp: timestamp('timestamp').defaultNow(),
+});
+
+const tickets = pgTable('tickets', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  channelId: text('channel_id').unique().notNull(),
+  subject: text('subject').notNull(),
+  status: ticketStatusEnum('status').default('open'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+// Relations
+const usersRelations = relations(users, ({ one, many }) => ({
+  profile: one(profiles),
+  wallet: one(wallets),
+  bankingAccount: one(bankingAccounts),
+  marketplaceListings: many(marketplaceListings),
+  loans: many(loans),
+  investments: many(investments),
+  sentTransactions: many(transactions, { relationName: 'sentTransactions' }),
+  receivedTransactions: many(transactions, { relationName: 'receivedTransactions' }),
+  tickets: many(tickets),
+}));
+
+const profilesRelations = relations(profiles, ({ one }) => ({
+  user: one(users, { fields: [profiles.userId], references: [users.id] }),
+}));
+
+const walletsRelations = relations(wallets, ({ one }) => ({
+  user: one(users, { fields: [wallets.userId], references: [users.id] }),
+}));
+
+const marketplaceListingsRelations = relations(marketplaceListings, ({ one }) => ({
+  seller: one(users, { fields: [marketplaceListings.sellerId], references: [users.id] }),
+  buyer: one(users, { fields: [marketplaceListings.buyerId], references: [users.id] }),
+  highestBidder: one(users, { fields: [marketplaceListings.highestBidderId], references: [users.id] }),
+}));
+
+const bankingAccountsRelations = relations(bankingAccounts, ({ one, many }) => ({
+  user: one(users, { fields: [bankingAccounts.userId], references: [users.id] }),
+  loans: many(loans),
+  investments: many(investments),
+}));
+
+const loansRelations = relations(loans, ({ one }) => ({
+  user: one(users, { fields: [loans.userId], references: [users.id] }),
+}));
+
+const investmentsRelations = relations(investments, ({ one }) => ({
+  user: one(users, { fields: [investments.userId], references: [users.id] }),
+}));
+
+const transactionsRelations = relations(transactions, ({ one }) => ({
+  fromUser: one(users, { fields: [transactions.fromUserId], references: [users.id], relationName: 'sentTransactions' }),
+  toUser: one(users, { fields: [transactions.toUserId], references: [users.id], relationName: 'receivedTransactions' }),
+}));
+
+const ticketsRelations = relations(tickets, ({ one }) => ({
+  user: one(users, { fields: [tickets.userId], references: [users.id] }),
+}));
+
+module.exports = {
+  users,
+  profiles,
+  servers,
+  wallets,
+  marketplaceListings,
+  bankingAccounts,
+  loans,
+  investments,
+  transactions,
+  tickets,
+  usersRelations,
+  profilesRelations,
+  walletsRelations,
+  marketplaceListingsRelations,
+  bankingAccountsRelations,
+  loansRelations,
+  investmentsRelations,
+  transactionsRelations,
+  ticketsRelations,
+};

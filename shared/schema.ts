@@ -1,0 +1,217 @@
+import { pgTable, serial, text, integer, boolean, timestamp, decimal, jsonb, varchar } from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
+
+// Users table
+export const users = pgTable('users', {
+    id: serial('id').primaryKey(),
+    discordId: varchar('discord_id', { length: 20 }).unique().notNull(),
+    username: varchar('username', { length: 50 }).notNull(),
+    discriminator: varchar('discriminator', { length: 10 }),
+    avatarUrl: text('avatar_url'),
+    isVerified: boolean('is_verified').default(false),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// User profiles
+export const profiles = pgTable('profiles', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    firstName: varchar('first_name', { length: 50 }),
+    lastName: varchar('last_name', { length: 50 }),
+    age: integer('age'),
+    gender: varchar('gender', { length: 20 }),
+    race: varchar('race', { length: 50 }),
+    location: varchar('location', { length: 100 }),
+    biography: text('biography'),
+    profilePicture: text('profile_picture'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Server configurations
+export const servers = pgTable('servers', {
+    id: serial('id').primaryKey(),
+    guildId: varchar('guild_id', { length: 20 }).unique().notNull(),
+    name: varchar('name', { length: 100 }).notNull(),
+    economyEnabled: boolean('economy_enabled').default(false),
+    ticketCategoryId: varchar('ticket_category_id', { length: 20 }),
+    verificationRoleId: varchar('verification_role_id', { length: 20 }),
+    settings: jsonb('settings'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Wallets
+export const wallets = pgTable('wallets', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    phantomAddress: varchar('phantom_address', { length: 50 }),
+    vexiumBalance: decimal('vexium_balance', { precision: 18, scale: 8 }).default('0'),
+    isLinked: boolean('is_linked').default(false),
+    lastTransactionHash: varchar('last_transaction_hash', { length: 100 }),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Marketplace listings
+export const marketplaceListings = pgTable('marketplace_listings', {
+    id: serial('id').primaryKey(),
+    sellerId: integer('seller_id').references(() => users.id).notNull(),
+    itemName: varchar('item_name', { length: 100 }).notNull(),
+    description: text('description'),
+    price: decimal('price', { precision: 18, scale: 8 }).notNull(),
+    category: varchar('category', { length: 50 }),
+    isAuction: boolean('is_auction').default(false),
+    auctionEndTime: timestamp('auction_end_time'),
+    highestBid: decimal('highest_bid', { precision: 18, scale: 8 }),
+    highestBidderId: integer('highest_bidder_id').references(() => users.id),
+    status: varchar('status', { length: 20 }).default('active'),
+    imageUrl: text('image_url'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Banking accounts
+export const bankingAccounts = pgTable('banking_accounts', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    accountNumber: varchar('account_number', { length: 20 }).unique().notNull(),
+    balance: decimal('balance', { precision: 18, scale: 8 }).default('0'),
+    interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).default('0.05'),
+    creditScore: integer('credit_score').default(600),
+    lastInterestCalculation: timestamp('last_interest_calculation').defaultNow(),
+    isActive: boolean('is_active').default(true),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Loans
+export const loans = pgTable('loans', {
+    id: serial('id').primaryKey(),
+    borrowerId: integer('borrower_id').references(() => users.id).notNull(),
+    lenderId: integer('lender_id').references(() => users.id),
+    amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
+    interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).notNull(),
+    term: integer('term').notNull(), // in days
+    monthlyPayment: decimal('monthly_payment', { precision: 18, scale: 8 }),
+    remainingBalance: decimal('remaining_balance', { precision: 18, scale: 8 }),
+    status: varchar('status', { length: 20 }).default('pending'),
+    dueDate: timestamp('due_date'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Investments
+export const investments = pgTable('investments', {
+    id: serial('id').primaryKey(),
+    investorId: integer('investor_id').references(() => users.id).notNull(),
+    investmentType: varchar('investment_type', { length: 50 }).notNull(),
+    amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
+    currentValue: decimal('current_value', { precision: 18, scale: 8 }),
+    expectedReturn: decimal('expected_return', { precision: 5, scale: 4 }),
+    maturityDate: timestamp('maturity_date'),
+    status: varchar('status', { length: 20 }).default('active'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Transactions
+export const transactions = pgTable('transactions', {
+    id: serial('id').primaryKey(),
+    fromUserId: integer('from_user_id').references(() => users.id),
+    toUserId: integer('to_user_id').references(() => users.id),
+    amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
+    transactionType: varchar('transaction_type', { length: 50 }).notNull(),
+    description: text('description'),
+    blockchainHash: varchar('blockchain_hash', { length: 100 }),
+    status: varchar('status', { length: 20 }).default('pending'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Tickets
+export const tickets = pgTable('tickets', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    channelId: varchar('channel_id', { length: 20 }).unique().notNull(),
+    serverId: integer('server_id').references(() => servers.id).notNull(),
+    ticketType: varchar('ticket_type', { length: 50 }).default('verification'),
+    status: varchar('status', { length: 20 }).default('open'),
+    staffId: integer('staff_id').references(() => users.id),
+    createdAt: timestamp('created_at').defaultNow(),
+    closedAt: timestamp('closed_at')
+});
+
+// Relations
+export const usersRelations = relations(users, ({ one, many }) => ({
+    profile: one(profiles, { fields: [users.id], references: [profiles.userId] }),
+    wallet: one(wallets, { fields: [users.id], references: [wallets.userId] }),
+    bankingAccount: one(bankingAccounts, { fields: [users.id], references: [bankingAccounts.userId] }),
+    marketplaceListings: many(marketplaceListings),
+    loans: many(loans),
+    investments: many(investments),
+    tickets: many(tickets)
+}));
+
+export const profilesRelations = relations(profiles, ({ one }) => ({
+    user: one(users, { fields: [profiles.userId], references: [users.id] })
+}));
+
+export const walletsRelations = relations(wallets, ({ one }) => ({
+    user: one(users, { fields: [wallets.userId], references: [users.id] })
+}));
+
+export const serversRelations = relations(servers, ({ many }) => ({
+    tickets: many(tickets)
+}));
+
+export const marketplaceListingsRelations = relations(marketplaceListings, ({ one }) => ({
+    seller: one(users, { fields: [marketplaceListings.sellerId], references: [users.id] }),
+    highestBidder: one(users, { fields: [marketplaceListings.highestBidderId], references: [users.id] })
+}));
+
+export const bankingAccountsRelations = relations(bankingAccounts, ({ one }) => ({
+    user: one(users, { fields: [bankingAccounts.userId], references: [users.id] })
+}));
+
+export const loansRelations = relations(loans, ({ one }) => ({
+    borrower: one(users, { fields: [loans.borrowerId], references: [users.id] }),
+    lender: one(users, { fields: [loans.lenderId], references: [users.id] })
+}));
+
+export const investmentsRelations = relations(investments, ({ one }) => ({
+    investor: one(users, { fields: [investments.investorId], references: [users.id] })
+}));
+
+export const transactionsRelations = relations(transactions, ({ one }) => ({
+    fromUser: one(users, { fields: [transactions.fromUserId], references: [users.id] }),
+    toUser: one(users, { fields: [transactions.toUserId], references: [users.id] })
+}));
+
+export const ticketsRelations = relations(tickets, ({ one }) => ({
+    user: one(users, { fields: [tickets.userId], references: [users.id] }),
+    server: one(servers, { fields: [tickets.serverId], references: [servers.id] }),
+    staff: one(users, { fields: [tickets.staffId], references: [users.id] })
+}));
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+export type Profile = typeof profiles.$inferSelect;
+export type InsertProfile = typeof profiles.$inferInsert;
+export type Server = typeof servers.$inferSelect;
+export type InsertServer = typeof servers.$inferInsert;
+export type Wallet = typeof wallets.$inferSelect;
+export type InsertWallet = typeof wallets.$inferInsert;
+export type MarketplaceListing = typeof marketplaceListings.$inferSelect;
+export type InsertMarketplaceListing = typeof marketplaceListings.$inferInsert;
+export type BankingAccount = typeof bankingAccounts.$inferSelect;
+export type InsertBankingAccount = typeof bankingAccounts.$inferInsert;
+export type Loan = typeof loans.$inferSelect;
+export type InsertLoan = typeof loans.$inferInsert;
+export type Investment = typeof investments.$inferSelect;
+export type InsertInvestment = typeof investments.$inferInsert;
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = typeof transactions.$inferInsert;
+export type Ticket = typeof tickets.$inferSelect;
+export type InsertTicket = typeof tickets.$inferInsert;

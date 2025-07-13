@@ -1,0 +1,192 @@
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets } = require('../shared/schema');
+const { db } = require('./db');
+const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
+
+class DatabaseStorage {
+    // User operations
+    async getUser(id) {
+        const [user] = await db.select().from(users).where(eq(users.id, id));
+        return user || undefined;
+    }
+
+    async getUserByDiscordId(discordId) {
+        const [user] = await db.select().from(users).where(eq(users.discordId, discordId));
+        return user || undefined;
+    }
+
+    async createUser(insertUser) {
+        const [user] = await db.insert(users).values(insertUser).returning();
+        return user;
+    }
+
+    async updateUser(id, updates) {
+        const [user] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
+        return user || undefined;
+    }
+
+    // Profile operations
+    async getProfile(userId) {
+        const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+        return profile || undefined;
+    }
+
+    async createProfile(insertProfile) {
+        const [profile] = await db.insert(profiles).values(insertProfile).returning();
+        return profile;
+    }
+
+    async updateProfile(userId, updates) {
+        const [profile] = await db.update(profiles).set(updates).where(eq(profiles.userId, userId)).returning();
+        return profile || undefined;
+    }
+
+    // Server operations
+    async getServer(guildId) {
+        const [server] = await db.select().from(servers).where(eq(servers.guildId, guildId));
+        return server || undefined;
+    }
+
+    async createServer(insertServer) {
+        const [server] = await db.insert(servers).values(insertServer).returning();
+        return server;
+    }
+
+    async updateServer(guildId, updates) {
+        const [server] = await db.update(servers).set(updates).where(eq(servers.guildId, guildId)).returning();
+        return server || undefined;
+    }
+
+    // Wallet operations
+    async getWallet(userId) {
+        const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+        return wallet || undefined;
+    }
+
+    async createWallet(insertWallet) {
+        const [wallet] = await db.insert(wallets).values(insertWallet).returning();
+        return wallet;
+    }
+
+    async updateWallet(userId, updates) {
+        const [wallet] = await db.update(wallets).set(updates).where(eq(wallets.userId, userId)).returning();
+        return wallet || undefined;
+    }
+
+    // Marketplace operations
+    async getMarketplaceListing(id) {
+        const [listing] = await db.select().from(marketplaceListings).where(eq(marketplaceListings.id, id));
+        return listing || undefined;
+    }
+
+    async getMarketplaceListings(limit = 50, offset = 0) {
+        return await db.select().from(marketplaceListings).limit(limit).offset(offset);
+    }
+
+    async createMarketplaceListing(insertListing) {
+        const [listing] = await db.insert(marketplaceListings).values(insertListing).returning();
+        return listing;
+    }
+
+    async updateMarketplaceListing(id, updates) {
+        const [listing] = await db.update(marketplaceListings).set(updates).where(eq(marketplaceListings.id, id)).returning();
+        return listing || undefined;
+    }
+
+    // Banking operations
+    async getBankingAccount(userId) {
+        const [account] = await db.select().from(bankingAccounts).where(eq(bankingAccounts.userId, userId));
+        return account || undefined;
+    }
+
+    async createBankingAccount(insertAccount) {
+        const [account] = await db.insert(bankingAccounts).values(insertAccount).returning();
+        return account;
+    }
+
+    async updateBankingAccount(userId, updates) {
+        const [account] = await db.update(bankingAccounts).set(updates).where(eq(bankingAccounts.userId, userId)).returning();
+        return account || undefined;
+    }
+
+    // Loan operations
+    async getLoan(id) {
+        const [loan] = await db.select().from(loans).where(eq(loans.id, id));
+        return loan || undefined;
+    }
+
+    async getUserLoans(userId) {
+        return await db.select().from(loans).where(eq(loans.userId, userId));
+    }
+
+    async createLoan(insertLoan) {
+        const [loan] = await db.insert(loans).values(insertLoan).returning();
+        return loan;
+    }
+
+    async updateLoan(id, updates) {
+        const [loan] = await db.update(loans).set(updates).where(eq(loans.id, id)).returning();
+        return loan || undefined;
+    }
+
+    // Investment operations
+    async getInvestment(id) {
+        const [investment] = await db.select().from(investments).where(eq(investments.id, id));
+        return investment || undefined;
+    }
+
+    async getUserInvestments(userId) {
+        return await db.select().from(investments).where(eq(investments.userId, userId));
+    }
+
+    async createInvestment(insertInvestment) {
+        const [investment] = await db.insert(investments).values(insertInvestment).returning();
+        return investment;
+    }
+
+    async updateInvestment(id, updates) {
+        const [investment] = await db.update(investments).set(updates).where(eq(investments.id, id)).returning();
+        return investment || undefined;
+    }
+
+    // Transaction operations
+    async getTransaction(id) {
+        const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
+        return transaction || undefined;
+    }
+
+    async getUserTransactions(userId, limit = 50) {
+        return await db.select().from(transactions).where(or(
+            eq(transactions.fromUserId, userId),
+            eq(transactions.toUserId, userId)
+        )).orderBy(desc(transactions.timestamp)).limit(limit);
+    }
+
+    async createTransaction(insertTransaction) {
+        const [transaction] = await db.insert(transactions).values(insertTransaction).returning();
+        return transaction;
+    }
+
+    async updateTransaction(id, updates) {
+        const [transaction] = await db.update(transactions).set(updates).where(eq(transactions.id, id)).returning();
+        return transaction || undefined;
+    }
+
+    // Ticket operations
+    async getTicket(channelId) {
+        const [ticket] = await db.select().from(tickets).where(eq(tickets.channelId, channelId));
+        return ticket || undefined;
+    }
+
+    async createTicket(insertTicket) {
+        const [ticket] = await db.insert(tickets).values(insertTicket).returning();
+        return ticket;
+    }
+
+    async updateTicket(channelId, updates) {
+        const [ticket] = await db.update(tickets).set(updates).where(eq(tickets.channelId, channelId)).returning();
+        return ticket || undefined;
+    }
+}
+
+const storage = new DatabaseStorage();
+module.exports = { storage };

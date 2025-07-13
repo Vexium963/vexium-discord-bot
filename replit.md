@@ -1,0 +1,100 @@
+# Vexium Discord Bot
+
+## Overview
+
+This is a Discord bot built with Discord.js that implements a comprehensive economy system called "Vexium". The bot features banking, marketplace, risk-based activities, user profiles, and blockchain integration with Solana. It uses a modular architecture with separate services for different functionalities and includes wallet linking capabilities with Phantom wallet.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Backend Architecture
+- **Framework**: Node.js with Discord.js v14
+- **Database**: PostgreSQL with Drizzle ORM for type-safe database operations
+- **Database Provider**: Neon Database (@neondatabase/serverless)
+- **Authentication**: Discord OAuth through bot tokens
+- **File Structure**: Command-based architecture with separate handlers for different functionalities
+
+### Key Components
+
+1. **Command System**
+   - Slash commands organized by functionality (admin, banking, economy, marketplace, profile, risk)
+   - Automatic command loading from the commands directory
+   - Cooldown and rate limiting system
+
+2. **Event System**
+   - Event-driven architecture with separate event handlers
+   - Handles interactions, messages, and bot ready events
+   - Supports button interactions, modals, and select menus
+
+3. **Service Layer**
+   - VexiumService: Handles virtual currency transactions
+   - BankingService: Manages banking operations, loans, and interest calculations
+   - MarketplaceService: Handles item listings, auctions, and marketplace transactions
+   - CreditService: Calculates and manages user credit scores
+
+4. **Handler Layer**
+   - BlockchainHandler: Integrates with Solana blockchain for wallet operations
+   - TicketHandler: Manages support ticket system
+   - WalletHandler: Handles Phantom wallet linking and verification
+
+5. **Data Models**
+   - User, Profile, Banking, Marketplace models with full CRUD operations
+   - TypeScript schemas with Drizzle ORM for type safety
+   - Comprehensive database schema covering all bot functionalities
+
+## Data Flow
+
+1. **User Interaction**: Discord users interact through slash commands
+2. **Command Processing**: Commands are processed through the interaction handler with rate limiting
+3. **Service Layer**: Business logic is handled by appropriate services
+4. **Database Operations**: Data is stored/retrieved using Drizzle ORM with PostgreSQL
+5. **Blockchain Integration**: Wallet operations are processed through Solana integration
+6. **Response Generation**: Formatted responses are sent back to Discord
+
+## External Dependencies
+
+### Core Dependencies
+- **discord.js**: Discord API interaction
+- **drizzle-orm & drizzle-kit**: Database ORM and migration tools
+- **@neondatabase/serverless**: Serverless PostgreSQL database
+- **dotenv**: Environment variable management
+
+### Blockchain Dependencies
+- **@solana/web3.js**: Solana blockchain integration
+- **tweetnacl**: Cryptographic operations for wallet verification
+- **ws**: WebSocket support for real-time blockchain monitoring
+
+### Security & Utilities
+- Built-in rate limiting and input validation
+- Encryption utilities for sensitive data
+- Comprehensive error handling and logging
+
+## Deployment Strategy
+
+### Environment Variables Required
+- `DISCORD_TOKEN`: Discord bot token
+- `CLIENT_ID`: Discord application client ID
+- `DATABASE_URL`: PostgreSQL connection string
+- `SOLANA_RPC_URL`: Solana RPC endpoint
+- `VEXIUM_MINT_ADDRESS`: Vexium token mint address
+- `TREASURY_WALLET_ADDRESS`: Treasury wallet for transactions
+
+### Database Setup
+- Uses Drizzle migrations for schema management
+- Comprehensive schema with users, profiles, wallets, marketplace, banking, loans, and transactions
+- Automatic database initialization on startup
+
+### Key Features
+- **Economy System**: Complete virtual currency system with VXM (Vexium) tokens
+- **Banking**: Interest calculations, loans, credit scoring system
+- **Marketplace**: Item listings, auctions, bidding system
+- **Risk Activities**: Rob, heist, money laundering features
+- **Profile System**: User profiles with verification
+- **Wallet Integration**: Phantom wallet linking with Solana blockchain
+- **Admin Tools**: Server setup, user management, economy controls
+- **Ticket System**: Support ticket creation and management
+
+The bot is designed to be scalable and maintainable with clear separation of concerns, comprehensive error handling, and modular architecture that allows for easy feature additions and modifications.

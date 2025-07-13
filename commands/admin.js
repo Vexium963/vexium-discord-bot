@@ -1,0 +1,407 @@
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ChannelType } = require('discord.js');
+const { storage } = require('../server/storage');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('admin')
+        .setDescription('Administrative commands')
+        .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('setup')
+                .setDescription('Setup bot for this server')
+                .addChannelOption(option =>
+                    option.setName('ticket_category')
+                        .setDescription('Category for ticket channels')
+                        .setRequired(true)
+                        .addChannelTypes(ChannelType.GuildCategory)
+                )
+                .addRoleOption(option =>
+                    option.setName('verified_role')
+                        .setDescription('Role to give verified users')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('user')
+                .setDescription('User management commands')
+                .addStringOption(option =>
+                    option.setName('action')
+                        .setDescription('Action to perform')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Verify User', value: 'verify' },
+                            { name: 'Ban User', value: 'ban' },
+                            { name: 'Reset Balance', value: 'reset_balance' },
+                            { name: 'Add Balance', value: 'add_balance' },
+                            { name: 'View Profile', value: 'view_profile' }
+                        )
+                )
+                .addUserOption(option =>
+                    option.setName('target')
+                        .setDescription('Target user')
+                        .setRequired(true)
+                )
+                .addNumberOption(option =>
+                    option.setName('amount')
+                        .setDescription('Amount (for balance operations)')
+                        .setRequired(false)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('stats')
+                .setDescription('Server statistics')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('marketplace')
+                .setDescription('Marketplace management')
+                .addStringOption(option =>
+                    option.setName('action')
+                        .setDescription('Action to perform')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Remove Listing', value: 'remove' },
+                            { name: 'Feature Listing', value: 'feature' },
+                            { name: 'View All', value: 'view_all' }
+                        )
+                )
+                .addIntegerOption(option =>
+                    option.setName('listing_id')
+                        .setDescription('Listing ID')
+                        .setRequired(false)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('economy')
+                .setDescription('Economy management')
+                .addStringOption(option =>
+                    option.setName('action')
+                        .setDescription('Action to perform')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Create Event', value: 'create_event' },
+                            { name: 'Emergency Stop', value: 'emergency_stop' },
+                            { name: 'Reset Economy', value: 'reset_economy' }
+                        )
+                )
+        ),
+
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand();
+
+        // Verify admin permissions
+        if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
+            return await interaction.reply({
+                content: '❌ You need administrator permissions to use this command.',
+                ephemeral: true
+            });
+        }
+
+        switch (subcommand) {
+            case 'setup':
+                const ticketCategory = interaction.options.getChannel('ticket_category');
+                const verifiedRole = interaction.options.getRole('verified_role');
+
+                // Get or create server record
+                let server = await storage.getServer(interaction.guild.id);
+                if (!server) {
+                    server = await storage.createServer({
+                        guildId: interaction.guild.id,
+                        name: interaction.guild.name,
+                        economyEnabled: false
+                    });
+                }
+
+                // Update server configuration
+                await storage.updateServer(interaction.guild.id, {
+                    ticketCategoryId: ticketCategory.id,
+                    verificationRoleId: verifiedRole.id,
+                    settings: {
+                        setupComplete: true,
+                        setupDate: new Date().toISOString()
+                    }
+                });
+
+                const setupEmbed = new EmbedBuilder()
+                    .setTitle('🔧 Server Setup Complete')
+                    .setDescription('Bot has been successfully configured for this server!')
+                    .addFields(
+                        { name: 'Ticket Category', value: `<#${ticketCategory.id}>`, inline: true },
+                        { name: 'Verified Role', value: `<@&${verifiedRole.id}>`, inline: true },
+                        { name: 'Next Steps', value: 'Use `/economy enable` to enable the economy system' }
+                    )
+                    .setColor('#00ff00')
+                    .setTimestamp();
+
+                await interaction.reply({ embeds: [setupEmbed] });
+                break;
+
+            case 'user':
+                const action = interaction.options.getString('action');
+                const targetUser = interaction.options.getUser('target');
+                const amount = interaction.options.getNumber('amount');
+
+                // Get user from database
+                let user = await storage.getUserByDiscordId(targetUser.id);
+                if (!user && action !== 'verify') {
+                    return await interaction.reply({
+                        content: '❌ User not found in database.',
+                        ephemeral: true
+                    });
+                }
+
+                switch (action) {
+                    case 'verify':
+                        if (!user) {
+                            user = await storage.createUser({
+                                discordId: targetUser.id,
+                                username: targetUser.username,
+                                discriminator: targetUser.discriminator,
+                                avatarUrl: targetUser.displayAvatarURL(),
+                                isVerified: true
+                            });
+                        } else {
+                            await storage.updateUser(user.id, { isVerified: true });
+                        }
+
+                        // Add verified role
+                        const serverConfig = await storage.getServer(interaction.guild.id);
+                        if (serverConfig?.verificationRoleId) {
+                            const member = await interaction.guild.members.fetch(targetUser.id);
+                            await member.roles.add(serverConfig.verificationRoleId);
+                        }
+
+                        const verifyEmbed = new EmbedBuilder()
+                            .setTitle('✅ User Verified')
+                            .setDescription(`${targetUser.username} has been manually verified.`)
+                            .setColor('#00ff00')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [verifyEmbed] });
+                        break;
+
+                    case 'reset_balance':
+                        const wallet = await storage.getWallet(user.id);
+                        if (wallet) {
+                            await storage.updateWallet(user.id, { vexiumBalance: '0' });
+                            
+                            const resetEmbed = new EmbedBuilder()
+                                .setTitle('💰 Balance Reset')
+                                .setDescription(`${targetUser.username}'s balance has been reset to 0 VXM.`)
+                                .setColor('#ff9900')
+                                .setTimestamp();
+
+                            await interaction.reply({ embeds: [resetEmbed] });
+                        } else {
+                            await interaction.reply({
+                                content: '❌ User does not have a wallet.',
+                                ephemeral: true
+                            });
+                        }
+                        break;
+
+                    case 'add_balance':
+                        if (!amount) {
+                            return await interaction.reply({
+                                content: '❌ Please specify an amount.',
+                                ephemeral: true
+                            });
+                        }
+
+                        const userWallet = await storage.getWallet(user.id);
+                        if (userWallet) {
+                            const newBalance = parseFloat(userWallet.vexiumBalance) + amount;
+                            await storage.updateWallet(user.id, { vexiumBalance: newBalance.toString() });
+
+                            // Create transaction record
+                            await storage.createTransaction({
+                                fromUserId: null,
+                                toUserId: user.id,
+                                amount: amount.toString(),
+                                transactionType: 'admin_grant',
+                                description: `Admin granted ${amount} VXM`,
+                                status: 'completed'
+                            });
+
+                            const addBalanceEmbed = new EmbedBuilder()
+                                .setTitle('💰 Balance Added')
+                                .setDescription(`Added ${amount} VXM to ${targetUser.username}'s wallet.`)
+                                .addFields(
+                                    { name: 'New Balance', value: `${newBalance} VXM`, inline: true }
+                                )
+                                .setColor('#00ff00')
+                                .setTimestamp();
+
+                            await interaction.reply({ embeds: [addBalanceEmbed] });
+                        } else {
+                            await interaction.reply({
+                                content: '❌ User does not have a wallet.',
+                                ephemeral: true
+                            });
+                        }
+                        break;
+
+                    case 'view_profile':
+                        const profile = await storage.getProfile(user.id);
+                        const userWalletInfo = await storage.getWallet(user.id);
+                        const bankAccount = await storage.getBankingAccount(user.id);
+
+                        const profileEmbed = new EmbedBuilder()
+                            .setTitle(`👤 ${targetUser.username} - Admin View`)
+                            .setThumbnail(targetUser.displayAvatarURL())
+                            .addFields(
+                                { name: 'User ID', value: user.id.toString(), inline: true },
+                                { name: 'Discord ID', value: user.discordId, inline: true },
+                                { name: 'Verified', value: user.isVerified ? '✅ Yes' : '❌ No', inline: true },
+                                { name: 'Wallet Balance', value: userWalletInfo ? `${userWalletInfo.vexiumBalance} VXM` : 'No wallet', inline: true },
+                                { name: 'Bank Balance', value: bankAccount ? `${bankAccount.balance} VXM` : 'No bank account', inline: true },
+                                { name: 'Credit Score', value: bankAccount ? bankAccount.creditScore.toString() : 'N/A', inline: true }
+                            )
+                            .setColor('#0099ff')
+                            .setTimestamp();
+
+                        if (profile) {
+                            profileEmbed.addFields(
+                                { name: 'Full Name', value: `${profile.firstName || 'N/A'} ${profile.lastName || ''}`.trim() },
+                                { name: 'Age', value: profile.age?.toString() || 'N/A', inline: true },
+                                { name: 'Gender', value: profile.gender || 'N/A', inline: true },
+                                { name: 'Race', value: profile.race || 'N/A', inline: true }
+                            );
+                        }
+
+                        await interaction.reply({ embeds: [profileEmbed], ephemeral: true });
+                        break;
+                }
+                break;
+
+            case 'stats':
+                // Get server statistics
+                const serverStats = await storage.getServer(interaction.guild.id);
+                
+                const statsEmbed = new EmbedBuilder()
+                    .setTitle('📊 Server Statistics')
+                    .setDescription(`Statistics for ${interaction.guild.name}`)
+                    .addFields(
+                        { name: 'Economy Status', value: serverStats?.economyEnabled ? '✅ Enabled' : '❌ Disabled', inline: true },
+                        { name: 'Total Members', value: interaction.guild.memberCount.toString(), inline: true },
+                        { name: 'Bot Uptime', value: `${Math.floor(process.uptime() / 3600)}h ${Math.floor((process.uptime() % 3600) / 60)}m`, inline: true }
+                    )
+                    .setColor('#0099ff')
+                    .setTimestamp();
+
+                await interaction.reply({ embeds: [statsEmbed], ephemeral: true });
+                break;
+
+            case 'marketplace':
+                const marketplaceAction = interaction.options.getString('action');
+                const listingId = interaction.options.getInteger('listing_id');
+
+                switch (marketplaceAction) {
+                    case 'remove':
+                        if (!listingId) {
+                            return await interaction.reply({
+                                content: '❌ Please specify a listing ID.',
+                                ephemeral: true
+                            });
+                        }
+
+                        const listing = await storage.getMarketplaceListing(listingId);
+                        if (!listing) {
+                            return await interaction.reply({
+                                content: '❌ Listing not found.',
+                                ephemeral: true
+                            });
+                        }
+
+                        await storage.updateMarketplaceListing(listingId, {
+                            status: 'removed_by_admin'
+                        });
+
+                        const removeEmbed = new EmbedBuilder()
+                            .setTitle('🗑️ Listing Removed')
+                            .setDescription(`Listing "${listing.itemName}" has been removed by an administrator.`)
+                            .setColor('#ff0000')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [removeEmbed] });
+                        break;
+
+                    case 'view_all':
+                        const allListings = await storage.getMarketplaceListings(20, 0);
+                        
+                        const viewAllEmbed = new EmbedBuilder()
+                            .setTitle('📦 All Marketplace Listings')
+                            .setDescription('Recent marketplace activity')
+                            .setColor('#0099ff')
+                            .setTimestamp();
+
+                        if (allListings.length === 0) {
+                            viewAllEmbed.setDescription('No active listings found.');
+                        } else {
+                            for (const listing of allListings.slice(0, 10)) {
+                                const seller = await storage.getUser(listing.sellerId);
+                                viewAllEmbed.addFields({
+                                    name: `${listing.itemName} (ID: ${listing.id})`,
+                                    value: `**Seller:** ${seller?.username || 'Unknown'}\n**Price:** ${listing.price} VXM\n**Status:** ${listing.status}`,
+                                    inline: true
+                                });
+                            }
+                        }
+
+                        await interaction.reply({ embeds: [viewAllEmbed], ephemeral: true });
+                        break;
+                }
+                break;
+
+            case 'economy':
+                const economyAction = interaction.options.getString('action');
+
+                switch (economyAction) {
+                    case 'emergency_stop':
+                        await storage.updateServer(interaction.guild.id, {
+                            economyEnabled: false,
+                            settings: {
+                                emergencyStop: true,
+                                emergencyStopDate: new Date().toISOString(),
+                                emergencyStopBy: interaction.user.id
+                            }
+                        });
+
+                        const emergencyEmbed = new EmbedBuilder()
+                            .setTitle('🚨 Emergency Stop Activated')
+                            .setDescription('Economy system has been emergency stopped. All transactions are now disabled.')
+                            .setColor('#ff0000')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [emergencyEmbed] });
+                        break;
+
+                    case 'create_event':
+                        const eventEmbed = new EmbedBuilder()
+                            .setTitle('🎉 Economy Event Created')
+                            .setDescription('Feature coming soon - create special economy events with bonuses and rewards.')
+                            .setColor('#9945ff')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [eventEmbed], ephemeral: true });
+                        break;
+
+                    case 'reset_economy':
+                        // This would be a dangerous operation - require confirmation
+                        const resetEmbed = new EmbedBuilder()
+                            .setTitle('⚠️ Economy Reset')
+                            .setDescription('This feature is disabled for safety. Contact the bot developer if you need to reset the economy.')
+                            .setColor('#ff9900')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [resetEmbed], ephemeral: true });
+                        break;
+                }
+                break;
+        }
+    }
+};
