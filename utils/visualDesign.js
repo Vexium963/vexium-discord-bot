@@ -264,33 +264,33 @@ class VisualDesignSystem {
             .setColor(this.colors.vexium)
             .addFields(
                 { 
-                    name: `💰 Economy Commands`, 
-                    value: `**Daily rewards**\n**Work system**\n**Balance management**`, 
+                    name: `${this.getEmoji('coins')} Economy Commands`, 
+                    value: `**Daily rewards**\n**Work system**\n**Balance management**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🏦 Banking System`, 
-                    value: `**Account management**\n**Investments**\n**Secure storage**`, 
+                    name: `${this.getEmoji('bank')} Banking System`, 
+                    value: `**Account management**\n**Investments**\n**Secure storage**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🛒 Marketplace`, 
-                    value: `**Buy & sell items**\n**NFT trading**\n**Auctions**`, 
+                    name: `${this.getEmoji('trade')} Marketplace`, 
+                    value: `**Buy & sell items**\n**NFT trading**\n**Auctions**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `👤 Profile System`, 
-                    value: `**Customization**\n**Badges**\n**Achievements**`, 
+                    name: `${this.getEmoji('shield')} Profile System`, 
+                    value: `**Customization**\n**Badges**\n**Achievements**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🎨 NFT System`, 
-                    value: `**Create collections**\n**Mint tokens**\n**Trading platform**`, 
+                    name: `${this.getEmoji('gem')} NFT System`, 
+                    value: `**Create collections**\n**Mint tokens**\n**Trading platform**\n\u200b`, 
                     inline: true 
                 },
                 { 
-                    name: `🔧 Utility Tools`, 
-                    value: `**Configuration**\n**Statistics**\n**Management**`, 
+                    name: `${this.getEmoji('settings')} Utility Tools`, 
+                    value: `**Configuration**\n**Statistics**\n**Management**\n\u200b`, 
                     inline: true 
                 }
             )
