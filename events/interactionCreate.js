@@ -2586,6 +2586,8 @@ async function handleOnboardingButtons(interaction) {
     const { customId } = interaction;
     const onboardingService = interaction.client.onboardingService;
     
+    console.log('Onboarding button clicked:', customId);
+    
     if (!onboardingService) {
         return await interaction.reply({
             content: '❌ Onboarding system is not available.',
@@ -2632,7 +2634,9 @@ async function handleOnboardingButtons(interaction) {
                 });
             }
         } else if (customId === 'onboarding_badges') {
+            console.log('Processing badges button...');
             const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
+            console.log('Badges result:', badgesResult);
             
             if (!badgesResult.success) {
                 await interaction.update({
@@ -2645,16 +2649,19 @@ async function handleOnboardingButtons(interaction) {
             
             // Use animated badge showcase if user has badges
             if (badgesResult.badges && badgesResult.badges.length > 0) {
+                console.log('User has badges, creating showcase...');
                 const { BadgeShowcase } = require('../utils/badgeShowcase');
                 const showcase = new BadgeShowcase();
                 
                 const showcaseData = showcase.createShowcaseEmbed(interaction.user.id, badgesResult.badges, 'gallery', 0);
+                console.log('Showcase data created, updating interaction...');
                 
                 await interaction.update({
                     embeds: [showcaseData.embed],
                     components: showcaseData.components
                 });
             } else {
+                console.log('User has no badges, showing fallback...');
                 // Fallback to regular badge embed for users with no badges
                 const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
                 
@@ -2714,11 +2721,22 @@ async function handleOnboardingButtons(interaction) {
         }
     } catch (error) {
         console.error('Error handling onboarding button:', error);
-        await interaction.update({
-            content: '❌ Onboarding action failed. Please try again.',
-            embeds: [],
-            components: []
-        });
+        console.error('Error details:', error.message);
+        console.error('Stack trace:', error.stack);
+        
+        try {
+            await interaction.update({
+                content: '❌ Onboarding action failed. Please try again.',
+                embeds: [],
+                components: []
+            });
+        } catch (updateError) {
+            console.error('Failed to update interaction after error:', updateError);
+            await interaction.followUp({
+                content: '❌ Onboarding action failed. Please try again.',
+                ephemeral: true
+            });
+        }
     }
 }
 
