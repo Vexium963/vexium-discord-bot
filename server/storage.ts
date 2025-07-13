@@ -1,6 +1,6 @@
 import { 
     users, profiles, servers, wallets, marketplaceListings, bankingAccounts, 
-    loans, investments, transactions, tickets,
+    loans, investments, transactions, tickets, userBadges, onboardingProgress, userProgression,
     type User, type InsertUser, type Profile, type InsertProfile,
     type Server, type InsertServer, type Wallet, type InsertWallet,
     type MarketplaceListing, type InsertMarketplaceListing,
@@ -359,6 +359,84 @@ export class DatabaseStorage implements IStorage {
             .from(userBadges)
             .where(eq(userBadges.userId, user.id))
             .orderBy(desc(userBadges.earnedAt));
+    }
+
+    // User Balance Operations
+    async updateUserBalance(userId: number, newBalance: number): Promise<void> {
+        await db
+            .update(users)
+            .set({ balance: newBalance.toString(), updatedAt: new Date() })
+            .where(eq(users.id, userId));
+    }
+
+    // Progression System Operations
+    async getUserProgression(userId: string): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return null;
+
+        const [progression] = await db
+            .select()
+            .from(userProgression)
+            .where(eq(userProgression.userId, user.id))
+            .limit(1);
+
+        if (!progression) return null;
+
+        return {
+            ...progression,
+            unlockedFeatures: JSON.parse(progression.unlockedFeatures),
+            achievements: JSON.parse(progression.achievements)
+        };
+    }
+
+    async createUserProgression(userId: string, progressionData: any): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) throw new Error('User not found');
+
+        const dataToStore = {
+            userId: user.id,
+            level: progressionData.level,
+            xp: progressionData.xp,
+            totalXp: progressionData.totalXp,
+            unlockedFeatures: JSON.stringify(progressionData.unlockedFeatures || []),
+            achievements: JSON.stringify(progressionData.achievements || []),
+            prestigeLevel: progressionData.prestigeLevel || 0,
+            lastLevelUp: progressionData.lastLevelUp || new Date(),
+            streakDays: progressionData.streakDays || 0,
+            lastActivity: progressionData.lastActivity || new Date(),
+            createdAt: new Date(),
+            updatedAt: new Date()
+        };
+
+        await db
+            .insert(userProgression)
+            .values(dataToStore);
+
+        return dataToStore;
+    }
+
+    async updateUserProgression(userId: string, updates: any): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) throw new Error('User not found');
+
+        const dataToUpdate = {
+            ...updates,
+            updatedAt: new Date()
+        };
+
+        if (updates.unlockedFeatures) {
+            dataToUpdate.unlockedFeatures = JSON.stringify(updates.unlockedFeatures);
+        }
+        if (updates.achievements) {
+            dataToUpdate.achievements = JSON.stringify(updates.achievements);
+        }
+
+        await db
+            .update(userProgression)
+            .set(dataToUpdate)
+            .where(eq(userProgression.userId, user.id));
+
+        return dataToUpdate;
     }
 }
 

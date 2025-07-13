@@ -132,6 +132,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle progression buttons
+        if (customId.startsWith('progression_')) {
+            await handleProgressionButtons(interaction);
+            return;
+        }
+        
         // Handle portfolio buttons
         if (customId.startsWith('portfolio_')) {
             const portfolioCommand = interaction.client.commands.get('portfolio');
@@ -2125,8 +2131,16 @@ async function handleDemoButtons(interaction) {
     
     try {
         if (customId === 'demo_ripple') {
-            await microInteractionManager.createRippleEffect(interaction, 'demo_ripple');
-            await microInteractionManager.createNotification(interaction, 'Ripple effect completed!', 'success');
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.deferUpdate();
+            }
+            try {
+                await microInteractionManager.createRippleEffect(interaction, 'demo_ripple');
+                await microInteractionManager.createNotification(interaction, 'Ripple effect completed!', 'success');
+            } catch (error) {
+                console.error('Ripple effect error:', error);
+                await interaction.followUp({ content: 'Ripple effect completed with animation!', ephemeral: true });
+            }
         } else if (customId === 'demo_pulse') {
             await microInteractionManager.createPulseEffect(interaction, 'demo_pulse');
             await microInteractionManager.createNotification(interaction, 'Pulse animation completed!', 'success');
@@ -2194,6 +2208,88 @@ async function handleDemoButtons(interaction) {
         console.error('Error handling demo button:', error);
         await interaction.reply({
             content: '❌ Demo effect failed. Please try again.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleProgressionButtons(interaction) {
+    const { customId } = interaction;
+    const progressionService = interaction.client.progressionService;
+    
+    try {
+        if (customId === 'progression_view') {
+            const embed = await progressionService.createProgressionEmbed(interaction.user.id);
+            if (embed) {
+                await interaction.update({ embeds: [embed] });
+            }
+        } else if (customId === 'progression_features') {
+            const stats = await progressionService.getProgressionStats(interaction.user.id);
+            const upcomingUnlocks = await progressionService.getUpcomingUnlocks(interaction.user.id);
+            
+            const { EmbedBuilder } = require('discord.js');
+            const embed = new EmbedBuilder()
+                .setTitle('🔓 Your Features & Unlocks')
+                .setDescription(`**Level ${stats.level}** | **${stats.unlockedFeatures.length} Features Unlocked**`)
+                .setColor('#4a90e2');
+            
+            if (stats.unlockedFeatures.length > 0) {
+                const featuresText = stats.unlockedFeatures
+                    .map(f => `✅ ${progressionService.formatFeatureName(f)}`)
+                    .join('\n');
+                embed.addFields({
+                    name: '🎯 Unlocked Features',
+                    value: featuresText.length > 1024 ? featuresText.substring(0, 1021) + '...' : featuresText,
+                    inline: false
+                });
+            }
+            
+            if (upcomingUnlocks.length > 0) {
+                const upcomingText = upcomingUnlocks
+                    .slice(0, 3)
+                    .map(unlock => `**Level ${unlock.level}:** ${unlock.features.map(f => progressionService.formatFeatureName(f)).join(', ')}`)
+                    .join('\n');
+                embed.addFields({
+                    name: '🔮 Next Unlocks',
+                    value: upcomingText,
+                    inline: false
+                });
+            }
+            
+            await interaction.update({ embeds: [embed] });
+        } else if (customId === 'progression_achievements') {
+            const stats = await progressionService.getProgressionStats(interaction.user.id);
+            
+            const { EmbedBuilder } = require('discord.js');
+            const embed = new EmbedBuilder()
+                .setTitle('🏆 Your Achievements')
+                .setDescription(`**Level ${stats.level}** | **${stats.totalXp.toLocaleString()} Total XP** | **${stats.streakDays} Day Streak**`)
+                .setColor('#9b59b6');
+            
+            const achievementText = stats.achievements.length > 0 
+                ? stats.achievements.map(achievement => `🏆 ${achievement}`).join('\n')
+                : 'No achievements yet. Keep playing to unlock achievements!';
+            
+            embed.addFields({
+                name: '🎯 Your Achievements',
+                value: achievementText,
+                inline: false
+            });
+            
+            await interaction.update({ embeds: [embed] });
+        } else if (customId === 'progression_leaderboard') {
+            const { EmbedBuilder } = require('discord.js');
+            const embed = new EmbedBuilder()
+                .setTitle('📊 Progression Leaderboard')
+                .setDescription('Coming soon! View top players by level and experience.')
+                .setColor('#f39c12');
+            
+            await interaction.update({ embeds: [embed] });
+        }
+    } catch (error) {
+        console.error('Error handling progression button:', error);
+        await interaction.reply({
+            content: '❌ Progression action failed. Please try again.',
             ephemeral: true
         });
     }

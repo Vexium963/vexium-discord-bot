@@ -555,6 +555,27 @@ export const onboardingProgressRelations = relations(onboardingProgress, ({ one 
     user: one(users, { fields: [onboardingProgress.userId], references: [users.id] })
 }));
 
+// User Progression System
+export const userProgression = pgTable('user_progression', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull().unique(),
+    level: integer('level').notNull().default(1),
+    xp: integer('xp').notNull().default(0),
+    totalXp: integer('total_xp').notNull().default(0),
+    unlockedFeatures: text('unlocked_features').notNull().default('[]'), // JSON array
+    achievements: text('achievements').notNull().default('[]'), // JSON array
+    prestigeLevel: integer('prestige_level').notNull().default(0),
+    lastLevelUp: timestamp('last_level_up').defaultNow(),
+    streakDays: integer('streak_days').notNull().default(0),
+    lastActivity: timestamp('last_activity').defaultNow(),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+export const userProgressionRelations = relations(userProgression, ({ one }) => ({
+    user: one(users, { fields: [userProgression.userId], references: [users.id] })
+}));
+
 // Types
 export type UserActivity = typeof userActivities.$inferSelect;
 export type InsertUserActivity = typeof userActivities.$inferInsert;
@@ -564,6 +585,8 @@ export type LeaderboardEntry = typeof leaderboardEntries.$inferSelect;
 export type InsertLeaderboardEntry = typeof leaderboardEntries.$inferInsert;
 export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
 export type InsertOnboardingProgress = typeof onboardingProgress.$inferInsert;
+export type UserProgression = typeof userProgression.$inferSelect;
+export type InsertUserProgression = typeof userProgression.$inferInsert;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 export type SecurityAlert = typeof securityAlerts.$inferSelect;
