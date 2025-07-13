@@ -127,6 +127,22 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle verification buttons
+        if (customId === 'start_verification') {
+            await handleStartVerification(interaction);
+            return;
+        }
+        
+        if (customId === 'close_ticket') {
+            await handleCloseTicket(interaction);
+            return;
+        }
+        
+        if (customId === 'skip_wallet') {
+            await handleSkipWallet(interaction);
+            return;
+        }
+        
         // Default response for unknown buttons
         await interaction.reply({
             content: '❌ Unknown button interaction.',
@@ -164,9 +180,7 @@ async function handleModalSubmit(interaction) {
         
         // Handle verification modal
         if (customId === 'verification_modal') {
-            if (interaction.client.ticketHandler) {
-                await interaction.client.ticketHandler.handleTicketModal(interaction);
-            }
+            await handleVerificationModal(interaction);
             return;
         }
         
@@ -460,4 +474,234 @@ async function handleInvestmentTypeSelect(interaction) {
         content: `📈 Loading ${selectedType} investment options...`,
         ephemeral: true
     });
+}
+
+async function handleStartVerification(interaction) {
+    const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+    
+    const modal = new ModalBuilder()
+        .setCustomId('verification_modal')
+        .setTitle('🔒 Account Verification');
+
+    const fullNameInput = new TextInputBuilder()
+        .setCustomId('full_name')
+        .setLabel('Full Name (First & Last)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your full name')
+        .setRequired(true);
+
+    const ageInput = new TextInputBuilder()
+        .setCustomId('age')
+        .setLabel('Age')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your age')
+        .setRequired(true);
+
+    const genderInput = new TextInputBuilder()
+        .setCustomId('gender')
+        .setLabel('Gender')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your gender')
+        .setRequired(true);
+
+    const raceInput = new TextInputBuilder()
+        .setCustomId('race')
+        .setLabel('Race/Ethnicity')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your race/ethnicity')
+        .setRequired(true);
+
+    const locationInput = new TextInputBuilder()
+        .setCustomId('location')
+        .setLabel('Location (City, State/Country)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter your location')
+        .setRequired(true);
+
+    const firstActionRow = new ActionRowBuilder().addComponents(fullNameInput);
+    const secondActionRow = new ActionRowBuilder().addComponents(ageInput);
+    const thirdActionRow = new ActionRowBuilder().addComponents(genderInput);
+    const fourthActionRow = new ActionRowBuilder().addComponents(raceInput);
+    const fifthActionRow = new ActionRowBuilder().addComponents(locationInput);
+
+    modal.addComponents(firstActionRow, secondActionRow, thirdActionRow, fourthActionRow, fifthActionRow);
+
+    await interaction.showModal(modal);
+}
+
+async function handleCloseTicket(interaction) {
+    try {
+        const ticket = await storage.getTicket(interaction.channel.id);
+        
+        if (!ticket) {
+            return await interaction.reply({
+                content: '❌ This is not a valid ticket channel.',
+                ephemeral: true
+            });
+        }
+
+        await storage.updateTicket(interaction.channel.id, {
+            status: 'closed'
+        });
+
+        await interaction.reply({
+            content: '🎫 Ticket closed. This channel will be deleted in 5 seconds.',
+            ephemeral: false
+        });
+
+        setTimeout(async () => {
+            try {
+                await interaction.channel.delete();
+            } catch (error) {
+                console.error('Error deleting ticket channel:', error);
+            }
+        }, 5000);
+
+    } catch (error) {
+        console.error('Error closing ticket:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while closing the ticket.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleVerificationModal(interaction) {
+    try {
+        const fullName = interaction.fields.getTextInputValue('full_name');
+        const age = interaction.fields.getTextInputValue('age');
+        const gender = interaction.fields.getTextInputValue('gender');
+        const race = interaction.fields.getTextInputValue('race');
+        const location = interaction.fields.getTextInputValue('location');
+
+        // Validate age is a number
+        const ageNum = parseInt(age);
+        if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+            return await interaction.reply({
+                content: '❌ Please enter a valid age between 1 and 120.',
+                ephemeral: true
+            });
+        }
+
+        // Get user
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found. Please try again.',
+                ephemeral: true
+            });
+        }
+
+        // Create profile
+        await storage.createProfile({
+            userId: user.id,
+            fullName,
+            age: ageNum,
+            gender,
+            race,
+            location,
+            isVerified: false
+        });
+
+        const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Information Saved!')
+            .setDescription('Your personal information has been saved successfully.')
+            .addFields(
+                { name: 'Full Name', value: fullName, inline: true },
+                { name: 'Age', value: age, inline: true },
+                { name: 'Gender', value: gender, inline: true },
+                { name: 'Race/Ethnicity', value: race, inline: true },
+                { name: 'Location', value: location, inline: true }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
+        const walletRow = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('enter_phantom_address')
+                    .setLabel('Link Phantom Wallet')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('👛'),
+                new ButtonBuilder()
+                    .setCustomId('skip_wallet')
+                    .setLabel('Skip Wallet Linking')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('⏭️')
+            );
+
+        await interaction.reply({ 
+            embeds: [successEmbed], 
+            components: [walletRow]
+        });
+
+    } catch (error) {
+        console.error('Error handling verification modal:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing your information.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleSkipWallet(interaction) {
+    try {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found.',
+                ephemeral: true
+            });
+        }
+
+        // Update profile to mark as verified without wallet
+        await storage.updateProfile(user.id, {
+            isVerified: true
+        });
+
+        // Create default wallet with 0 balance
+        await storage.createWallet({
+            userId: user.id,
+            balance: '0',
+            phantomAddress: null,
+            isLinked: false
+        });
+
+        const { EmbedBuilder } = require('discord.js');
+
+        const completedEmbed = new EmbedBuilder()
+            .setTitle('✅ Verification Complete!')
+            .setDescription('Your account has been successfully verified! You can link your Phantom wallet later using the wallet commands.')
+            .addFields(
+                { name: '💰 Starting Balance', value: '0 VXM', inline: true },
+                { name: '🎯 Next Steps', value: 'Use `,help` to see all available commands', inline: true }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
+        await interaction.reply({ 
+            embeds: [completedEmbed]
+        });
+
+        // Close the ticket after completion
+        setTimeout(async () => {
+            try {
+                await storage.updateTicket(interaction.channel.id, {
+                    status: 'closed'
+                });
+                await interaction.channel.delete();
+            } catch (error) {
+                console.error('Error closing ticket:', error);
+            }
+        }, 10000);
+
+    } catch (error) {
+        console.error('Error skipping wallet:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while completing verification.',
+            ephemeral: true
+        });
+    }
 }
