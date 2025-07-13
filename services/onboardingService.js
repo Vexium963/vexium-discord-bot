@@ -352,8 +352,9 @@ class OnboardingService {
                 };
             }
 
-            const currentStepData = this.onboardingSteps.find(s => s.id === progress.currentStep);
-            const completedCount = progress.completedSteps?.length || 0;
+            const currentStepData = this.onboardingSteps[progress.currentStep] || this.onboardingSteps[0];
+            const completedSteps = JSON.parse(progress.stepsCompleted || '[]');
+            const completedCount = completedSteps.length;
             const totalSteps = this.onboardingSteps.length;
             const progressPercentage = Math.round((completedCount / totalSteps) * 100);
 
@@ -362,6 +363,7 @@ class OnboardingService {
                 progress: {
                     ...progress,
                     currentStepData,
+                    completedSteps,
                     completedCount,
                     totalSteps,
                     progressPercentage
@@ -440,25 +442,39 @@ class OnboardingService {
             .setColor('#4a90e2')
             .setTimestamp();
 
-        if (progress.currentStep === 'completed') {
-            embed.setTitle('🎉 Onboarding Complete!')
-                .setDescription('Congratulations! You\'ve completed all onboarding steps.')
-                .setColor('#00ff88')
-                .addFields(
-                    { name: '✅ Steps Completed', value: `${progress.totalSteps}/${progress.totalSteps}`, inline: true },
-                    { name: '🏆 Badges Earned', value: `${progress.badges?.length || 0}`, inline: true },
-                    { name: '💰 Total Rewards', value: `${NumberFormatter.formatVexium(this.onboardingSteps.reduce((sum, step) => sum + step.reward, 0) + 500)}`, inline: true }
-                );
-        } else {
+        if (progress.isCompleted) {
+            embed.addFields({
+                name: '✅ Onboarding Complete!',
+                value: `You've completed all ${progress.totalSteps} steps and earned your badges!`,
+                inline: false
+            });
+        } else if (currentStep) {
             embed.addFields(
-                { name: '📍 Current Step', value: currentStep ? currentStep.title : 'Unknown', inline: true },
-                { name: '📊 Progress', value: `${progress.completedCount}/${progress.totalSteps} (${progress.progressPercentage}%)`, inline: true },
-                { name: '🎯 Next Reward', value: `${NumberFormatter.formatVexium(currentStep?.reward || 0)}`, inline: true }
+                {
+                    name: `📍 Current Step: ${currentStep.title}`,
+                    value: currentStep.description,
+                    inline: false
+                },
+                {
+                    name: '📊 Progress',
+                    value: `${progress.completedCount}/${progress.totalSteps} steps completed (${progress.progressPercentage}%)`,
+                    inline: true
+                },
+                {
+                    name: '🎁 Reward',
+                    value: `${currentStep.reward} Vexium tokens`,
+                    inline: true
+                }
             );
+        }
 
-            if (currentStep) {
-                embed.addFields({ name: '📝 Instructions', value: currentStep.description, inline: false });
-            }
+        // Show next steps
+        if (!progress.isCompleted && currentStep) {
+            embed.addFields({
+                name: '🎯 How to Complete This Step',
+                value: this.getStepInstructions(currentStep),
+                inline: false
+            });
         }
 
         return embed;
@@ -468,51 +484,87 @@ class OnboardingService {
      * Create badge display embed
      */
     createBadgeEmbed(userId, badgesData) {
-        const { badges } = badgesData;
+        const { badges, count } = badgesData;
         
         const embed = new EmbedBuilder()
             .setTitle('🏆 Achievement Badges')
-            .setDescription(`You have earned ${badges.length} badge${badges.length !== 1 ? 's' : ''}!`)
             .setColor('#ffd700')
             .setTimestamp();
 
-        if (badges.length === 0) {
-            embed.setDescription('You haven\'t earned any badges yet. Complete onboarding steps to start earning!')
-                .setColor('#6c757d');
+        if (count === 0) {
+            embed.setDescription('You haven\'t earned any badges yet! Complete onboarding steps to earn your first badges.');
+            embed.addFields({
+                name: '📋 Available Badges',
+                value: this.getAvailableBadgesInfo(),
+                inline: false
+            });
         } else {
-            // Group badges by rarity
-            const rarityGroups = {
-                common: badges.filter(b => b.rarity === 'common'),
-                uncommon: badges.filter(b => b.rarity === 'uncommon'),
-                rare: badges.filter(b => b.rarity === 'rare'),
-                epic: badges.filter(b => b.rarity === 'epic'),
-                legendary: badges.filter(b => b.rarity === 'legendary')
-            };
-
-            Object.entries(rarityGroups).forEach(([rarity, badgeGroup]) => {
-                if (badgeGroup.length > 0) {
-                    const rarityEmoji = {
-                        common: '⚪',
-                        uncommon: '🟢',
-                        rare: '🔵',
-                        epic: '🟣',
-                        legendary: '🟡'
-                    };
-                    
-                    const badgeList = badgeGroup.map(badge => 
-                        `${badge.emoji} **${badge.name}** - ${badge.description}`
-                    ).join('\n');
-                    
-                    embed.addFields({
-                        name: `${rarityEmoji[rarity]} ${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Badges (${badgeGroup.length})`,
-                        value: badgeList,
-                        inline: false
-                    });
-                }
+            embed.setDescription(`You have earned ${count} badge${count !== 1 ? 's' : ''}!`);
+            
+            badges.forEach(badge => {
+                const rarityEmoji = this.getRarityEmoji(badge.rarity);
+                embed.addFields({
+                    name: `${rarityEmoji} ${badge.name}`,
+                    value: `${badge.description}\n*Earned: ${badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently'}*`,
+                    inline: true
+                });
             });
         }
 
         return embed;
+    }
+
+    /**
+     * Get step instructions for current step
+     */
+    getStepInstructions(step) {
+        const instructions = {
+            'welcome': 'You\'re here! Just started the onboarding process.',
+            'profile': 'Use `/profile` to view and customize your profile.',
+            'daily': 'Use `/daily` to claim your daily Vexium tokens.',
+            'work': 'Use `/work` to complete jobs and earn tokens.',
+            'banking': 'Use `/acc` to view your bank account details.',
+            'marketplace': 'Use `/marketplace` to browse available items.',
+            'risk': 'Try `/rob` to attempt a risky money-making activity.',
+            'completion': 'You\'ve completed all steps! Claim your final reward.'
+        };
+        
+        return instructions[step.id] || 'Complete the associated command to progress.';
+    }
+
+    /**
+     * Get available badges information
+     */
+    getAvailableBadgesInfo() {
+        const badgeList = Object.entries(this.achievementBadges)
+            .map(([key, badge]) => `${badge.emoji} **${badge.name}** - ${badge.description}`)
+            .join('\n');
+        
+        return badgeList || 'Complete onboarding steps to discover badges!';
+    }
+
+    /**
+     * Get rarity emoji for badge display
+     */
+    getRarityEmoji(rarity) {
+        const rarityEmojis = {
+            'common': '🥉',
+            'uncommon': '🥈', 
+            'rare': '🥇',
+            'epic': '💎',
+            'legendary': '👑'
+        };
+        
+        return rarityEmojis[rarity] || '🏅';
+    }
+
+    /**
+     * Find badge ID by name in database
+     */
+    async findBadgeIdByName(badgeName) {
+        const badges = await this.storage.getAllBadges();
+        const badge = badges.find(b => b.name === badgeName);
+        return badge ? badge.id : null;
     }
 
     /**
@@ -521,7 +573,7 @@ class OnboardingService {
     createOnboardingButtons(progress) {
         const row = new ActionRowBuilder();
 
-        if (progress.currentStep === 'completed') {
+        if (progress.isCompleted) {
             row.addComponents(
                 new ButtonBuilder()
                     .setCustomId('onboarding_badges')
