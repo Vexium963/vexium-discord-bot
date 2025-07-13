@@ -1,0 +1,94 @@
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { storage } = require('../server/storage');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('dep')
+        .setDescription('Deposit commands')
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('all')
+                .setDescription('Deposit all your Vexium tokens into your bank account')
+        ),
+
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand();
+        
+        if (subcommand === 'all') {
+            // Check if user exists, create if not
+            let user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    discriminator: interaction.user.discriminator,
+                    isVerified: false
+                });
+            }
+
+            const tokenManager = interaction.client.tokenManager;
+            
+            // Get current wallet balance
+            const walletBalance = await tokenManager.getBalance(interaction.user.id);
+            if (!walletBalance.success || walletBalance.balance <= 0) {
+                return await interaction.reply({
+                    content: '❌ You have no Vexium tokens to deposit.',
+                    ephemeral: true
+                });
+            }
+
+            const depositAmount = walletBalance.balance;
+
+            let depositAccount = await storage.getBankingAccount(user.id);
+            if (!depositAccount) {
+                const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+                depositAccount = await storage.createBankingAccount({
+                    userId: user.id,
+                    accountNumber,
+                    balance: '0',
+                    interestRate: '0.05',
+                    creditScore: 600
+                });
+            }
+
+            // Process deposit with token manager
+            const depositResult = await tokenManager.processDeposit(interaction.user.id, depositAmount);
+            
+            if (!depositResult.success) {
+                return await interaction.reply({
+                    content: `❌ Failed to deposit tokens: ${depositResult.error}`,
+                    ephemeral: true
+                });
+            }
+
+            // Update bank account balance
+            const newBalance = parseFloat(depositAccount.balance) + depositAmount;
+            await storage.updateBankingAccount(depositAccount.id, {
+                balance: newBalance.toString()
+            });
+
+            // Create transaction record
+            await storage.createTransaction({
+                fromUserId: user.id,
+                toUserId: null,
+                amount: depositAmount.toString(),
+                transactionType: 'deposit_all',
+                description: 'Deposit all tokens to bank account',
+                status: 'completed'
+            });
+
+            const embed = new EmbedBuilder()
+                .setTitle('✅ Deposit All Successful')
+                .setDescription(`Successfully deposited all your Vexium tokens!`)
+                .addFields(
+                    { name: '💰 Amount Deposited', value: `${depositAmount.toFixed(8)} Vexium`, inline: true },
+                    { name: '🏦 New Bank Balance', value: `${newBalance.toFixed(8)} Vexium`, inline: true }
+                )
+                .setColor('#00ff00')
+                .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
+                .setTimestamp();
+
+            await interaction.reply({ embeds: [embed] });
+        }
+    }
+};

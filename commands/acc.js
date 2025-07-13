@@ -3,7 +3,7 @@ const { storage } = require('../server/storage');
 
 module.exports = {
     data: new SlashCommandBuilder()
-        .setName('account')
+        .setName('acc')
         .setDescription('View your banking account information'),
 
     async execute(interaction) {

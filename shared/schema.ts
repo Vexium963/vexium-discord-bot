@@ -9,6 +9,23 @@ export const users = pgTable('users', {
     discriminator: varchar('discriminator', { length: 10 }),
     avatarUrl: text('avatar_url'),
     isVerified: boolean('is_verified').default(false),
+    // Activity tracking fields
+    totalMessages: integer('total_messages').default(0),
+    totalVoiceTime: integer('total_voice_time').default(0), // in minutes
+    totalCommands: integer('total_commands').default(0),
+    totalReactions: integer('total_reactions').default(0),
+    lastActivity: timestamp('last_activity').defaultNow(),
+    // Security fields
+    lastLogin: timestamp('last_login'),
+    lastIpAddress: varchar('last_ip_address', { length: 45 }),
+    failedLoginAttempts: integer('failed_login_attempts').default(0),
+    isLocked: boolean('is_locked').default(false),
+    lockedUntil: timestamp('locked_until'),
+    twoFactorEnabled: boolean('two_factor_enabled').default(false),
+    // Token tracking for economy
+    dailyStreak: integer('daily_streak').default(0),
+    lastDailyClaim: timestamp('last_daily_claim'),
+    lastWorkTimes: jsonb('last_work_times'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });
@@ -369,3 +386,170 @@ export type UserBadge = typeof userBadges.$inferSelect;
 export type InsertUserBadge = typeof userBadges.$inferInsert;
 export type JailRecord = typeof jailRecords.$inferSelect;
 export type InsertJailRecord = typeof jailRecords.$inferInsert;
+
+// User Activity Tracking for Leaderboards
+export const userActivities = pgTable('user_activities', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    guildId: varchar('guild_id', { length: 20 }).notNull(),
+    activityType: varchar('activity_type', { length: 50 }).notNull(), // messages, voice_time, commands, reactions, etc.
+    count: integer('count').default(1),
+    points: integer('points').default(0),
+    date: timestamp('date').defaultNow(),
+    metadata: jsonb('metadata'), // Additional activity data
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Leaderboard Configurations
+export const leaderboardConfigs = pgTable('leaderboard_configs', {
+    id: serial('id').primaryKey(),
+    guildId: varchar('guild_id', { length: 20 }).notNull(),
+    leaderboardType: varchar('leaderboard_type', { length: 50 }).notNull(), // daily, weekly, monthly, all_time
+    activityTypes: jsonb('activity_types').notNull(), // Array of activity types to track
+    pointsConfig: jsonb('points_config').notNull(), // Points per activity type
+    rewardsConfig: jsonb('rewards_config'), // Rewards for top positions
+    isActive: boolean('is_active').default(true),
+    resetFrequency: varchar('reset_frequency', { length: 20 }).default('weekly'), // daily, weekly, monthly, never
+    lastReset: timestamp('last_reset').defaultNow(),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Leaderboard Entries (calculated periodically)
+export const leaderboardEntries = pgTable('leaderboard_entries', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    guildId: varchar('guild_id', { length: 20 }).notNull(),
+    leaderboardType: varchar('leaderboard_type', { length: 50 }).notNull(),
+    totalPoints: integer('total_points').default(0),
+    rank: integer('rank').default(0),
+    activityBreakdown: jsonb('activity_breakdown'), // Points per activity type
+    period: varchar('period', { length: 50 }).notNull(), // e.g., "2025-01-13" for daily, "2025-W02" for weekly
+    calculatedAt: timestamp('calculated_at').defaultNow(),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Security Audit Logs
+export const auditLogs = pgTable('audit_logs', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id),
+    guildId: varchar('guild_id', { length: 20 }),
+    action: varchar('action', { length: 100 }).notNull(),
+    resourceType: varchar('resource_type', { length: 50 }).notNull(),
+    resourceId: varchar('resource_id', { length: 100 }),
+    oldValue: jsonb('old_value'),
+    newValue: jsonb('new_value'),
+    ipAddress: varchar('ip_address', { length: 45 }),
+    userAgent: text('user_agent'),
+    severity: varchar('severity', { length: 20 }).default('info'), // info, warning, error, critical
+    metadata: jsonb('metadata'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Security Alerts
+export const securityAlerts = pgTable('security_alerts', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id),
+    guildId: varchar('guild_id', { length: 20 }),
+    alertType: varchar('alert_type', { length: 50 }).notNull(), // suspicious_activity, fraud_attempt, account_compromise
+    severity: varchar('severity', { length: 20 }).default('medium'), // low, medium, high, critical
+    title: varchar('title', { length: 200 }).notNull(),
+    description: text('description'),
+    metadata: jsonb('metadata'),
+    status: varchar('status', { length: 20 }).default('active'), // active, investigating, resolved, false_positive
+    investigatedBy: integer('investigated_by').references(() => users.id),
+    investigatedAt: timestamp('investigated_at'),
+    resolvedAt: timestamp('resolved_at'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Two-Factor Authentication
+export const twoFactorAuth = pgTable('two_factor_auth', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    secret: varchar('secret', { length: 100 }).notNull(),
+    backupCodes: jsonb('backup_codes').notNull(),
+    isEnabled: boolean('is_enabled').default(false),
+    lastUsed: timestamp('last_used'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Fraud Detection Rules
+export const fraudDetectionRules = pgTable('fraud_detection_rules', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 100 }).notNull(),
+    description: text('description'),
+    ruleType: varchar('rule_type', { length: 50 }).notNull(), // velocity, pattern, threshold, anomaly
+    conditions: jsonb('conditions').notNull(),
+    actions: jsonb('actions').notNull(), // alert, block, investigate
+    isActive: boolean('is_active').default(true),
+    severity: varchar('severity', { length: 20 }).default('medium'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Insurance Claims
+export const insuranceClaims = pgTable('insurance_claims', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    claimType: varchar('claim_type', { length: 50 }).notNull(), // bot_exploit, fraud_loss, system_error
+    amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
+    description: text('description'),
+    evidence: jsonb('evidence'),
+    status: varchar('status', { length: 20 }).default('pending'), // pending, investigating, approved, denied
+    approvedAmount: decimal('approved_amount', { precision: 18, scale: 8 }),
+    approvedBy: integer('approved_by').references(() => users.id),
+    processedAt: timestamp('processed_at'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// Activity Relations
+export const userActivitiesRelations = relations(userActivities, ({ one }) => ({
+    user: one(users, { fields: [userActivities.userId], references: [users.id] })
+}));
+
+export const leaderboardConfigsRelations = relations(leaderboardConfigs, ({ many }) => ({
+    entries: many(leaderboardEntries)
+}));
+
+export const leaderboardEntriesRelations = relations(leaderboardEntries, ({ one }) => ({
+    user: one(users, { fields: [leaderboardEntries.userId], references: [users.id] })
+}));
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+    user: one(users, { fields: [auditLogs.userId], references: [users.id] })
+}));
+
+export const securityAlertsRelations = relations(securityAlerts, ({ one }) => ({
+    user: one(users, { fields: [securityAlerts.userId], references: [users.id] }),
+    investigatedBy: one(users, { fields: [securityAlerts.investigatedBy], references: [users.id] })
+}));
+
+export const twoFactorAuthRelations = relations(twoFactorAuth, ({ one }) => ({
+    user: one(users, { fields: [twoFactorAuth.userId], references: [users.id] })
+}));
+
+export const insuranceClaimsRelations = relations(insuranceClaims, ({ one }) => ({
+    user: one(users, { fields: [insuranceClaims.userId], references: [users.id] }),
+    approvedBy: one(users, { fields: [insuranceClaims.approvedBy], references: [users.id] })
+}));
+
+// Types
+export type UserActivity = typeof userActivities.$inferSelect;
+export type InsertUserActivity = typeof userActivities.$inferInsert;
+export type LeaderboardConfig = typeof leaderboardConfigs.$inferSelect;
+export type InsertLeaderboardConfig = typeof leaderboardConfigs.$inferInsert;
+export type LeaderboardEntry = typeof leaderboardEntries.$inferSelect;
+export type InsertLeaderboardEntry = typeof leaderboardEntries.$inferInsert;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = typeof auditLogs.$inferInsert;
+export type SecurityAlert = typeof securityAlerts.$inferSelect;
+export type InsertSecurityAlert = typeof securityAlerts.$inferInsert;
+export type TwoFactorAuth = typeof twoFactorAuth.$inferSelect;
+export type InsertTwoFactorAuth = typeof twoFactorAuth.$inferInsert;
+export type FraudDetectionRule = typeof fraudDetectionRules.$inferSelect;
+export type InsertFraudDetectionRule = typeof fraudDetectionRules.$inferInsert;
+export type InsuranceClaim = typeof insuranceClaims.$inferSelect;
+export type InsertInsuranceClaim = typeof insuranceClaims.$inferInsert;

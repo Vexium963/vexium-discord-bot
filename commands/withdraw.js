@@ -5,15 +5,27 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('withdraw')
         .setDescription('Withdraw Vexium from your bank account')
-        .addNumberOption(option =>
-            option.setName('amount')
-                .setDescription('Amount to withdraw')
-                .setRequired(true)
-                .setMinValue(0.01)
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('amount')
+                .setDescription('Withdraw a specific amount')
+                .addNumberOption(option =>
+                    option.setName('amount')
+                        .setDescription('Amount to withdraw')
+                        .setRequired(true)
+                        .setMinValue(0.01)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('all')
+                .setDescription('Withdraw all your Vexium from your bank account')
         ),
 
     async execute(interaction) {
         try {
+            const subcommand = interaction.options.getSubcommand();
+            
             // Check if user exists, create if not
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
@@ -27,25 +39,41 @@ module.exports = {
 
             const tokenManager = interaction.client.tokenManager;
             
-            // Handle both slash command and prefix command
             let withdrawAmount;
-            if (interaction.options && interaction.options.getNumber) {
-                // Slash command
+            
+            if (subcommand === 'amount') {
                 withdrawAmount = interaction.options.getNumber('amount');
-            } else if (interaction.args && interaction.args.length > 0) {
-                // Prefix command
-                withdrawAmount = parseFloat(interaction.args[0]);
+                
+                // Check if amount is valid
+                if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
+                    return await interaction.reply({
+                        content: '❌ Please provide a valid withdrawal amount greater than 0.',
+                        ephemeral: true
+                    });
+                }
+            } else if (subcommand === 'all') {
+                // For withdraw all, we'll get the full bank balance
+                let withdrawAccount = await storage.getBankingAccount(user.id);
+                if (!withdrawAccount) {
+                    return await interaction.reply({
+                        content: '❌ You don\'t have a bank account yet.',
+                        ephemeral: true
+                    });
+                }
+
+                const bankBalance = parseFloat(withdrawAccount.balance);
+                if (bankBalance <= 0) {
+                    return await interaction.reply({
+                        content: '❌ You have no Vexium in your bank account to withdraw.',
+                        ephemeral: true
+                    });
+                }
+
+                withdrawAmount = bankBalance;
             }
             
-            console.log(`💸 Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium`);
+            console.log(`💸 Withdraw attempt: User ${interaction.user.username} wants to withdraw ${withdrawAmount} Vexium (${subcommand})`);
             
-            // Check if amount is valid
-            if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
-                return await interaction.reply({
-                    content: '❌ Please provide a valid withdrawal amount greater than 0. Usage: `/withdraw <amount>` or `,withdraw <amount>`',
-                    ephemeral: true
-                });
-            }
         
             let withdrawAccount = await storage.getBankingAccount(user.id);
             if (!withdrawAccount) {
