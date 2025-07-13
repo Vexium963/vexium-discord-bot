@@ -495,7 +495,7 @@ class BankingService {
                 toUserId: null,
                 amount: amount.toString(),
                 transactionType: 'staking',
-                description: `VXM staking - ${duration} days`,
+                description: `Vexium staking - ${duration} days`,
                 status: 'completed'
             });
 

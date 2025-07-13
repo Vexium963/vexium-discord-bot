@@ -64,7 +64,7 @@ class VexiumService {
             const balance = await this.connection.getTokenAccountBalance(tokenAccount.pubkey);
             
             const treasuryBalance = parseFloat(balance.value.uiAmount) || 0;
-            console.log(`💰 Treasury balance: ${treasuryBalance} VXM`);
+            console.log(`💰 Treasury balance: ${treasuryBalance} Vexium`);
             
             return treasuryBalance;
         } catch (error) {

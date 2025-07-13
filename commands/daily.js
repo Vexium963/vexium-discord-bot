@@ -85,7 +85,7 @@ module.exports = {
                     .setDescription('The daily reward was simulated because the treasury wallet needs Vexium tokens.')
                     .addFields(
                         { name: '🏦 Treasury Wallet', value: `\`${process.env.TREASURY_WALLET_ADDRESS}\``, inline: false },
-                        { name: '💰 Required', value: `${distribution.netAmount} VXM tokens`, inline: true },
+                        { name: '💰 Required', value: `${distribution.netAmount} Vexium tokens`, inline: true },
                         { name: '💡 Solution', value: 'Transfer Vexium tokens to the treasury wallet to enable real distributions', inline: false }
                     )
                     .setColor('#ff9900')
@@ -108,11 +108,11 @@ module.exports = {
                 .setTitle('🎉 Daily Reward Claimed!')
                 .setDescription(`You've successfully claimed your daily Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Base Reward', value: `${tokenManager.usdToTokens(baseUsdReward)} VXM`, inline: true },
-                    { name: '🔥 Streak Bonus', value: `${tokenManager.usdToTokens(streakBonusUsd)} VXM`, inline: true },
-                    { name: '✨ Total Earned', value: `${distribution.netAmount} VXM`, inline: true },
+                    { name: '💰 Base Reward', value: `${tokenManager.usdToTokens(baseUsdReward)} Vexium`, inline: true },
+                    { name: '🔥 Streak Bonus', value: `${tokenManager.usdToTokens(streakBonusUsd)} Vexium`, inline: true },
+                    { name: '✨ Total Earned', value: `${distribution.netAmount} Vexium`, inline: true },
                     { name: '📊 Daily Streak', value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
+                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
                     { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
                 )
                 .setColor('#00ff88')

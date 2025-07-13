@@ -33,7 +33,7 @@ module.exports = {
                     },
                     {
                         name: '2️⃣ Create Token',
-                        value: '• Click "Create a coin"\n• Name: Vexium\n• Symbol: VXM\n• Upload image/logo\n• Write description',
+                        value: '• Click "Create a coin"\n• Name: Vexium\n• Symbol: VEXIUM\n• Upload image/logo\n• Write description',
                         inline: false
                     },
                     {
@@ -75,7 +75,7 @@ module.exports = {
                     },
                     {
                         name: '2️⃣ Token Details',
-                        value: '• Name: Vexium\n• Symbol: VXM\n• Decimals: 9\n• Supply: 1,000,000,000 (1 billion)\n• Upload image/metadata',
+                        value: '• Name: Vexium\n• Symbol: VEXIUM\n• Decimals: 9\n• Supply: 1,000,000,000 (1 billion)\n• Upload image/metadata',
                         inline: false
                     },
                     {
@@ -121,7 +121,7 @@ module.exports = {
                     },
                     {
                         name: '2️⃣ Configure Token',
-                        value: '• Token Name: Vexium\n• Symbol: VXM\n• Total Supply: 1,000,000,000\n• Decimals: 9\n• Add metadata/image',
+                        value: '• Token Name: Vexium\n• Symbol: VEXIUM\n• Total Supply: 1,000,000,000\n• Decimals: 9\n• Add metadata/image',
                         inline: false
                     },
                     {

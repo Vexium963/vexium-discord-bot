@@ -158,3 +158,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Graceful Fallback System**: Bot automatically switches to simulation mode when treasury lacks sufficient Vexium tokens
 - **Treasury Management**: Created /treasury command for monitoring wallet status and funding requirements
 - **Enhanced Error Handling**: Clear user guidance when treasury funding is needed for real token distribution
+- **Banking Command Restructure**: Separated banking commands into individual commands (account, deposit, withdraw, loan, invest, stake, repay, loans, investments, depall)
+- **Daily Withdrawal Limits**: Added 35% daily withdrawal limit with 3.5% penalty tax on excess withdrawals to encourage savings
+- **Deposit All Command**: Created /depall command for depositing all wallet funds to bank account in one transaction
+- **Complete VXM to Vexium Rebrand**: Updated all remaining VXM references to "Vexium" across all 30+ commands and files

@@ -69,7 +69,7 @@ module.exports = {
                 
                 embed.addFields({
                     name: `${scenario.name} (${scenario.desc})`,
-                    value: `${tokens.toLocaleString()} VXM tokens`,
+                    value: `${tokens.toLocaleString()} Vexium tokens`,
                     inline: true
                 });
             });

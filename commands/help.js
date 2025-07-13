@@ -76,11 +76,11 @@ async function showCategoryHelp(interaction, category) {
     const categoryHelp = {
         economy: {
             title: '💰 Economy Commands',
-            description: 'Basic economy system commands for managing your Vexium (VXM) currency',
+            description: 'Basic economy system commands for managing your Vexium currency',
             commands: [
-                { name: 'balance', description: 'Check your current VXM balance', usage: '/economy balance or ,economy balance' },
-                { name: 'daily', description: 'Claim your daily VXM reward', usage: '/economy daily or ,economy daily' },
-                { name: 'transfer', description: 'Send VXM to another user', usage: '/economy transfer @user [amount] or ,economy transfer @user [amount]' },
+                { name: 'balance', description: 'Check your current Vexium balance', usage: '/economy balance or ,economy balance' },
+                { name: 'daily', description: 'Claim your daily Vexium reward', usage: '/economy daily or ,economy daily' },
+                { name: 'transfer', description: 'Send Vexium to another user', usage: '/economy transfer @user [amount] or ,economy transfer @user [amount]' },
                 { name: 'leaderboard', description: 'View the richest users', usage: '/economy leaderboard or ,economy leaderboard' },
                 { name: 'stats', description: 'View your economy statistics', usage: '/economy stats or ,economy stats' }
             ]
@@ -90,8 +90,8 @@ async function showCategoryHelp(interaction, category) {
             description: 'Advanced banking features including loans, investments, and credit scores',
             commands: [
                 { name: 'account', description: 'View your banking account details', usage: '/banking account or ,banking account' },
-                { name: 'deposit', description: 'Deposit VXM into your bank account', usage: '/banking deposit [amount] or ,banking deposit [amount]' },
-                { name: 'withdraw', description: 'Withdraw VXM from your bank account', usage: '/banking withdraw [amount] or ,banking withdraw [amount]' },
+                { name: 'deposit', description: 'Deposit Vexium into your bank account', usage: '/banking deposit [amount] or ,banking deposit [amount]' },
+                { name: 'withdraw', description: 'Withdraw Vexium from your bank account', usage: '/banking withdraw [amount] or ,banking withdraw [amount]' },
                 { name: 'loan', description: 'Apply for a loan', usage: '/banking loan [amount] [days] or ,banking loan [amount] [days]' },
                 { name: 'repay', description: 'Repay an existing loan', usage: '/banking repay [loan_id] [amount] or ,banking repay [loan_id] [amount]' },
                 { name: 'invest', description: 'Create an investment', usage: '/banking invest [type] [amount] or ,banking invest [type] [amount]' }
@@ -122,12 +122,12 @@ async function showCategoryHelp(interaction, category) {
         },
         risk: {
             title: '🎲 Risk Commands',
-            description: 'Risk-based activities that can win or lose you VXM',
+            description: 'Risk-based activities that can win or lose you Vexium',
             commands: [
                 { name: 'rob', description: 'Attempt to rob another user', usage: '/risk rob @user or ,risk rob @user' },
                 { name: 'heist', description: 'Start a group heist', usage: '/risk heist or ,risk heist' },
                 { name: 'launder', description: 'Launder money (risky)', usage: '/risk launder [amount] or ,risk launder [amount]' },
-                { name: 'gamble', description: 'Gamble your VXM', usage: '/risk gamble [amount] or ,risk gamble [amount]' },
+                { name: 'gamble', description: 'Gamble your Vexium', usage: '/risk gamble [amount] or ,risk gamble [amount]' },
                 { name: 'steal', description: 'Steal from the marketplace', usage: '/risk steal or ,risk steal' },
                 { name: 'cooldowns', description: 'Check your risk command cooldowns', usage: '/risk cooldowns or ,risk cooldowns' }
             ]

@@ -222,8 +222,8 @@ module.exports = {
                     .setDescription('**WARNING: This action cannot be undone!**\n\nThe following data will be permanently deleted:')
                     .addFields(
                         { name: '👤 Profile', value: profileToDelete ? '✅ Will be deleted' : '❌ Not found', inline: true },
-                        { name: '💰 Wallet', value: walletToDelete ? `✅ ${walletToDelete.balance} VXM will be lost` : '❌ Not found', inline: true },
-                        { name: '🏦 Banking', value: bankingToDelete ? `✅ ${bankingToDelete.balance} VXM will be lost` : '❌ Not found', inline: true },
+                        { name: '💰 Wallet', value: walletToDelete ? `✅ ${walletToDelete.balance} Vexium will be lost` : '❌ Not found', inline: true },
+                        { name: '🏦 Banking', value: bankingToDelete ? `✅ ${bankingToDelete.balance} Vexium will be lost` : '❌ Not found', inline: true },
                         { name: '💳 Loans', value: `${loansToDelete.length} loan(s) will be deleted`, inline: true },
                         { name: '📊 Investments', value: `${investmentsToDelete.length} investment(s) will be deleted`, inline: true },
                         { name: '📋 Transactions', value: `${transactionsToDelete.length}+ transaction(s) will be deleted`, inline: true }

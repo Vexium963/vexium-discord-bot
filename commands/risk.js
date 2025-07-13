@@ -196,8 +196,8 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🎭 Robbery Successful')
             .setDescription(`You successfully robbed ${target.username}!`)
             .addFields(
-                { name: '💰 Amount Stolen', value: `${stolenAmount} VXM`, inline: true },
-                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} VXM`, inline: true }
+                { name: '💰 Amount Stolen', value: `${stolenAmount} Vexium`, inline: true },
+                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} Vexium`, inline: true }
             )
             .setColor('#00ff00')
             .setTimestamp();
@@ -234,8 +234,8 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🚨 Robbery Failed')
             .setDescription(`You were caught trying to rob ${target.username}!`)
             .addFields(
-                { name: '💸 Penalty', value: `${penalty} VXM`, inline: true },
-                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} VXM`, inline: true }
+                { name: '💸 Penalty', value: `${penalty} Vexium`, inline: true },
+                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} Vexium`, inline: true }
             )
             .setColor('#ff0000')
             .setTimestamp();
@@ -260,7 +260,7 @@ async function handleLaunder(interaction, user, tokenManager) {
     const balanceCheck = await tokenManager.hasBalance(interaction.user.id, amount);
     if (!balanceCheck.success || !balanceCheck.hasBalance) {
         return await interaction.reply({
-            content: `❌ Insufficient balance. You need ${amount} VXM but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
+            content: `❌ Insufficient balance. You need ${amount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
             ephemeral: true
         });
     }
@@ -302,10 +302,10 @@ async function handleLaunder(interaction, user, tokenManager) {
         .setTitle('🧽 Money Laundered')
         .setDescription('Your dirty money has been cleaned!')
         .addFields(
-            { name: '💰 Original Amount', value: `${amount} VXM`, inline: true },
-            { name: '💸 Laundering Fee', value: `${fee} VXM`, inline: true },
-            { name: '✨ Clean Money', value: `${laundered} VXM`, inline: true },
-            { name: '💼 New Balance', value: `${addition.newBalance.toFixed(2)} VXM`, inline: true }
+            { name: '💰 Original Amount', value: `${amount} Vexium`, inline: true },
+            { name: '💸 Laundering Fee', value: `${fee} Vexium`, inline: true },
+            { name: '✨ Clean Money', value: `${laundered} Vexium`, inline: true },
+            { name: '💼 New Balance', value: `${addition.newBalance.toFixed(2)} Vexium`, inline: true }
         )
         .setColor('#4a90e2')
         .setTimestamp();
@@ -360,8 +360,8 @@ async function handleSlut(interaction, user, tokenManager) {
         .setTitle(outcome.success ? '💰 Risky Activity Success' : '💸 Risky Activity Failed')
         .setDescription(outcome.message)
         .addFields(
-            { name: outcome.success ? '💰 Earned' : '💸 Lost', value: `${outcome.amount} VXM`, inline: true },
-            { name: '💼 New Balance', value: `${result.newBalance.toFixed(2)} VXM`, inline: true }
+            { name: outcome.success ? '💰 Earned' : '💸 Lost', value: `${outcome.amount} Vexium`, inline: true },
+            { name: '💼 New Balance', value: `${result.newBalance.toFixed(2)} Vexium`, inline: true }
         )
         .setColor(outcome.success ? '#00ff00' : '#ff0000')
         .setTimestamp();

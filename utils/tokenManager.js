@@ -121,10 +121,10 @@ class TokenManager {
                 distribution = {
                     success: true,
                     txHash: 'test_' + Date.now(),
-                    message: `Test mode: ${netAmount} VXM tokens simulated`,
+                    message: `Test mode: ${netAmount} Vexium tokens simulated`,
                     explorerUrl: null
                 };
-                console.log(`🧪 Test mode: Simulating ${netAmount} VXM distribution to ${wallet.phantomAddress}`);
+                console.log(`🧪 Test mode: Simulating ${netAmount} Vexium distribution to ${wallet.phantomAddress}`);
             } else {
                 // Distribute real tokens to user's wallet (net amount)
                 distribution = await vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
@@ -139,7 +139,7 @@ class TokenManager {
             if (burnAmount > 0) {
                 if (isTestMode) {
                     burnTxHash = 'test_burn_' + Date.now();
-                    console.log(`🧪 Test mode: Simulating ${burnAmount} VXM burn`);
+                    console.log(`🧪 Test mode: Simulating ${burnAmount} Vexium burn`);
                 } else {
                     const burnResult = await vexiumService.burnTokens(burnAmount);
                     if (burnResult.success) {
@@ -153,7 +153,7 @@ class TokenManager {
             if (taxAmount > 0) {
                 if (isTestMode) {
                     taxTxHash = 'test_tax_' + Date.now();
-                    console.log(`🧪 Test mode: Simulating ${taxAmount} VXM tax to treasury`);
+                    console.log(`🧪 Test mode: Simulating ${taxAmount} Vexium tax to treasury`);
                 } else {
                     const taxResult = await vexiumService.sendToTreasury(taxAmount);
                     if (taxResult.success) {
@@ -177,7 +177,7 @@ class TokenManager {
                 amount: netAmount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} VXM ≈ $${usdValue.toFixed(4)} - ${burnAmount} burned - ${taxAmount} tax)`,
+                description: `${reason} (${amount} Vexium ≈ $${usdValue.toFixed(4)} - ${burnAmount} burned - ${taxAmount} tax)`,
                 reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`,
                 createdAt: new Date(),
                 updatedAt: new Date()
@@ -189,7 +189,7 @@ class TokenManager {
                     amount: burnAmount.toString(),
                     type: 'burn',
                     status: 'completed',
-                    description: `Token burn (2% of ${amount} VXM)`,
+                    description: `Token burn (2% of ${amount} Vexium)`,
                     reference: burnTxHash || `burn_${Date.now()}`,
                     createdAt: new Date(),
                     updatedAt: new Date()
@@ -202,7 +202,7 @@ class TokenManager {
                     amount: taxAmount.toString(),
                     type: 'tax',
                     status: 'completed',
-                    description: `Treasury tax (3% of ${amount} VXM)`,
+                    description: `Treasury tax (3% of ${amount} Vexium)`,
                     reference: taxTxHash || `tax_${Date.now()}`,
                     createdAt: new Date(),
                     updatedAt: new Date()
@@ -221,7 +221,7 @@ class TokenManager {
                 txHash: distribution.txHash,
                 burnTxHash,
                 taxTxHash,
-                message: `Successfully added ${netAmount} VXM tokens ≈ $${(usdAmount || this.tokensToUsd(netAmount)).toFixed(4)} (${burnAmount} burned, ${taxAmount} tax)`,
+                message: `Successfully added ${netAmount} Vexium tokens ≈ $${(usdAmount || this.tokensToUsd(netAmount)).toFixed(4)} (${burnAmount} burned, ${taxAmount} tax)`,
                 explorerUrl: distribution.explorerUrl
             };
 
@@ -259,7 +259,7 @@ class TokenManager {
             
             // Check if user has sufficient balance
             if (currentBalance < amount) {
-                throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(2)} VXM, need ${amount} VXM`);
+                throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(2)} Vexium, need ${amount} Vexium`);
             }
 
             // Calculate taxes and burns on the transaction
@@ -269,7 +269,7 @@ class TokenManager {
 
             // Check if user has sufficient balance for total deduction
             if (currentBalance < totalDeduction) {
-                throw new Error(`Insufficient balance including fees. You have ${currentBalance.toFixed(2)} VXM, need ${totalDeduction} VXM (${amount} + ${burnAmount} burn + ${taxAmount} tax)`);
+                throw new Error(`Insufficient balance including fees. You have ${currentBalance.toFixed(2)} Vexium, need ${totalDeduction} Vexium (${amount} + ${burnAmount} burn + ${taxAmount} tax)`);
             }
 
             // Get vexium service from client
@@ -308,7 +308,7 @@ class TokenManager {
                 amount: amount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} VXM + ${burnAmount} burned + ${taxAmount} tax)`,
+                description: `${reason} (${amount} Vexium + ${burnAmount} burned + ${taxAmount} tax)`,
                 reference: `${type}_${user.id}_${Date.now()}`
             });
 
@@ -319,7 +319,7 @@ class TokenManager {
                     amount: burnAmount.toString(),
                     type: 'burn',
                     status: 'completed',
-                    description: `Token burn on transaction (2% of ${amount} VXM)`,
+                    description: `Token burn on transaction (2% of ${amount} Vexium)`,
                     reference: burnTxHash || `burn_${Date.now()}`
                 });
             }
@@ -331,7 +331,7 @@ class TokenManager {
                     amount: taxAmount.toString(),
                     type: 'tax',
                     status: 'completed',
-                    description: `Treasury tax on transaction (3% of ${amount} VXM)`,
+                    description: `Treasury tax on transaction (3% of ${amount} Vexium)`,
                     reference: taxTxHash || `tax_${Date.now()}`
                 });
             }
@@ -345,7 +345,7 @@ class TokenManager {
                 totalDeduction,
                 burnTxHash,
                 taxTxHash,
-                message: `Successfully removed ${amount} VXM tokens (${burnAmount} burned, ${taxAmount} tax)`
+                message: `Successfully removed ${amount} Vexium tokens (${burnAmount} burned, ${taxAmount} tax)`
             };
 
         } catch (error) {
@@ -386,7 +386,7 @@ class TokenManager {
                 senderBalance: removal.newBalance,
                 recipientBalance: addition.newBalance,
                 txHash: addition.txHash,
-                message: `Successfully transferred ${amount} VXM tokens`,
+                message: `Successfully transferred ${amount} Vexium tokens`,
                 explorerUrl: addition.explorerUrl
             };
 

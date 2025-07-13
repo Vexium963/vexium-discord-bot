@@ -307,7 +307,7 @@ class CreditService {
             if (requestedAmount > maxLoanAmount) {
                 return {
                     eligible: false,
-                    reason: `Requested amount exceeds maximum (${maxLoanAmount} VXM)`,
+                    reason: `Requested amount exceeds maximum (${maxLoanAmount} Vexium)`,
                     maxLoanAmount
                 };
             }

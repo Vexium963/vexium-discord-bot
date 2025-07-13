@@ -32,7 +32,7 @@ module.exports = {
                 .setDescription('Are you sure you want to unlink your Phantom wallet from your Vexium account?')
                 .addFields(
                     { name: '🔗 Current Wallet', value: `\`${wallet.phantomAddress}\``, inline: false },
-                    { name: '💰 Current Balance', value: `${wallet.balance || '0'} VXM`, inline: true },
+                    { name: '💰 Current Balance', value: `${wallet.balance || '0'} Vexium`, inline: true },
                     { name: '⚠️ Warning', value: 'This action cannot be undone. You will need to link your wallet again to access blockchain features.', inline: false }
                 )
                 .setColor('#ff9900')

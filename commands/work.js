@@ -114,7 +114,7 @@ module.exports = {
                     
                     embed.addFields({
                         name: `${activity.emoji} ${activity.name}`,
-                        value: `**Reward:** ${minTokens}-${maxTokens} VXM\n**Cooldown:** ${cooldownHours}h`,
+                        value: `**Reward:** ${minTokens}-${maxTokens} Vexium\n**Cooldown:** ${cooldownHours}h`,
                         inline: true
                     });
                 });
@@ -201,8 +201,8 @@ module.exports = {
                 .setDescription(message)
                 .addFields(
                     { name: '💼 Activity', value: activity.name, inline: true },
-                    { name: '💰 Earned', value: `${distribution.netAmount} VXM`, inline: true },
-                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
+                    { name: '💰 Earned', value: `${distribution.netAmount} Vexium`, inline: true },
+                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
                     { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false }
                 )
                 .setColor('#00ff88')

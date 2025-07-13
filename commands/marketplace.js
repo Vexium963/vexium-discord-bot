@@ -181,7 +181,7 @@ module.exports = {
                     .setDescription(`**${itemName}** has been listed in the marketplace!`)
                     .addFields(
                         { name: 'Listing ID', value: listing.id.toString(), inline: true },
-                        { name: 'Price', value: `${price} VXM`, inline: true },
+                        { name: 'Price', value: `${price} Vexium`, inline: true },
                         { name: 'Category', value: category, inline: true },
                         { name: 'Type', value: isAuction ? 'Auction' : 'Buy Now', inline: true }
                     )
@@ -218,7 +218,7 @@ module.exports = {
                     
                     browseEmbed.addFields({
                         name: `${typeEmoji} ${listing.itemName} (ID: ${listing.id})`,
-                        value: `**Price:** ${listing.price} VXM\n**Seller:** ${seller?.username || 'Unknown'}\n**Category:** ${listing.category}`,
+                        value: `**Price:** ${listing.price} Vexium\n**Seller:** ${seller?.username || 'Unknown'}\n**Category:** ${listing.category}`,
                         inline: true
                     });
                 }
@@ -286,7 +286,7 @@ module.exports = {
                 const balanceCheck = await tokenManager.hasBalance(interaction.user.id, purchasePrice);
                 if (!balanceCheck.success || !balanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: `❌ Insufficient balance. You need ${purchasePrice} VXM but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
+                        content: `❌ Insufficient balance. You need ${purchasePrice} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                         ephemeral: true
                     });
                 }
@@ -314,8 +314,8 @@ module.exports = {
                     .setTitle('✅ Purchase Successful')
                     .setDescription(`You have successfully purchased **${buyListing.itemName}**!`)
                     .addFields(
-                        { name: 'Price Paid', value: `${purchasePrice} VXM`, inline: true },
-                        { name: 'Your New Balance', value: `${transfer.senderBalance.toFixed(2)} VXM`, inline: true }
+                        { name: 'Price Paid', value: `${purchasePrice} Vexium`, inline: true },
+                        { name: 'Your New Balance', value: `${transfer.senderBalance.toFixed(2)} Vexium`, inline: true }
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
@@ -377,7 +377,7 @@ module.exports = {
 
                 if (bidAmount <= minimumBid) {
                     return await interaction.reply({
-                        content: `❌ Your bid must be higher than ${minimumBid} VXM.`,
+                        content: `❌ Your bid must be higher than ${minimumBid} Vexium.`,
                         ephemeral: true
                     });
                 }
@@ -394,7 +394,7 @@ module.exports = {
                 const bidBalanceCheck = await tokenManager.hasBalance(interaction.user.id, bidAmount);
                 if (!bidBalanceCheck.success || !bidBalanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: `❌ Insufficient balance. You need ${bidAmount} VXM but only have ${bidBalanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
+                        content: `❌ Insufficient balance. You need ${bidAmount} Vexium but only have ${bidBalanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                         ephemeral: true
                     });
                 }
@@ -433,9 +433,9 @@ module.exports = {
                     .setTitle('🔨 Bid Placed Successfully')
                     .setDescription(`You have placed a bid on **${auction.itemName}**!`)
                     .addFields(
-                        { name: 'Your Bid', value: `${bidAmount} VXM`, inline: true },
-                        { name: 'Previous Highest', value: `${currentHighestBid} VXM`, inline: true },
-                        { name: 'Your New Balance', value: `${bidReservation.newBalance.toFixed(2)} VXM`, inline: true },
+                        { name: 'Your Bid', value: `${bidAmount} Vexium`, inline: true },
+                        { name: 'Previous Highest', value: `${currentHighestBid} Vexium`, inline: true },
+                        { name: 'Your New Balance', value: `${bidReservation.newBalance.toFixed(2)} Vexium`, inline: true },
                         { name: 'Auction Ends', value: `<t:${Math.floor(auction.auctionEndTime.getTime() / 1000)}:R>`, inline: true }
                     )
                     .setColor('#ffff00')
@@ -469,7 +469,7 @@ module.exports = {
                     .setDescription(viewListing.description || 'No description provided')
                     .addFields(
                         { name: 'Seller', value: seller?.username || 'Unknown', inline: true },
-                        { name: 'Price', value: `${viewListing.price} VXM`, inline: true },
+                        { name: 'Price', value: `${viewListing.price} Vexium`, inline: true },
                         { name: 'Category', value: viewListing.category, inline: true },
                         { name: 'Type', value: viewListing.isAuction ? 'Auction' : 'Buy Now', inline: true },
                         { name: 'Status', value: viewListing.status, inline: true }
@@ -479,7 +479,7 @@ module.exports = {
 
                 if (viewListing.isAuction) {
                     viewEmbed.addFields(
-                        { name: 'Highest Bid', value: `${viewListing.highestBid || '0'} VXM`, inline: true },
+                        { name: 'Highest Bid', value: `${viewListing.highestBid || '0'} Vexium`, inline: true },
                         { name: 'Auction Ends', value: `<t:${Math.floor(viewListing.auctionEndTime.getTime() / 1000)}:R>`, inline: true }
                     );
                 }

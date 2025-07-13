@@ -131,7 +131,7 @@ module.exports = {
 
                 const balanceEmbed = new EmbedBuilder()
                     .setTitle('💰 Your Vexium Balance')
-                    .setDescription(`**Balance:** ${wallet.vexiumBalance} VXM`)
+                    .setDescription(`**Balance:** ${wallet.vexiumBalance} Vexium`)
                     .addFields(
                         { name: 'Wallet Status', value: wallet.isLinked ? '✅ Linked to Phantom' : '❌ Not linked' },
                         { name: 'Phantom Address', value: wallet.phantomAddress || 'Not set' }

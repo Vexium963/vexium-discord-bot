@@ -224,7 +224,7 @@ async function handleFloor(interaction, user) {
             let floorPrice = 'No listings';
             if (collectionListings.length > 0) {
                 const prices = collectionListings.map(listing => parseFloat(listing.price));
-                floorPrice = `${Math.min(...prices)} VXM`;
+                floorPrice = `${Math.min(...prices)} Vexium`;
             }
 
             embed.addFields({
@@ -264,7 +264,7 @@ async function handleStats(interaction, user) {
             .addFields(
                 { name: '📚 Total Collections', value: collections.length.toString(), inline: true },
                 { name: '🛒 Active Listings', value: totalListings.toString(), inline: true },
-                { name: '💰 Total Volume', value: `${totalVolume.toFixed(2)} VXM`, inline: true },
+                { name: '💰 Total Volume', value: `${totalVolume.toFixed(2)} Vexium`, inline: true },
                 { name: '🔥 Most Active Collection', value: collections.length > 0 ? collections[0].name : 'None', inline: true },
                 { name: '📈 Growth', value: '+15% (24h)', inline: true },
                 { name: '👥 Active Traders', value: '42', inline: true }

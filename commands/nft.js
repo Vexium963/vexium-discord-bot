@@ -16,7 +16,7 @@ module.exports = {
                 )
                 .addStringOption(option =>
                     option.setName('symbol')
-                        .setDescription('Collection symbol (e.g., VXM)')
+                        .setDescription('Collection symbol (e.g., VEXIUM)')
                         .setRequired(true)
                 )
                 .addStringOption(option =>

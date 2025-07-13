@@ -185,7 +185,7 @@ class MarketplaceService {
             const minimumBid = Math.max(currentHighestBid, startingPrice);
 
             if (bidAmount <= minimumBid) {
-                throw new Error(`Bid must be higher than ${minimumBid} VXM`);
+                throw new Error(`Bid must be higher than ${minimumBid} Vexium`);
             }
 
             // Return funds to previous highest bidder

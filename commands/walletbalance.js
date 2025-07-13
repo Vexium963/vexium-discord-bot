@@ -52,7 +52,7 @@ module.exports = {
                 .addFields(
                     { name: '🔗 Solana Balance', value: `${solBalance.toFixed(4)} SOL`, inline: true },
                     { name: '💵 USD Value', value: `$${usdValue.toFixed(2)}`, inline: true },
-                    { name: '🪙 VXM Balance', value: `${vxmBalance.toFixed(2)} VXM`, inline: true },
+                    { name: '🪙 Vexium Balance', value: `${vxmBalance.toFixed(2)} Vexium`, inline: true },
                     { name: '📊 SOL Price', value: `$${solPrice.toFixed(2)}/SOL`, inline: true },
                     { name: '🏦 Wallet Address', value: `\`${wallet.phantomAddress}\``, inline: false }
                 )

@@ -223,7 +223,7 @@ function calculateAuctionBid(currentBid, minimumIncrement = 0.01) {
 }
 
 // Utility functions
-function formatCurrency(amount, currency = 'VXM') {
+function formatCurrency(amount, currency = 'Vexium') {
     return `${parseFloat(amount).toFixed(2)} ${currency}`;
 }
 

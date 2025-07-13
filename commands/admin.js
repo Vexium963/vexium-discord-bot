@@ -187,7 +187,7 @@ module.exports = {
                             
                             const resetEmbed = new EmbedBuilder()
                                 .setTitle('💰 Balance Reset')
-                                .setDescription(`${targetUser.username}'s balance has been reset to 0 VXM.`)
+                                .setDescription(`${targetUser.username}'s balance has been reset to 0 Vexium.`)
                                 .setColor('#ff9900')
                                 .setTimestamp();
 
@@ -219,15 +219,15 @@ module.exports = {
                                 toUserId: user.id,
                                 amount: amount.toString(),
                                 transactionType: 'admin_grant',
-                                description: `Admin granted ${amount} VXM`,
+                                description: `Admin granted ${amount} Vexium`,
                                 status: 'completed'
                             });
 
                             const addBalanceEmbed = new EmbedBuilder()
                                 .setTitle('💰 Balance Added')
-                                .setDescription(`Added ${amount} VXM to ${targetUser.username}'s wallet.`)
+                                .setDescription(`Added ${amount} Vexium to ${targetUser.username}'s wallet.`)
                                 .addFields(
-                                    { name: 'New Balance', value: `${newBalance} VXM`, inline: true }
+                                    { name: 'New Balance', value: `${newBalance} Vexium`, inline: true }
                                 )
                                 .setColor('#00ff00')
                                 .setTimestamp();
@@ -253,8 +253,8 @@ module.exports = {
                                 { name: 'User ID', value: user.id.toString(), inline: true },
                                 { name: 'Discord ID', value: user.discordId, inline: true },
                                 { name: 'Verified', value: user.isVerified ? '✅ Yes' : '❌ No', inline: true },
-                                { name: 'Wallet Balance', value: userWalletInfo ? `${userWalletInfo.vexiumBalance} VXM` : 'No wallet', inline: true },
-                                { name: 'Bank Balance', value: bankAccount ? `${bankAccount.balance} VXM` : 'No bank account', inline: true },
+                                { name: 'Wallet Balance', value: userWalletInfo ? `${userWalletInfo.vexiumBalance} Vexium` : 'No wallet', inline: true },
+                                { name: 'Bank Balance', value: bankAccount ? `${bankAccount.balance} Vexium` : 'No bank account', inline: true },
                                 { name: 'Credit Score', value: bankAccount ? bankAccount.creditScore.toString() : 'N/A', inline: true }
                             )
                             .setColor('#0099ff')
@@ -342,7 +342,7 @@ module.exports = {
                                 const seller = await storage.getUser(listing.sellerId);
                                 viewAllEmbed.addFields({
                                     name: `${listing.itemName} (ID: ${listing.id})`,
-                                    value: `**Seller:** ${seller?.username || 'Unknown'}\n**Price:** ${listing.price} VXM\n**Status:** ${listing.status}`,
+                                    value: `**Seller:** ${seller?.username || 'Unknown'}\n**Price:** ${listing.price} Vexium\n**Status:** ${listing.status}`,
                                     inline: true
                                 });
                             }

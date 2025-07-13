@@ -14,7 +14,7 @@ module.exports = {
         .addSubcommand(subcommand =>
             subcommand
                 .setName('deposit')
-                .setDescription('Deposit VXM into your bank account')
+                .setDescription('Deposit Vexium into your bank account')
                 .addNumberOption(option =>
                     option.setName('amount')
                         .setDescription('Amount to deposit')
@@ -25,7 +25,7 @@ module.exports = {
         .addSubcommand(subcommand =>
             subcommand
                 .setName('withdraw')
-                .setDescription('Withdraw VXM from your bank account')
+                .setDescription('Withdraw Vexium from your bank account')
                 .addNumberOption(option =>
                     option.setName('amount')
                         .setDescription('Amount to withdraw')
@@ -103,7 +103,7 @@ module.exports = {
         .addSubcommand(subcommand =>
             subcommand
                 .setName('stake')
-                .setDescription('Stake VXM for rewards')
+                .setDescription('Stake Vexium for rewards')
                 .addNumberOption(option =>
                     option.setName('amount')
                         .setDescription('Amount to stake')
@@ -190,8 +190,8 @@ module.exports = {
                     .setDescription(`Account holder: ${interaction.user.username}`)
                     .addFields(
                         { name: 'Account Number', value: bankAccount.accountNumber, inline: true },
-                        { name: 'Bank Balance', value: `${bankAccount.balance} VXM`, inline: true },
-                        { name: 'Wallet Balance', value: `${walletBalance.toFixed(2)} VXM`, inline: true },
+                        { name: 'Bank Balance', value: `${bankAccount.balance} Vexium`, inline: true },
+                        { name: 'Wallet Balance', value: `${walletBalance.toFixed(2)} Vexium`, inline: true },
                         { name: 'Interest Rate', value: `${(parseFloat(bankAccount.interestRate) * 100).toFixed(2)}%`, inline: true },
                         { name: 'Credit Score', value: bankAccount.creditScore.toString(), inline: true },
                         { name: 'Account Status', value: bankAccount.isActive ? '✅ Active' : '❌ Inactive', inline: true }
@@ -210,7 +210,7 @@ module.exports = {
                 const balanceCheck = await tokenManager.hasBalance(interaction.user.id, depositAmount);
                 if (!balanceCheck.success || !balanceCheck.hasBalance) {
                     return await interaction.reply({
-                        content: `❌ Insufficient balance. You need ${depositAmount} VXM but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} VXM.`,
+                        content: `❌ Insufficient balance. You need ${depositAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                         ephemeral: true
                     });
                 }
@@ -250,10 +250,10 @@ module.exports = {
 
                 const depositEmbed = new EmbedBuilder()
                     .setTitle('💰 Deposit Successful')
-                    .setDescription(`You have deposited ${depositAmount} VXM into your bank account.`)
+                    .setDescription(`You have deposited ${depositAmount} Vexium into your bank account.`)
                     .addFields(
-                        { name: 'Wallet Balance', value: `${removal.newBalance.toFixed(2)} VXM`, inline: true },
-                        { name: 'Bank Balance', value: `${newBankBalanceDeposit.toFixed(2)} VXM`, inline: true }
+                        { name: 'Wallet Balance', value: `${removal.newBalance.toFixed(2)} Vexium`, inline: true },
+                        { name: 'Bank Balance', value: `${newBankBalanceDeposit.toFixed(2)} Vexium`, inline: true }
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
@@ -306,10 +306,10 @@ module.exports = {
 
                 const withdrawEmbed = new EmbedBuilder()
                     .setTitle('💸 Withdrawal Successful')
-                    .setDescription(`You have withdrawn ${withdrawAmount} VXM from your bank account.`)
+                    .setDescription(`You have withdrawn ${withdrawAmount} Vexium from your bank account.`)
                     .addFields(
-                        { name: 'Wallet Balance', value: `${addition.newBalance.toFixed(2)} VXM`, inline: true },
-                        { name: 'Bank Balance', value: `${newBankBalanceWithdraw.toFixed(2)} VXM`, inline: true }
+                        { name: 'Wallet Balance', value: `${addition.newBalance.toFixed(2)} Vexium`, inline: true },
+                        { name: 'Bank Balance', value: `${newBankBalanceWithdraw.toFixed(2)} Vexium`, inline: true }
                     )
                     .setColor('#ff9900')
                     .setTimestamp();
@@ -382,11 +382,11 @@ module.exports = {
                     .setDescription(`Your loan application has been approved!`)
                     .addFields(
                         { name: 'Loan ID', value: loan.id.toString(), inline: true },
-                        { name: 'Amount', value: `${loanAmount} VXM`, inline: true },
+                        { name: 'Amount', value: `${loanAmount} Vexium`, inline: true },
                         { name: 'Interest Rate', value: `${(interestRate * 100).toFixed(2)}%`, inline: true },
                         { name: 'Term', value: `${loanTerm} days`, inline: true },
-                        { name: 'New Wallet Balance', value: `${loanAddition.newBalance.toFixed(2)} VXM`, inline: true },
-                        { name: 'Monthly Payment', value: `${monthlyPayment.toFixed(2)} VXM`, inline: true },
+                        { name: 'New Wallet Balance', value: `${loanAddition.newBalance.toFixed(2)} Vexium`, inline: true },
+                        { name: 'Monthly Payment', value: `${monthlyPayment.toFixed(2)} Vexium`, inline: true },
                         { name: 'Due Date', value: `<t:${Math.floor(loan.dueDate.getTime() / 1000)}:F>`, inline: true }
                     )
                     .setColor('#00ff00')
@@ -466,9 +466,9 @@ module.exports = {
 
                 const repayEmbed = new EmbedBuilder()
                     .setTitle('💳 Loan Repayment')
-                    .setDescription(`You have made a payment of ${actualPayment} VXM`)
+                    .setDescription(`You have made a payment of ${actualPayment} Vexium`)
                     .addFields(
-                        { name: 'Remaining Balance', value: `${newRemainingBalance} VXM`, inline: true },
+                        { name: 'Remaining Balance', value: `${newRemainingBalance} Vexium`, inline: true },
                         { name: 'Loan Status', value: loanStatus === 'paid' ? '✅ Paid Off' : '📋 Active', inline: true }
                     )
                     .setColor(loanStatus === 'paid' ? '#00ff00' : '#ffff00')
@@ -529,7 +529,7 @@ module.exports = {
 
                 const investEmbed = new EmbedBuilder()
                     .setTitle('📈 Investment Created')
-                    .setDescription(`You have invested ${investmentAmount} VXM in ${investmentType}`)
+                    .setDescription(`You have invested ${investmentAmount} Vexium in ${investmentType}`)
                     .addFields(
                         { name: 'Investment ID', value: investment.id.toString(), inline: true },
                         { name: 'Expected Return', value: `${(investmentDetails.returnRate * 100).toFixed(2)}%`, inline: true },
@@ -566,7 +566,7 @@ module.exports = {
                     
                     investmentsEmbed.addFields({
                         name: `${investment.investmentType} (ID: ${investment.id})`,
-                        value: `**Amount:** ${investment.amount} VXM\n**Current Value:** ${currentValue} VXM\n**Profit/Loss:** ${profit >= 0 ? '+' : ''}${profit.toFixed(2)} VXM\n**Expected Return:** ${expectedReturn}%`,
+                        value: `**Amount:** ${investment.amount} Vexium\n**Current Value:** ${currentValue} Vexium\n**Profit/Loss:** ${profit >= 0 ? '+' : ''}${profit.toFixed(2)} Vexium\n**Expected Return:** ${expectedReturn}%`,
                         inline: true
                     });
                 }
@@ -595,7 +595,7 @@ module.exports = {
                     
                     loansEmbed.addFields({
                         name: `Loan ID: ${loan.id}`,
-                        value: `**Amount:** ${loan.amount} VXM\n**Remaining:** ${loan.remainingBalance} VXM\n**Interest Rate:** ${interestRate}%\n**Status:** ${loan.status}\n**Due Date:** <t:${Math.floor(loan.dueDate.getTime() / 1000)}:F>`,
+                        value: `**Amount:** ${loan.amount} Vexium\n**Remaining:** ${loan.remainingBalance} Vexium\n**Interest Rate:** ${interestRate}%\n**Status:** ${loan.status}\n**Due Date:** <t:${Math.floor(loan.dueDate.getTime() / 1000)}:F>`,
                         inline: true
                     });
                 }
@@ -649,17 +649,17 @@ module.exports = {
                     toUserId: null,
                     amount: stakeAmount.toString(),
                     transactionType: 'staking',
-                    description: `VXM staking - ${stakeDuration} days`,
+                    description: `Vexium staking - ${stakeDuration} days`,
                     status: 'completed'
                 });
 
                 const stakeEmbed = new EmbedBuilder()
                     .setTitle('🔒 Staking Successful')
-                    .setDescription(`You have staked ${stakeAmount} VXM for ${stakeDuration} days`)
+                    .setDescription(`You have staked ${stakeAmount} Vexium for ${stakeDuration} days`)
                     .addFields(
                         { name: 'Staking ID', value: stakingInvestment.id.toString(), inline: true },
                         { name: 'APY', value: `${(stakingAPY * 100).toFixed(2)}%`, inline: true },
-                        { name: 'Expected Reward', value: `${expectedReward.toFixed(2)} VXM`, inline: true },
+                        { name: 'Expected Reward', value: `${expectedReward.toFixed(2)} Vexium`, inline: true },
                         { name: 'Maturity Date', value: `<t:${Math.floor(maturityDateStake.getTime() / 1000)}:F>`, inline: true }
                     )
                     .setColor('#9945ff')
