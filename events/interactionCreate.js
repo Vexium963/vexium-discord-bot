@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
 
@@ -2643,9 +2643,9 @@ async function handleOnboardingButtons(interaction) {
                     const badgeButtons = badgesResult.badges.slice(0, 5).map((badge, index) => 
                         new ButtonBuilder()
                             .setCustomId(`badge_hover_${badge.id}`)
-                            .setLabel(badge.name)
+                            .setLabel(badge.name || `Badge ${index + 1}`)
                             .setStyle(ButtonStyle.Secondary)
-                            .setEmoji(badge.emoji)
+                            .setEmoji(badge.emoji || '🏆')
                     );
                     
                     // Create rows for badge hover buttons
