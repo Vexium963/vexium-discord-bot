@@ -114,19 +114,14 @@ module.exports = {
                     
                     embed.addFields({
                         name: `${activity.emoji} ${activity.name}`,
-                        value: `**Reward:** $${activity.usdReward[0].toFixed(2)}-$${activity.usdReward[1].toFixed(2)} (${minTokens}-${maxTokens} VXM)\n**Cooldown:** ${cooldownHours}h`,
+                        value: `**Reward:** ${minTokens}-${maxTokens} VXM\n**Cooldown:** ${cooldownHours}h`,
                         inline: true
                     });
                 });
 
-                const priceInfo = tokenManager.getPriceInfo();
                 embed.addFields({
                     name: '📝 How to Work',
                     value: 'Use `/work activity:[activity]` or `,work [activity]` to start working!',
-                    inline: false
-                }, {
-                    name: '💱 Current Price',
-                    value: `${priceInfo.formattedPrice}`,
                     inline: false
                 });
 
