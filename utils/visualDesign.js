@@ -265,32 +265,32 @@ class VisualDesignSystem {
             .addFields(
                 { 
                     name: `${this.getEmoji('coins')} Economy Commands`, 
-                    value: `**Daily rewards**\n**Work system**\n**Balance management**\n\u200b`, 
+                    value: `\n**-Daily rewards**\n**-Work system**\n**-Balance management**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `${this.getEmoji('bank')} Banking System`, 
-                    value: `**Account management**\n**Investments**\n**Secure storage**\n\u200b`, 
+                    value: `**-Account management**\n**-Investments**\n**-Secure storage**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `${this.getEmoji('trade')} Marketplace`, 
-                    value: `**Buy & sell items**\n**NFT trading**\n**Auctions**\n\u200b`, 
+                    value: `**-Buy & sell items**\n**-NFT trading**\n**-Auctions**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `${this.getEmoji('shield')} Profile System`, 
-                    value: `**Customization**\n**Badges**\n**Achievements**\n\u200b`, 
+                    value: `**-Customization**\n**-Badges**\n**-Achievements**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `${this.getEmoji('gem')} NFT System`, 
-                    value: `**Create collections**\n**Mint tokens**\n**Trading platform**\n\u200b`, 
+                    value: `**-Create collections**\n**-Mint tokens**\n**-Trading platform**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `${this.getEmoji('settings')} Utility Tools`, 
-                    value: `**Configuration**\n**Statistics**\n**Management**\n\u200b`, 
+                    value: `**-Configuration**\n**-Statistics**\n**-Management**\n\u200b`, 
                     inline: true 
                 }
             )
