@@ -1,5 +1,6 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const NumberFormatter = require('../utils/numberFormatter');
+const OnboardingVisualization = require('../utils/onboardingVisualization');
 
 class OnboardingService {
     constructor(client) {
@@ -7,6 +8,7 @@ class OnboardingService {
         this.storage = require('../server/storage').storage;
         this.tokenManager = client.tokenManager;
         this.soundEffects = client.soundEffects;
+        this.visualization = new OnboardingVisualization();
         
         // Onboarding steps configuration
         this.onboardingSteps = [
@@ -174,16 +176,6 @@ class OnboardingService {
      */
     async startOnboarding(userId) {
         try {
-            // Check if user already has onboarding progress
-            const existingProgress = await this.storage.getOnboardingProgress(userId);
-            if (existingProgress) {
-                return {
-                    success: true,
-                    message: 'Onboarding already started',
-                    progress: existingProgress
-                };
-            }
-
             // Get or create user in database
             let user = await this.storage.getUserByDiscordId(userId);
             if (!user) {
@@ -195,7 +187,34 @@ class OnboardingService {
                 });
             }
 
-            // Create initial onboarding progress
+            // Check if user already has onboarding progress
+            const existingProgress = await this.storage.getOnboardingProgress(userId);
+            
+            if (existingProgress && !existingProgress.isCompleted) {
+                return {
+                    success: true,
+                    message: 'Onboarding already in progress',
+                    progress: existingProgress
+                };
+            }
+            
+            // If user completed onboarding, reset it to start fresh
+            if (existingProgress && existingProgress.isCompleted) {
+                await this.storage.updateOnboardingProgress(userId, {
+                    currentStep: 0,
+                    isCompleted: false,
+                    stepsCompleted: JSON.stringify([]),
+                    badgesEarned: JSON.stringify([])
+                });
+                
+                return {
+                    success: true,
+                    message: 'Onboarding restarted successfully',
+                    isRestart: true
+                };
+            }
+
+            // Create initial onboarding progress for new user
             const progress = await this.storage.createOnboardingProgress({
                 userId: user.id,
                 currentStep: 0,
@@ -204,13 +223,11 @@ class OnboardingService {
                 badgesEarned: '[]'
             });
 
-            // Award welcome badge and reward
-            await this.completeStep(userId, 0);
-
             return {
                 success: true,
                 message: 'Onboarding started successfully',
-                progress
+                progress,
+                isNewStart: true
             };
         } catch (error) {
             console.error('Error starting onboarding:', error);

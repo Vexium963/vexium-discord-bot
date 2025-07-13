@@ -74,30 +74,37 @@ async function handleStartOnboarding(interaction, onboardingService) {
         });
     }
 
-    // Get current progress to show initial state
-    const progressResult = await onboardingService.getProgress(interaction.user.id);
+    // Create welcome embed for new start
+    const embed = new EmbedBuilder()
+        .setTitle('🚀 Welcome to Vexium Onboarding!')
+        .setDescription(`${result.isRestart ? '🔄 **Onboarding Restarted**' : '🌟 **Starting Your Journey**'}\n\nWelcome to your personalized onboarding experience! You'll complete **8 steps** to unlock all of Vexium's features and earn achievement badges.\n\n**What You'll Learn:**\n• How to earn and manage Vexium tokens\n• Banking and investment features\n• Profile customization\n• Marketplace and NFT systems\n\n**Ready to begin?** Use \`/onboarding progress\` to track your journey!`)
+        .setColor('#00ff00')
+        .addFields(
+            {
+                name: '📋 Next Steps',
+                value: '• Use `/onboarding progress` to see your current status\n• Complete the steps shown in your progress\n• Earn badges for your achievements',
+                inline: false
+            },
+            {
+                name: '🎯 Quick Start',
+                value: 'Try `/daily` to claim your first rewards and begin step 1!',
+                inline: false
+            }
+        )
+        .setTimestamp();
     
-    if (progressResult.success) {
-        const embed = await onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
-        
-        await interaction.reply({
-            embeds: [embed]
-        });
-        
-        // Play welcome sound effect
-        if (interaction.client.soundEffects) {
-            setTimeout(async () => {
-                await interaction.client.soundEffects.playMilestoneSound(interaction, 'first_time', {
-                    title: 'Welcome to Vexium!',
-                    description: 'Your onboarding journey has begun!'
-                });
-            }, 1000);
-        }
-    } else {
-        await interaction.reply({
-            content: '✅ Onboarding started! Use `/onboarding progress` to check your status.',
-            ephemeral: true
-        });
+    await interaction.reply({
+        embeds: [embed]
+    });
+    
+    // Play welcome sound effect
+    if (interaction.client.soundEffects) {
+        setTimeout(async () => {
+            await interaction.client.soundEffects.playMilestoneSound(interaction, 'first_time', {
+                title: 'Welcome to Vexium!',
+                description: 'Your onboarding journey has begun!'
+            });
+        }, 1000);
     }
 }
 
@@ -111,7 +118,16 @@ async function handleProgressCheck(interaction, onboardingService) {
         });
     }
     
-    const embed = await onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
+    // Get user's badges for visualization
+    const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
+    const earnedBadges = badgesResult.success ? badgesResult.badges : [];
+    
+    // Create personalized progress visualization
+    const embed = onboardingService.visualization.createProgressVisualizationEmbed(
+        interaction.user.id, 
+        progressResult.progress, 
+        earnedBadges
+    );
     
     await interaction.reply({
         embeds: [embed]
