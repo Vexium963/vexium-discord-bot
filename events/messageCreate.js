@@ -107,6 +107,8 @@ async function handleGuildMessage(message) {
                     return await message.reply(content);
                 } else if (content.embeds) {
                     return await message.reply({ embeds: content.embeds });
+                } else if (content.components) {
+                    return await message.reply({ embeds: content.embeds || [], components: content.components });
                 } else if (content.content) {
                     return await message.reply(content.content);
                 } else {
@@ -129,13 +131,38 @@ async function handleGuildMessage(message) {
                 // For prefix commands, we'll just send a new message
                 return await message.channel.send(content);
             },
+            showModal: async (modal) => {
+                // Cannot show modals with prefix commands
+                return await message.reply('❌ This action requires using the slash command instead. Please use `/' + commandName + '` instead.');
+            },
             options: {
-                getString: (name) => args[0] || null,
-                getInteger: (name) => parseInt(args[0]) || null,
-                getNumber: (name) => parseFloat(args[0]) || null,
-                getUser: (name) => message.mentions.users.first() || null,
-                getChannel: (name) => message.mentions.channels.first() || null,
-                getRole: (name) => message.mentions.roles.first() || null,
+                getString: (name) => {
+                    if (name === 'action') return args[0] || null;
+                    if (name === 'category') return args[0] || null;
+                    if (name === 'type') return args[0] || null;
+                    return args[1] || null;
+                },
+                getInteger: (name) => {
+                    if (name === 'amount') return parseInt(args[1]) || null;
+                    if (name === 'listing_id') return parseInt(args[1]) || null;
+                    return parseInt(args[0]) || null;
+                },
+                getNumber: (name) => {
+                    if (name === 'amount') return parseFloat(args[1]) || null;
+                    return parseFloat(args[0]) || null;
+                },
+                getUser: (name) => {
+                    if (name === 'target') return message.mentions.users.first() || null;
+                    return message.mentions.users.first() || null;
+                },
+                getChannel: (name) => {
+                    if (name === 'ticket_category') return message.mentions.channels.first() || null;
+                    return message.mentions.channels.first() || null;
+                },
+                getRole: (name) => {
+                    if (name === 'verified_role') return message.mentions.roles.first() || null;
+                    return message.mentions.roles.first() || null;
+                },
                 getSubcommand: () => args[0] || null
             }
         };

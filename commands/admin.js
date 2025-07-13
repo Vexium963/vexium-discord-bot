@@ -119,11 +119,7 @@ module.exports = {
                 // Update server configuration
                 await storage.updateServer(interaction.guild.id, {
                     ticketCategoryId: ticketCategory.id,
-                    verificationRoleId: verifiedRole.id,
-                    settings: {
-                        setupComplete: true,
-                        setupDate: new Date().toISOString()
-                    }
+                    verifiedRoleId: verifiedRole.id
                 });
 
                 const setupEmbed = new EmbedBuilder()
