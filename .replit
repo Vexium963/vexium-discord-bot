@@ -26,6 +26,7 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "node index.js"
+waitForPort = 5000
 
 [[workflows.workflow]]
 name = "install_dependencies"

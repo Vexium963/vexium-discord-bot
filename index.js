@@ -110,6 +110,9 @@ setInterval(() => {
     console.log('🤖 Bot keep-alive: Still running with', client.guilds.cache.size, 'servers');
 }, 600000);
 
+// Start the web server for mobile keep-alive
+const server = require('./server');
+
 // Login
 client.login(process.env.DISCORD_TOKEN);
 

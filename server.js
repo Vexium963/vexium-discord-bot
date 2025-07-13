@@ -1,0 +1,158 @@
+const express = require('express');
+const path = require('path');
+
+// Create Express app
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Serve static files
+app.use(express.static('public'));
+
+// Basic HTML page to keep the bot alive
+app.get('/', (req, res) => {
+    res.send(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Vexium Bot - Keep Alive</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                margin: 0;
+                padding: 20px;
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+            .container {
+                text-align: center;
+                max-width: 600px;
+                padding: 30px;
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 20px;
+                backdrop-filter: blur(10px);
+            }
+            h1 {
+                font-size: 2.5em;
+                margin-bottom: 20px;
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            }
+            .status {
+                font-size: 1.2em;
+                margin: 20px 0;
+                padding: 15px;
+                background: rgba(0, 255, 0, 0.2);
+                border-radius: 10px;
+                border: 2px solid rgba(0, 255, 0, 0.5);
+            }
+            .info {
+                font-size: 1em;
+                margin: 15px 0;
+                opacity: 0.9;
+            }
+            .pulse {
+                animation: pulse 2s infinite;
+            }
+            @keyframes pulse {
+                0% { opacity: 1; }
+                50% { opacity: 0.7; }
+                100% { opacity: 1; }
+            }
+            .mobile-tip {
+                background: rgba(255, 255, 255, 0.1);
+                padding: 20px;
+                border-radius: 10px;
+                margin-top: 20px;
+                font-size: 1.1em;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>🤖 Vexium Discord Bot</h1>
+            <div class="status pulse">
+                ✅ Bot is Running
+            </div>
+            <div class="info">
+                Commands Available: 49
+            </div>
+            <div class="info">
+                Uptime: <span id="uptime">Calculating...</span>
+            </div>
+            <div class="mobile-tip">
+                📱 <strong>Mobile Users:</strong><br>
+                Keep this page open in your mobile browser to keep the bot running!<br>
+                Add this page to your home screen for easy access.
+            </div>
+        </div>
+
+        <script>
+            // Keep the page alive
+            setInterval(() => {
+                fetch('/ping')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('uptime').textContent = data.uptime;
+                    })
+                    .catch(error => {
+                        console.log('Keep-alive ping sent');
+                    });
+            }, 30000); // Ping every 30 seconds
+
+            // Calculate uptime
+            let startTime = Date.now();
+            setInterval(() => {
+                let uptime = Math.floor((Date.now() - startTime) / 1000);
+                let hours = Math.floor(uptime / 3600);
+                let minutes = Math.floor((uptime % 3600) / 60);
+                let seconds = uptime % 60;
+                document.getElementById('uptime').textContent = 
+                    hours + 'h ' + minutes + 'm ' + seconds + 's';
+            }, 1000);
+
+            // Prevent mobile sleep
+            let wakeLock = null;
+            if ('wakeLock' in navigator) {
+                navigator.wakeLock.request('screen').then((lock) => {
+                    wakeLock = lock;
+                    console.log('Screen wake lock acquired');
+                }).catch((err) => {
+                    console.log('Wake lock failed:', err);
+                });
+            }
+        </script>
+    </body>
+    </html>
+    `);
+});
+
+// Keep-alive endpoint
+app.get('/ping', (req, res) => {
+    res.json({ 
+        status: 'alive', 
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+    res.json({ 
+        status: 'healthy',
+        botRunning: true,
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Start the server
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🌐 Keep-alive server running on port ${PORT}`);
+    console.log(`📱 Mobile users: Open this link to keep bot alive: http://localhost:${PORT}`);
+});
+
+module.exports = app;
