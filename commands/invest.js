@@ -82,8 +82,8 @@ module.exports = {
         }
 
         const investment = await storage.createInvestment({
-            investorId: user.id,
-            investmentType: 'monthly_investment',
+            userId: user.id,
+            type: 'savings',
             amount: investmentAmount.toString(),
             currentValue: investmentAmount.toString(),
             expectedReturn: monthlyReturnRate.toString(),

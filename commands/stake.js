@@ -76,8 +76,8 @@ module.exports = {
 
         // Create staking investment
         const stakingInvestment = await storage.createInvestment({
-            investorId: user.id,
-            investmentType: 'staking',
+            userId: user.id,
+            type: 'staking',
             amount: stakeAmount.toString(),
             currentValue: stakeAmount.toString(),
             expectedReturn: yearlyReturnRate.toString(),
@@ -90,7 +90,7 @@ module.exports = {
             fromUserId: user.id,
             toUserId: null,
             amount: stakeAmount.toString(),
-            transactionType: 'staking',
+            type: 'staking',
             description: `Vexium staking - ${minimumLockDays} days`,
             status: 'completed'
         });

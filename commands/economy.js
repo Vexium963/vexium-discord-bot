@@ -41,6 +41,13 @@ module.exports = {
         }
 
         // Check if server exists, create if not
+        if (!interaction.guild) {
+            return await interaction.reply({
+                content: '❌ This command can only be used in a server.',
+                ephemeral: true
+            });
+        }
+        
         let server = await storage.getServer(interaction.guild.id);
         if (!server) {
             server = await storage.createServer({
@@ -52,7 +59,7 @@ module.exports = {
 
         switch (subcommand) {
             case 'enable':
-                if (!interaction.member.permissions.has('Administrator')) {
+                if (!interaction.member || !interaction.member.permissions.has('Administrator')) {
                     return await interaction.reply({
                         content: '❌ You need administrator permissions to enable the economy system.',
                         ephemeral: true
@@ -77,7 +84,7 @@ module.exports = {
                 break;
 
             case 'disable':
-                if (!interaction.member.permissions.has('Administrator')) {
+                if (!interaction.member || !interaction.member.permissions.has('Administrator')) {
                     return await interaction.reply({
                         content: '❌ You need administrator permissions to disable the economy system.',
                         ephemeral: true
