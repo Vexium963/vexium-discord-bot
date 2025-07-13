@@ -46,13 +46,13 @@ module.exports = {
             server = await storage.createServer({
                 guildId: interaction.guild.id,
                 name: interaction.guild.name,
-                economyEnabled: false
+                economy_enabled: false
             });
         }
 
         switch (subcommand) {
             case 'enable':
-                if (!interaction.member.permissions.has('ADMINISTRATOR')) {
+                if (!interaction.member.permissions.has('Administrator')) {
                     return await interaction.reply({
                         content: '❌ You need administrator permissions to enable the economy system.',
                         ephemeral: true
@@ -60,7 +60,7 @@ module.exports = {
                 }
 
                 await storage.updateServer(interaction.guild.id, {
-                    economyEnabled: true
+                    economy_enabled: true
                 });
 
                 const enableEmbed = new EmbedBuilder()
@@ -77,7 +77,7 @@ module.exports = {
                 break;
 
             case 'disable':
-                if (!interaction.member.permissions.has('ADMINISTRATOR')) {
+                if (!interaction.member.permissions.has('Administrator')) {
                     return await interaction.reply({
                         content: '❌ You need administrator permissions to disable the economy system.',
                         ephemeral: true
@@ -85,7 +85,7 @@ module.exports = {
                 }
 
                 await storage.updateServer(interaction.guild.id, {
-                    economyEnabled: false
+                    economy_enabled: false
                 });
 
                 const disableEmbed = new EmbedBuilder()
@@ -102,7 +102,7 @@ module.exports = {
                     .setTitle('🏦 Economy System Status')
                     .setDescription(`**Server:** ${interaction.guild.name}`)
                     .addFields(
-                        { name: 'Economy Status', value: server.economyEnabled ? '✅ Enabled' : '❌ Disabled' },
+                        { name: 'Economy Status', value: server.economy_enabled ? '✅ Enabled' : '❌ Disabled' },
                         { name: 'Registered Users', value: 'Loading...', inline: true },
                         { name: 'Active Wallets', value: 'Loading...', inline: true },
                         { name: 'Marketplace Listings', value: 'Loading...', inline: true }
