@@ -162,3 +162,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Daily Withdrawal Limits**: Added 35% daily withdrawal limit with 3.5% penalty tax on excess withdrawals to encourage savings
 - **Deposit All Command**: Created /depall command for depositing all wallet funds to bank account in one transaction
 - **Complete VXM to Vexium Rebrand**: Updated all remaining VXM references to "Vexium" across all 30+ commands and files
+- **Removed Bot-Based Fees**: Eliminated 2% burn rate and 3% treasury tax from bot code to rely entirely on token contract fees
+- **Simplified Token Transactions**: Bot now handles only base transaction amounts, token contract automatically applies fees on transfers
+- **Cleaner Error Messages**: Removed complex fee calculations from user-facing error messages and transaction descriptions

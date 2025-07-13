@@ -4,8 +4,7 @@ class TokenManager {
     constructor(client) {
         this.client = client;
         this.priceService = client.priceService;
-        this.BURN_RATE = 0.02; // 2% burn rate
-        this.TAX_RATE = 0.03; // 3% tax to treasury
+        console.log('TokenManager initialized - token contract will handle fees automatically');
         
         // Fixed USD amounts for economy commands
         this.USD_REWARDS = {
@@ -101,10 +100,8 @@ class TokenManager {
                 throw new Error('User must have a linked wallet to receive tokens');
             }
 
-            // Calculate taxes and burns
-            const burnAmount = Math.floor(amount * this.BURN_RATE);
-            const taxAmount = Math.floor(amount * this.TAX_RATE);
-            const netAmount = amount - burnAmount - taxAmount;
+            // Token contract will handle fees automatically
+            const netAmount = amount;
 
             // Get vexium service from client
             const vexiumService = this.client.vexiumService;
@@ -134,33 +131,7 @@ class TokenManager {
                 }
             }
 
-            // Process burn (remove tokens from supply)
-            let burnTxHash = null;
-            if (burnAmount > 0) {
-                if (isTestMode) {
-                    burnTxHash = 'test_burn_' + Date.now();
-                    console.log(`🧪 Test mode: Simulating ${burnAmount} Vexium burn`);
-                } else {
-                    const burnResult = await vexiumService.burnTokens(burnAmount);
-                    if (burnResult.success) {
-                        burnTxHash = burnResult.txHash;
-                    }
-                }
-            }
-
-            // Process tax (send to treasury)
-            let taxTxHash = null;
-            if (taxAmount > 0) {
-                if (isTestMode) {
-                    taxTxHash = 'test_tax_' + Date.now();
-                    console.log(`🧪 Test mode: Simulating ${taxAmount} Vexium tax to treasury`);
-                } else {
-                    const taxResult = await vexiumService.sendToTreasury(taxAmount);
-                    if (taxResult.success) {
-                        taxTxHash = taxResult.txHash;
-                    }
-                }
-            }
+            // Token contract handles burn and tax automatically on transfer
 
             // Update database balance
             const newBalance = parseFloat(wallet.balance || '0') + netAmount;
@@ -177,51 +148,21 @@ class TokenManager {
                 amount: netAmount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} Vexium ≈ $${usdValue.toFixed(4)} - ${burnAmount} burned - ${taxAmount} tax)`,
+                description: `${reason} (${amount} Vexium ≈ $${usdValue.toFixed(4)})`,
                 reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`,
                 createdAt: new Date(),
                 updatedAt: new Date()
             });
-
-            // Create burn record
-            if (burnAmount > 0) {
-                await storage.createTransaction({
-                    amount: burnAmount.toString(),
-                    type: 'burn',
-                    status: 'completed',
-                    description: `Token burn (2% of ${amount} Vexium)`,
-                    reference: burnTxHash || `burn_${Date.now()}`,
-                    createdAt: new Date(),
-                    updatedAt: new Date()
-                });
-            }
-
-            // Create tax record
-            if (taxAmount > 0) {
-                await storage.createTransaction({
-                    amount: taxAmount.toString(),
-                    type: 'tax',
-                    status: 'completed',
-                    description: `Treasury tax (3% of ${amount} Vexium)`,
-                    reference: taxTxHash || `tax_${Date.now()}`,
-                    createdAt: new Date(),
-                    updatedAt: new Date()
-                });
-            }
 
             return {
                 success: true,
                 newBalance,
                 originalAmount: amount,
                 netAmount,
-                burnAmount,
-                taxAmount,
                 usdValue: usdAmount || this.tokensToUsd(netAmount),
                 priceInfo,
                 txHash: distribution.txHash,
-                burnTxHash,
-                taxTxHash,
-                message: `Successfully added ${netAmount} Vexium tokens ≈ $${(usdAmount || this.tokensToUsd(netAmount)).toFixed(4)} (${burnAmount} burned, ${taxAmount} tax)`,
+                message: `Successfully added ${netAmount} Vexium tokens ≈ $${(usdAmount || this.tokensToUsd(netAmount)).toFixed(4)}`,
                 explorerUrl: distribution.explorerUrl
             };
 
@@ -257,47 +198,13 @@ class TokenManager {
 
             const currentBalance = parseFloat(wallet.balance || '0');
             
-            // Check if user has sufficient balance
+            // Check if user has sufficient balance (token contract handles fees)
             if (currentBalance < amount) {
                 throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(2)} Vexium, need ${amount} Vexium`);
             }
 
-            // Calculate taxes and burns on the transaction
-            const burnAmount = Math.floor(amount * this.BURN_RATE);
-            const taxAmount = Math.floor(amount * this.TAX_RATE);
-            const totalDeduction = amount + burnAmount + taxAmount;
-
-            // Check if user has sufficient balance for total deduction
-            if (currentBalance < totalDeduction) {
-                throw new Error(`Insufficient balance including fees. You have ${currentBalance.toFixed(2)} Vexium, need ${totalDeduction} Vexium (${amount} + ${burnAmount} burn + ${taxAmount} tax)`);
-            }
-
-            // Get vexium service from client
-            const vexiumService = this.client.vexiumService;
-            if (!vexiumService) {
-                throw new Error('VexiumService not initialized');
-            }
-
-            // Process burn (remove tokens from supply)
-            let burnTxHash = null;
-            if (burnAmount > 0) {
-                const burnResult = await vexiumService.burnTokens(burnAmount);
-                if (burnResult.success) {
-                    burnTxHash = burnResult.txHash;
-                }
-            }
-
-            // Process tax (accounting for treasury)
-            let taxTxHash = null;
-            if (taxAmount > 0) {
-                const taxResult = await vexiumService.sendToTreasury(taxAmount);
-                if (taxResult.success) {
-                    taxTxHash = taxResult.txHash;
-                }
-            }
-
-            // Update database balance (deduct total amount including fees)
-            const newBalance = currentBalance - totalDeduction;
+            // Update database balance (token contract handles fees automatically)
+            const newBalance = currentBalance - amount;
             await storage.updateWallet(user.id, {
                 balance: newBalance.toString()
             });
@@ -308,44 +215,16 @@ class TokenManager {
                 amount: amount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} Vexium + ${burnAmount} burned + ${taxAmount} tax)`,
+                description: `${reason} (${amount} Vexium)`,
                 reference: `${type}_${user.id}_${Date.now()}`
             });
-
-            // Create burn record
-            if (burnAmount > 0) {
-                await storage.createTransaction({
-                    fromUserId: user.id,
-                    amount: burnAmount.toString(),
-                    type: 'burn',
-                    status: 'completed',
-                    description: `Token burn on transaction (2% of ${amount} Vexium)`,
-                    reference: burnTxHash || `burn_${Date.now()}`
-                });
-            }
-
-            // Create tax record
-            if (taxAmount > 0) {
-                await storage.createTransaction({
-                    fromUserId: user.id,
-                    amount: taxAmount.toString(),
-                    type: 'tax',
-                    status: 'completed',
-                    description: `Treasury tax on transaction (3% of ${amount} Vexium)`,
-                    reference: taxTxHash || `tax_${Date.now()}`
-                });
-            }
 
             return {
                 success: true,
                 newBalance,
                 originalAmount: amount,
-                burnAmount,
-                taxAmount,
-                totalDeduction,
-                burnTxHash,
-                taxTxHash,
-                message: `Successfully removed ${amount} Vexium tokens (${burnAmount} burned, ${taxAmount} tax)`
+                txHash: `removal_${user.id}_${Date.now()}`,
+                message: `Successfully removed ${amount} Vexium tokens`
             };
 
         } catch (error) {
