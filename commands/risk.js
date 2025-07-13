@@ -247,10 +247,85 @@ async function handleRob(interaction, user, tokenManager) {
 async function handleHeist(interaction, user, tokenManager) {
     const participants = interaction.options.getInteger('participants');
     
-    return await interaction.reply({
-        content: '🚧 Heist functionality coming soon! Stay tuned for group robbery activities.',
-        ephemeral: true
-    });
+    // Calculate success probability based on participants
+    const baseSuccessRate = 0.3; // 30% base success rate
+    const successRate = Math.min(0.8, baseSuccessRate + (participants * 0.08)); // Max 80% with 10 participants
+    
+    const isSuccessful = Math.random() < successRate;
+    
+    if (isSuccessful) {
+        // Successful heist - use USD-based reward
+        const usdAmount = tokenManager.USD_REWARDS.RISK.HEIST; // $2.00
+        const heistReward = tokenManager.usdToTokens(usdAmount);
+        
+        const reward = await tokenManager.addTokens(
+            interaction.user.id,
+            heistReward,
+            'Heist reward',
+            'heist'
+        );
+
+        if (!reward.success) {
+            return await interaction.reply({
+                content: `❌ Heist failed: ${reward.error}`,
+                ephemeral: true
+            });
+        }
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('🎯 Heist Successful!')
+            .setDescription(`You and your ${participants} accomplices pulled off the perfect heist!`)
+            .addFields(
+                { name: '💰 Your Share', value: `${heistReward} Vexium`, inline: true },
+                { name: '👥 Participants', value: `${participants} people`, inline: true },
+                { name: '📊 Success Rate', value: `${(successRate * 100).toFixed(1)}%`, inline: true },
+                { name: '💼 New Balance', value: `${reward.newBalance.toFixed(2)} Vexium`, inline: true }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
+        if (reward.txHash && !reward.txHash.startsWith('simulated_')) {
+            successEmbed.addFields({
+                name: '🔗 Transaction', 
+                value: `[View on Solscan](${reward.explorerUrl})`,
+                inline: false
+            });
+        }
+
+        await interaction.reply({ embeds: [successEmbed] });
+    } else {
+        // Failed heist - user loses money (USD-based penalty)
+        const penaltyUsd = tokenManager.USD_REWARDS.RISK.HEIST * 0.5; // $1.00 penalty
+        const penalty = tokenManager.usdToTokens(penaltyUsd);
+        
+        const loss = await tokenManager.removeTokens(
+            interaction.user.id,
+            penalty,
+            'Failed heist penalty',
+            'penalty'
+        );
+
+        if (!loss.success) {
+            return await interaction.reply({
+                content: `❌ Heist failed and you couldn't pay the penalty: ${loss.error}`,
+                ephemeral: true
+            });
+        }
+
+        const failureEmbed = new EmbedBuilder()
+            .setTitle('🚨 Heist Failed!')
+            .setDescription(`The heist was a disaster! You and your ${participants} accomplices got caught!`)
+            .addFields(
+                { name: '💸 Penalty', value: `${penalty} Vexium`, inline: true },
+                { name: '👥 Participants', value: `${participants} people`, inline: true },
+                { name: '📊 Success Rate', value: `${(successRate * 100).toFixed(1)}%`, inline: true },
+                { name: '💼 New Balance', value: `${loss.newBalance.toFixed(2)} Vexium`, inline: true }
+            )
+            .setColor('#ff0000')
+            .setTimestamp();
+
+        await interaction.reply({ embeds: [failureEmbed] });
+    }
 }
 
 async function handleLaunder(interaction, user, tokenManager) {
@@ -323,27 +398,28 @@ async function handleLaunder(interaction, user, tokenManager) {
 
 async function handleSlut(interaction, user, tokenManager) {
     const outcomes = [
-        { success: true, amount: 50, message: 'You earned money through risky activities!' },
-        { success: true, amount: 75, message: 'A generous client paid well!' },
-        { success: true, amount: 100, message: 'You hit the jackpot with premium services!' },
-        { success: false, amount: 25, message: 'You got caught and had to pay a fine!' },
-        { success: false, amount: 50, message: 'Things went wrong and you lost money!' }
+        { success: true, usdAmount: 0.40, message: 'You earned money through risky activities!' },
+        { success: true, usdAmount: 0.50, message: 'A generous client paid well!' },
+        { success: true, usdAmount: 0.60, message: 'You hit the jackpot with premium services!' },
+        { success: false, usdAmount: 0.20, message: 'You got caught and had to pay a fine!' },
+        { success: false, usdAmount: 0.30, message: 'Things went wrong and you lost money!' }
     ];
 
     const outcome = outcomes[Math.floor(Math.random() * outcomes.length)];
+    const tokenAmount = tokenManager.usdToTokens(outcome.usdAmount);
     
     let result;
     if (outcome.success) {
         result = await tokenManager.addTokens(
             interaction.user.id,
-            outcome.amount,
+            tokenAmount,
             'Risky activity earnings',
             'risk_activity'
         );
     } else {
         result = await tokenManager.removeTokens(
             interaction.user.id,
-            outcome.amount,
+            tokenAmount,
             'Risky activity penalty',
             'risk_penalty'
         );
