@@ -26,7 +26,10 @@ class DatabaseStorage {
 
     // Profile operations
     async getProfile(userId) {
-        const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
+        const { sql } = require('drizzle-orm');
+        const [profile] = await db.execute(sql`
+            SELECT * FROM profiles WHERE user_id = ${userId}
+        `);
         return profile || undefined;
     }
 
