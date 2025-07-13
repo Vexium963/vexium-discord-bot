@@ -4,6 +4,8 @@ class TokenManager {
     constructor(client) {
         this.client = client;
         this.vexiumService = client.vexiumService;
+        this.BURN_RATE = 0.02; // 2% burn rate
+        this.TAX_RATE = 0.03; // 3% tax to treasury
     }
 
     /**
@@ -27,15 +29,38 @@ class TokenManager {
                 throw new Error('User must have a linked wallet to receive tokens');
             }
 
-            // Distribute real tokens to user's wallet
-            const distribution = await this.vexiumService.distributeTokens(wallet.phantomAddress, amount);
+            // Calculate taxes and burns
+            const burnAmount = Math.floor(amount * this.BURN_RATE);
+            const taxAmount = Math.floor(amount * this.TAX_RATE);
+            const netAmount = amount - burnAmount - taxAmount;
+
+            // Distribute real tokens to user's wallet (net amount)
+            const distribution = await this.vexiumService.distributeTokens(wallet.phantomAddress, netAmount);
             
             if (!distribution.success) {
                 throw new Error(`Token distribution failed: ${distribution.error}`);
             }
 
+            // Process burn (remove tokens from supply)
+            let burnTxHash = null;
+            if (burnAmount > 0) {
+                const burnResult = await this.vexiumService.burnTokens(burnAmount);
+                if (burnResult.success) {
+                    burnTxHash = burnResult.txHash;
+                }
+            }
+
+            // Process tax (send to treasury)
+            let taxTxHash = null;
+            if (taxAmount > 0) {
+                const taxResult = await this.vexiumService.sendToTreasury(taxAmount);
+                if (taxResult.success) {
+                    taxTxHash = taxResult.txHash;
+                }
+            }
+
             // Update database balance
-            const newBalance = parseFloat(wallet.balance || '0') + amount;
+            const newBalance = parseFloat(wallet.balance || '0') + netAmount;
             await storage.updateWallet(user.id, {
                 balance: newBalance.toString()
             });
@@ -43,18 +68,46 @@ class TokenManager {
             // Create transaction record
             await storage.createTransaction({
                 toUserId: user.id,
-                amount: amount.toString(),
+                amount: netAmount.toString(),
                 type: type,
                 status: 'completed',
-                description: reason,
+                description: `${reason} (${amount} VXM - ${burnAmount} burned - ${taxAmount} tax)`,
                 reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`
             });
+
+            // Create burn record
+            if (burnAmount > 0) {
+                await storage.createTransaction({
+                    amount: burnAmount.toString(),
+                    type: 'burn',
+                    status: 'completed',
+                    description: `Token burn (2% of ${amount} VXM)`,
+                    reference: burnTxHash || `burn_${Date.now()}`
+                });
+            }
+
+            // Create tax record
+            if (taxAmount > 0) {
+                await storage.createTransaction({
+                    amount: taxAmount.toString(),
+                    type: 'tax',
+                    status: 'completed',
+                    description: `Treasury tax (3% of ${amount} VXM)`,
+                    reference: taxTxHash || `tax_${Date.now()}`
+                });
+            }
 
             return {
                 success: true,
                 newBalance,
+                originalAmount: amount,
+                netAmount,
+                burnAmount,
+                taxAmount,
                 txHash: distribution.txHash,
-                message: `Successfully added ${amount} VXM tokens`,
+                burnTxHash,
+                taxTxHash,
+                message: `Successfully added ${netAmount} VXM tokens (${burnAmount} burned, ${taxAmount} tax)`,
                 explorerUrl: distribution.explorerUrl
             };
 
@@ -95,8 +148,36 @@ class TokenManager {
                 throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(2)} VXM, need ${amount} VXM`);
             }
 
-            // Update database balance
-            const newBalance = currentBalance - amount;
+            // Calculate taxes and burns on the transaction
+            const burnAmount = Math.floor(amount * this.BURN_RATE);
+            const taxAmount = Math.floor(amount * this.TAX_RATE);
+            const totalDeduction = amount + burnAmount + taxAmount;
+
+            // Check if user has sufficient balance for total deduction
+            if (currentBalance < totalDeduction) {
+                throw new Error(`Insufficient balance including fees. You have ${currentBalance.toFixed(2)} VXM, need ${totalDeduction} VXM (${amount} + ${burnAmount} burn + ${taxAmount} tax)`);
+            }
+
+            // Process burn (remove tokens from supply)
+            let burnTxHash = null;
+            if (burnAmount > 0) {
+                const burnResult = await this.vexiumService.burnTokens(burnAmount);
+                if (burnResult.success) {
+                    burnTxHash = burnResult.txHash;
+                }
+            }
+
+            // Process tax (accounting for treasury)
+            let taxTxHash = null;
+            if (taxAmount > 0) {
+                const taxResult = await this.vexiumService.sendToTreasury(taxAmount);
+                if (taxResult.success) {
+                    taxTxHash = taxResult.txHash;
+                }
+            }
+
+            // Update database balance (deduct total amount including fees)
+            const newBalance = currentBalance - totalDeduction;
             await storage.updateWallet(user.id, {
                 balance: newBalance.toString()
             });
@@ -107,14 +188,44 @@ class TokenManager {
                 amount: amount.toString(),
                 type: type,
                 status: 'completed',
-                description: reason,
+                description: `${reason} (${amount} VXM + ${burnAmount} burned + ${taxAmount} tax)`,
                 reference: `${type}_${user.id}_${Date.now()}`
             });
+
+            // Create burn record
+            if (burnAmount > 0) {
+                await storage.createTransaction({
+                    fromUserId: user.id,
+                    amount: burnAmount.toString(),
+                    type: 'burn',
+                    status: 'completed',
+                    description: `Token burn on transaction (2% of ${amount} VXM)`,
+                    reference: burnTxHash || `burn_${Date.now()}`
+                });
+            }
+
+            // Create tax record
+            if (taxAmount > 0) {
+                await storage.createTransaction({
+                    fromUserId: user.id,
+                    amount: taxAmount.toString(),
+                    type: 'tax',
+                    status: 'completed',
+                    description: `Treasury tax on transaction (3% of ${amount} VXM)`,
+                    reference: taxTxHash || `tax_${Date.now()}`
+                });
+            }
 
             return {
                 success: true,
                 newBalance,
-                message: `Successfully removed ${amount} VXM tokens`
+                originalAmount: amount,
+                burnAmount,
+                taxAmount,
+                totalDeduction,
+                burnTxHash,
+                taxTxHash,
+                message: `Successfully removed ${amount} VXM tokens (${burnAmount} burned, ${taxAmount} tax)`
             };
 
         } catch (error) {

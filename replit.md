@@ -143,3 +143,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Enhanced Configuration**: Added /configure removetoken command to wipe token config and reset to simulation mode
 - **Private Key Support**: Configure command now supports Base58, hex, and JSON array private key formats
 - **Flexible Testing**: Easy switching between real token distribution and simulation mode for development
+- **Deflationary Mechanism**: Implemented 2% burn rate on all transactions removing tokens from total supply
+- **Transaction Taxes**: Added 3% tax on all transactions that goes to treasury wallet for ecosystem funding
+- **Token Burning**: Real token burns on Solana blockchain reducing circulating supply permanently
+- **Comprehensive Fee Structure**: All economy commands now include burn and tax fees in addition to base amounts

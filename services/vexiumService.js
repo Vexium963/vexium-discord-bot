@@ -5,6 +5,7 @@ const {
     ASSOCIATED_TOKEN_PROGRAM_ID,
     createAssociatedTokenAccountInstruction,
     createTransferInstruction,
+    createBurnInstruction,
     getAccount
 } = require('@solana/spl-token');
 
@@ -86,10 +87,18 @@ class VexiumService {
                 throw new Error('TREASURY_PRIVATE_KEY not found in environment variables');
             }
 
-            // Create keypair from private key
-            const treasuryKeypair = Keypair.fromSecretKey(
-                new Uint8Array(JSON.parse(treasuryPrivateKey))
-            );
+            // Create keypair from private key (handle multiple formats)
+            let treasuryKeypair;
+            try {
+                if (treasuryPrivateKey.startsWith('[')) {
+                    treasuryKeypair = Keypair.fromSecretKey(new Uint8Array(JSON.parse(treasuryPrivateKey)));
+                } else {
+                    const bs58 = require('bs58').default || require('bs58');
+                    treasuryKeypair = Keypair.fromSecretKey(bs58.decode(treasuryPrivateKey));
+                }
+            } catch (error) {
+                throw new Error('Invalid treasury private key format');
+            }
 
             const mintPublicKey = new PublicKey(this.tokenMintAddress);
             const recipientPublicKey = new PublicKey(recipientAddress);
@@ -165,6 +174,129 @@ class VexiumService {
             
         } catch (error) {
             console.error('Error distributing tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Burn tokens from the treasury supply (deflationary mechanism)
+     * @param {number} amount - Amount to burn
+     * @returns {Object} - Success status and transaction details
+     */
+    async burnTokens(amount) {
+        try {
+            if (!this.tokenMintAddress || !this.treasuryWallet) {
+                console.log(`⚠️ Token burn simulated: ${amount} VXM burned from supply`);
+                return {
+                    success: true,
+                    txHash: 'simulated_burn_' + Date.now(),
+                    message: 'Token burn simulated - configure environment variables for real burning'
+                };
+            }
+
+            // Get treasury wallet private key
+            const treasuryPrivateKey = process.env.TREASURY_PRIVATE_KEY;
+            if (!treasuryPrivateKey) {
+                throw new Error('TREASURY_PRIVATE_KEY not found in environment variables');
+            }
+
+            // Create keypair from private key (handle multiple formats)
+            let treasuryKeypair;
+            try {
+                if (treasuryPrivateKey.startsWith('[')) {
+                    treasuryKeypair = Keypair.fromSecretKey(new Uint8Array(JSON.parse(treasuryPrivateKey)));
+                } else {
+                    const bs58 = require('bs58').default || require('bs58');
+                    treasuryKeypair = Keypair.fromSecretKey(bs58.decode(treasuryPrivateKey));
+                }
+            } catch (error) {
+                throw new Error('Invalid treasury private key format');
+            }
+
+            const mintPublicKey = new PublicKey(this.tokenMintAddress);
+            
+            // Get treasury token account
+            const treasuryTokenAccount = await getAssociatedTokenAddress(
+                mintPublicKey,
+                treasuryKeypair.publicKey
+            );
+
+            // Create burn transaction
+            const transaction = new Transaction();
+            const burnAmount = amount * Math.pow(10, this.tokenDecimals); // Convert to smallest unit
+            
+            transaction.add(
+                createBurnInstruction(
+                    treasuryTokenAccount,        // token account to burn from
+                    mintPublicKey,               // mint
+                    treasuryKeypair.publicKey,   // owner
+                    burnAmount                   // amount
+                )
+            );
+
+            // Get recent blockhash
+            const { blockhash } = await this.connection.getLatestBlockhash();
+            transaction.recentBlockhash = blockhash;
+            transaction.feePayer = treasuryKeypair.publicKey;
+
+            // Sign and send transaction
+            transaction.sign(treasuryKeypair);
+            const signature = await this.connection.sendTransaction(transaction, [treasuryKeypair]);
+            
+            // Wait for confirmation
+            await this.connection.confirmTransaction(signature, 'confirmed');
+            
+            console.log(`🔥 Successfully burned ${amount} VXM from token supply`);
+            console.log(`Burn transaction signature: ${signature}`);
+            
+            return {
+                success: true,
+                txHash: signature,
+                message: `Successfully burned ${amount} VXM tokens from supply`,
+                explorerUrl: `https://solscan.io/tx/${signature}`
+            };
+            
+        } catch (error) {
+            console.error('Error burning tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Send tax tokens to treasury wallet (3% tax mechanism)
+     * @param {number} amount - Amount to send to treasury
+     * @returns {Object} - Success status and transaction details
+     */
+    async sendToTreasury(amount) {
+        try {
+            if (!this.tokenMintAddress || !this.treasuryWallet) {
+                console.log(`⚠️ Treasury tax simulated: ${amount} VXM sent to treasury`);
+                return {
+                    success: true,
+                    txHash: 'simulated_tax_' + Date.now(),
+                    message: 'Treasury tax simulated - configure environment variables for real tax'
+                };
+            }
+
+            // For treasury tax, we just need to log it since tokens are already in treasury
+            // This is more of a accounting/tracking mechanism
+            console.log(`💰 Treasury tax collected: ${amount} VXM (already in treasury wallet)`);
+            
+            return {
+                success: true,
+                txHash: 'treasury_tax_' + Date.now(),
+                message: `${amount} VXM tax collected to treasury`,
+                explorerUrl: null
+            };
+            
+        } catch (error) {
+            console.error('Error processing treasury tax:', error);
             return {
                 success: false,
                 error: error.message
