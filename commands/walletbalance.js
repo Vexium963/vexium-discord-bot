@@ -10,6 +10,8 @@ module.exports = {
 
     async execute(interaction) {
         try {
+            console.log('Walletbalance command executed by:', interaction.user.username);
+            
             // Get user from database
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
