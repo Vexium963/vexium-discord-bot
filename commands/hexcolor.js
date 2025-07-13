@@ -1,4 +1,5 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const fs = require('fs');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -7,7 +8,7 @@ module.exports = {
     
     async execute(interaction) {
         const embed = new EmbedBuilder()
-            .setTitle('Hex Color Picker')
+            .setTitle('🎨 Hex Color Picker')
             .setDescription('Professional color picker tools for profile customization')
             .addFields(
                 { 
@@ -39,9 +40,15 @@ module.exports = {
                 }
             )
             .setColor('#9945ff')
+            .setThumbnail('attachment://color-wheel.svg')
             .setFooter({ text: 'Hex format: #RRGGBB (6 characters, 0-9 and A-F)' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        const colorWheelAttachment = new AttachmentBuilder('./color-wheel.svg', { name: 'color-wheel.svg' });
+        
+        await interaction.reply({ 
+            embeds: [embed], 
+            files: [colorWheelAttachment] 
+        });
     }
 };
