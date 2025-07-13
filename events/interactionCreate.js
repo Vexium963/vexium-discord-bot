@@ -2988,19 +2988,24 @@ async function handleRealEstateCategorySelect(interaction) {
 
     // Add property listings with better spacing for businesses
     if (category === 'businesses') {
-        // For businesses, use non-inline fields with more spacing
+        // For businesses, create a single field with all businesses listed with spacing
+        let businessList = '';
         selectedCategory.items.forEach((item, index) => {
-            let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
+            businessList += `${item.emoji} **${item.name}**\n`;
+            businessList += `💰 **Price:** $${item.price}\n`;
+            businessList += `📝 **Description:** ${item.description}\n`;
+            businessList += `📈 **Monthly Return:** $${item.monthlyReturn}\n`;
             
-            if (item.monthlyReturn) {
-                value += `\n📈 **Monthly Return:** $${item.monthlyReturn}`;
+            // Add spacing between businesses (except for the last one)
+            if (index < selectedCategory.items.length - 1) {
+                businessList += `\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
             }
-            
-            embed.addFields({
-                name: `${item.emoji} ${item.name}`,
-                value: value,
-                inline: false
-            });
+        });
+        
+        embed.addFields({
+            name: '🏢 Available Businesses',
+            value: businessList,
+            inline: false
         });
     } else {
         // For other categories, use inline fields
