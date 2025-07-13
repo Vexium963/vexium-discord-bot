@@ -175,6 +175,32 @@ async function handleGuildMessage(message) {
             return;
         }
         
+        // Handle unlinkwallet command 
+        if (commandName === 'unlinkwallet') {
+            // Create a mock interaction for the unlinkwallet command
+            const mockInteraction = {
+                user: message.author,
+                member: message.member,
+                guild: message.guild,
+                channel: message.channel,
+                client: message.client,
+                reply: async (content) => {
+                    if (typeof content === 'string') {
+                        return await message.reply(content);
+                    } else if (content.embeds && content.components) {
+                        return await message.reply({ embeds: content.embeds, components: content.components });
+                    } else if (content.embeds) {
+                        return await message.reply({ embeds: content.embeds });
+                    } else {
+                        return await message.reply(content);
+                    }
+                }
+            };
+            
+            await command.execute(mockInteraction);
+            return;
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,

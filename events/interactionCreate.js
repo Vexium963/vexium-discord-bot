@@ -121,6 +121,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle wallet unlinking buttons
+        if (customId === 'confirm_unlink_wallet' || customId === 'cancel_unlink_wallet') {
+            await handleWalletUnlinkButtons(interaction);
+            return;
+        }
+        
         // Handle pagination buttons
         if (customId.startsWith('marketplace_prev') || customId.startsWith('marketplace_next')) {
             await handlePaginationButtons(interaction);
@@ -1267,6 +1273,82 @@ async function handleCompleteIdentity(interaction) {
         console.error('Error completing identity:', error);
         await interaction.reply({
             content: '❌ An error occurred while completing your identity.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleWalletUnlinkButtons(interaction) {
+    const customId = interaction.customId;
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        // Get unlinking session
+        const session = interaction.client.unlinkingSessions?.get(interaction.user.id);
+        if (!session) {
+            return await interaction.reply({
+                content: '❌ No active unlinking session found. Please start over with `/unlinkwallet`.',
+                ephemeral: true
+            });
+        }
+
+        // Check if session is expired (5 minutes)
+        if (Date.now() - session.timestamp > 300000) {
+            interaction.client.unlinkingSessions.delete(interaction.user.id);
+            return await interaction.reply({
+                content: '❌ Unlinking session expired. Please start over with `/unlinkwallet`.',
+                ephemeral: true
+            });
+        }
+
+        if (customId === 'cancel_unlink_wallet') {
+            // Clear the unlinking session
+            interaction.client.unlinkingSessions.delete(interaction.user.id);
+            
+            const cancelEmbed = new EmbedBuilder()
+                .setTitle('❌ Wallet Unlinking Cancelled')
+                .setDescription('Your wallet remains linked to your account.')
+                .setColor('#9945ff')
+                .setTimestamp();
+
+            await interaction.reply({
+                embeds: [cancelEmbed],
+                ephemeral: true
+            });
+            return;
+        }
+
+        if (customId === 'confirm_unlink_wallet') {
+            // Unlink the wallet
+            await storage.updateWallet(session.userId, {
+                phantomAddress: null,
+                isLinked: false
+            });
+
+            // Clear the unlinking session
+            interaction.client.unlinkingSessions.delete(interaction.user.id);
+
+            const successEmbed = new EmbedBuilder()
+                .setTitle('✅ Wallet Unlinked Successfully!')
+                .setDescription('Your Phantom wallet has been successfully unlinked from your Vexium account.')
+                .addFields(
+                    { name: '🔓 Previous Address', value: `\`${session.walletAddress}\``, inline: false },
+                    { name: '💰 VXM Balance', value: 'Your VXM balance remains intact', inline: true },
+                    { name: '🔄 Re-linking', value: 'Use `/linkwallet` anytime to link a new wallet', inline: false }
+                )
+                .setColor('#00ff00')
+                .setTimestamp();
+
+            await interaction.reply({
+                embeds: [successEmbed],
+                ephemeral: true
+            });
+        }
+        
+    } catch (error) {
+        console.error('Error handling wallet unlink buttons:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while processing your request.',
             ephemeral: true
         });
     }

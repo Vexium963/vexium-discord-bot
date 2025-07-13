@@ -112,3 +112,5 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Wallet Linking Redesign**: Changed linkwallet command to create tickets instead of using modals
 - **Ticket-Based Wallet Linking**: Users can now paste wallet addresses directly in private ticket channels
 - **Enhanced Security**: Wallet addresses are validated and linked automatically in secure ticket environment
+- **Wallet Unlinking**: Added unlinkwallet command with confirmation button to safely disconnect wallets
+- **Prefix Command Support**: Both linkwallet and unlinkwallet work with prefix commands (,linkwallet, ,unlinkwallet)
