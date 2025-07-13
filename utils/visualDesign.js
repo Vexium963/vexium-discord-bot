@@ -77,35 +77,15 @@ class VisualDesignSystem {
             legend: '🌟'
         };
 
-        // ASCII art banners
+        // Simple Discord-friendly banners
         this.banners = {
-            vexium: `
-╔══════════════════════════════════════╗
-║           🌟 V E X I U M 🌟           ║
-║     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    ║
-║        💎 Premium Discord Bot 💎      ║
-╚══════════════════════════════════════╝`,
+            vexium: `🌟 **V E X I U M** 🌟\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n💎 Premium Discord Bot 💎`,
             
-            economy: `
-┌─────────────────────────────────────┐
-│    💰 E C O N O M Y   S Y S T E M    │
-│   ═══════════════════════════════   │
-│       🏆 Build Your Fortune 🏆       │
-└─────────────────────────────────────┘`,
+            economy: `💰 **E C O N O M Y   S Y S T E M** 💰\n═══════════════════════════════\n🏆 Build Your Fortune 🏆`,
             
-            banking: `
-┌─────────────────────────────────────┐
-│      🏦 B A N K I N G   H U B       │
-│   ═══════════════════════════════   │
-│      💎 Secure & Profitable 💎      │
-└─────────────────────────────────────┘`,
+            banking: `🏦 **B A N K I N G   H U B** 🏦\n═══════════════════════════════\n💎 Secure & Profitable 💎`,
             
-            profile: `
-┌─────────────────────────────────────┐
-│      👤 P R O F I L E   C A R D      │
-│   ═══════════════════════════════   │
-│       ⭐ Your Digital Identity ⭐     │
-└─────────────────────────────────────┘`
+            profile: `👤 **P R O F I L E   C A R D** 👤\n═══════════════════════════════\n⭐ Your Digital Identity ⭐`
         };
 
         // Progress bar styles
@@ -227,32 +207,32 @@ class VisualDesignSystem {
             .addFields(
                 { 
                     name: `💰 Economy Commands`, 
-                    value: `${this.emojis.daily} Daily rewards\n${this.emojis.work} Work system\n${this.emojis.coins} Balance management`, 
+                    value: `${this.emojis.daily} **Daily rewards**\n${this.emojis.work} **Work system**\n${this.emojis.coins} **Balance management**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `🏦 Banking System`, 
-                    value: `${this.emojis.bank} Account management\n${this.emojis.invest} Investments\n${this.emojis.vault} Secure storage`, 
+                    value: `${this.emojis.bank} **Account management**\n${this.emojis.invest} **Investments**\n${this.emojis.vault} **Secure storage**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `🛒 Marketplace`, 
-                    value: `${this.emojis.trade} Buy & sell items\n${this.emojis.gem} NFT trading\n${this.emojis.treasure} Auctions`, 
+                    value: `${this.emojis.trade} **Buy & sell items**\n${this.emojis.gem} **NFT trading**\n${this.emojis.treasure} **Auctions**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `👤 Profile System`, 
-                    value: `${this.emojis.crown} Customization\n${this.emojis.shield} Badges\n${this.emojis.star} Achievements`, 
+                    value: `${this.emojis.crown} **Customization**\n${this.emojis.shield} **Badges**\n${this.emojis.star} **Achievements**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `🎨 NFT System`, 
-                    value: `${this.emojis.gem} Create collections\n${this.emojis.treasure} Mint tokens\n${this.emojis.trade} Trading platform`, 
+                    value: `${this.emojis.gem} **Create collections**\n${this.emojis.treasure} **Mint tokens**\n${this.emojis.trade} **Trading platform**\n\u200b`, 
                     inline: true 
                 },
                 { 
                     name: `⚙️ Utility Tools`, 
-                    value: `${this.emojis.settings} Configuration\n${this.emojis.info} Statistics\n${this.emojis.button} Management`, 
+                    value: `${this.emojis.settings} **Configuration**\n${this.emojis.info} **Statistics**\n${this.emojis.button} **Management**\n\u200b`, 
                     inline: true 
                 }
             )
