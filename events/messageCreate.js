@@ -54,7 +54,7 @@ async function handleDirectMessage(message) {
             .setTitle('💬 Direct Message Support')
             .setDescription('Hello! I\'m the Vexium Discord Bot.')
             .addFields(
-                { name: '🎫 Need Help?', value: 'Use `/help` in a server to see all available commands.' },
+                { name: '🎫 Need Help?', value: 'Use `/help` or `,help` in a server to see all available commands.' },
                 { name: '🔧 Support', value: 'Join our support server for assistance.' },
                 { name: '📖 Getting Started', value: 'Create a verification ticket in a server to get started with the economy system.' }
             )
@@ -69,6 +69,87 @@ async function handleDirectMessage(message) {
 }
 
 async function handleGuildMessage(message) {
+    const userId = message.author.id;
+    const guildId = message.guild.id;
+    
+    // Check if message starts with bot prefix
+    if (!message.content.startsWith(message.client.prefix)) {
+        // Handle other guild message functionality (mentions, keywords, etc.)
+        await handleNonCommandMessage(message);
+        return;
+    }
+    
+    // Parse command and arguments
+    const args = message.content.slice(message.client.prefix.length).trim().split(/ +/);
+    const commandName = args.shift().toLowerCase();
+    
+    // Get command from collection
+    const command = message.client.commands.get(commandName);
+    if (!command) return;
+    
+    // Check rate limiting
+    if (!rateLimiter.isAllowed(userId, 'command')) {
+        return await message.reply('⏰ You are being rate limited. Please wait before using another command.');
+    }
+    
+    try {
+        // Create a mock interaction object for compatibility with existing commands
+        const mockInteraction = {
+            user: message.author,
+            member: message.member,
+            guild: message.guild,
+            channel: message.channel,
+            client: message.client,
+            commandName: commandName,
+            args: args,
+            reply: async (content) => {
+                if (typeof content === 'string') {
+                    return await message.reply(content);
+                } else if (content.embeds) {
+                    return await message.reply({ embeds: content.embeds });
+                } else if (content.content) {
+                    return await message.reply(content.content);
+                } else {
+                    return await message.reply(content);
+                }
+            },
+            deferReply: async () => {
+                return await message.channel.sendTyping();
+            },
+            followUp: async (content) => {
+                if (typeof content === 'string') {
+                    return await message.channel.send(content);
+                } else if (content.embeds) {
+                    return await message.channel.send({ embeds: content.embeds });
+                } else {
+                    return await message.channel.send(content);
+                }
+            },
+            editReply: async (content) => {
+                // For prefix commands, we'll just send a new message
+                return await message.channel.send(content);
+            },
+            options: {
+                getString: (name) => args[0] || null,
+                getInteger: (name) => parseInt(args[0]) || null,
+                getNumber: (name) => parseFloat(args[0]) || null,
+                getUser: (name) => message.mentions.users.first() || null,
+                getChannel: (name) => message.mentions.channels.first() || null,
+                getRole: (name) => message.mentions.roles.first() || null,
+                getSubcommand: () => args[0] || null
+            }
+        };
+        
+        // Execute command
+        await command.execute(mockInteraction);
+        
+    } catch (error) {
+        console.error('Error executing command:', error);
+        await message.reply('❌ There was an error executing that command.');
+    }
+}
+
+async function handleNonCommandMessage(message) {
     const userId = message.author.id;
     const guildId = message.guild.id;
     
@@ -128,7 +209,7 @@ async function handleBotMention(message) {
             .setTitle('👋 Hello!')
             .setDescription('I\'m the Vexium Economy Bot!')
             .addFields(
-                { name: '🔧 Commands', value: 'Use `/help` to see all available commands.' },
+                { name: '🔧 Commands', value: 'Use `/help` or `,help` to see all available commands.' },
                 { name: '🎫 Getting Started', value: 'Create a verification ticket to access the economy system.' },
                 { name: '💰 Economy', value: 'Enable the economy system with `/economy enable` (Admin only).' }
             )

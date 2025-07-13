@@ -1,0 +1,173 @@
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('help')
+        .setDescription('Show all available commands organized by category')
+        .addStringOption(option =>
+            option.setName('category')
+                .setDescription('Show commands for a specific category')
+                .setRequired(false)
+                .addChoices(
+                    { name: 'Economy', value: 'economy' },
+                    { name: 'Banking', value: 'banking' },
+                    { name: 'Marketplace', value: 'marketplace' },
+                    { name: 'Profile', value: 'profile' },
+                    { name: 'Risk', value: 'risk' },
+                    { name: 'Admin', value: 'admin' }
+                )
+        ),
+    
+    async execute(interaction) {
+        const category = interaction.options?.getSubcommand?.() || interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
+        
+        if (category) {
+            await showCategoryHelp(interaction, category);
+        } else {
+            await showMainHelp(interaction);
+        }
+    }
+};
+
+async function showMainHelp(interaction) {
+    const helpEmbed = new EmbedBuilder()
+        .setTitle('🤖 Vexium Bot - Command Help')
+        .setDescription('**Available Command Formats:**\n`/command` (Slash Commands)\n`,command` (Prefix Commands)\n\n**Command Categories:**')
+        .addFields(
+            {
+                name: '💰 Economy Commands',
+                value: '`,help economy` - Basic economy features\n`/economy`, `,economy` - Balance, daily rewards, transfer',
+                inline: true
+            },
+            {
+                name: '🏦 Banking Commands', 
+                value: '`,help banking` - Banking system\n`/banking`, `,banking` - Deposits, loans, investments',
+                inline: true
+            },
+            {
+                name: '🛒 Marketplace Commands',
+                value: '`,help marketplace` - Trading system\n`/marketplace`, `,marketplace` - Buy, sell, auction items',
+                inline: true
+            },
+            {
+                name: '👤 Profile Commands',
+                value: '`,help profile` - User profiles\n`/profile`, `,profile` - Create and manage profiles',
+                inline: true
+            },
+            {
+                name: '🎲 Risk Commands',
+                value: '`,help risk` - Risk-based activities\n`/risk`, `,risk` - Rob, heist, money games',
+                inline: true
+            },
+            {
+                name: '⚙️ Admin Commands',
+                value: '`,help admin` - Server management\n`/admin`, `,admin` - Bot setup, user management',
+                inline: true
+            }
+        )
+        .setColor('#9945ff')
+        .setFooter({ text: 'Use ,help [category] or /help [category] for detailed command info' })
+        .setTimestamp();
+
+    await interaction.reply({ embeds: [helpEmbed] });
+}
+
+async function showCategoryHelp(interaction, category) {
+    const categoryHelp = {
+        economy: {
+            title: '💰 Economy Commands',
+            description: 'Basic economy system commands for managing your Vexium (VXM) currency',
+            commands: [
+                { name: 'balance', description: 'Check your current VXM balance', usage: '/economy balance or ,economy balance' },
+                { name: 'daily', description: 'Claim your daily VXM reward', usage: '/economy daily or ,economy daily' },
+                { name: 'transfer', description: 'Send VXM to another user', usage: '/economy transfer @user [amount] or ,economy transfer @user [amount]' },
+                { name: 'leaderboard', description: 'View the richest users', usage: '/economy leaderboard or ,economy leaderboard' },
+                { name: 'stats', description: 'View your economy statistics', usage: '/economy stats or ,economy stats' }
+            ]
+        },
+        banking: {
+            title: '🏦 Banking Commands',
+            description: 'Advanced banking features including loans, investments, and credit scores',
+            commands: [
+                { name: 'account', description: 'View your banking account details', usage: '/banking account or ,banking account' },
+                { name: 'deposit', description: 'Deposit VXM into your bank account', usage: '/banking deposit [amount] or ,banking deposit [amount]' },
+                { name: 'withdraw', description: 'Withdraw VXM from your bank account', usage: '/banking withdraw [amount] or ,banking withdraw [amount]' },
+                { name: 'loan', description: 'Apply for a loan', usage: '/banking loan [amount] [days] or ,banking loan [amount] [days]' },
+                { name: 'repay', description: 'Repay an existing loan', usage: '/banking repay [loan_id] [amount] or ,banking repay [loan_id] [amount]' },
+                { name: 'invest', description: 'Create an investment', usage: '/banking invest [type] [amount] or ,banking invest [type] [amount]' }
+            ]
+        },
+        marketplace: {
+            title: '🛒 Marketplace Commands',
+            description: 'Buy, sell, and auction items in the community marketplace',
+            commands: [
+                { name: 'list', description: 'List an item for sale', usage: '/marketplace list [item] [price] or ,marketplace list [item] [price]' },
+                { name: 'buy', description: 'Purchase an item', usage: '/marketplace buy [listing_id] or ,marketplace buy [listing_id]' },
+                { name: 'browse', description: 'Browse available items', usage: '/marketplace browse or ,marketplace browse' },
+                { name: 'auction', description: 'Create an auction', usage: '/marketplace auction [item] [starting_bid] or ,marketplace auction [item] [starting_bid]' },
+                { name: 'bid', description: 'Place a bid on an auction', usage: '/marketplace bid [listing_id] [amount] or ,marketplace bid [listing_id] [amount]' },
+                { name: 'mylistings', description: 'View your active listings', usage: '/marketplace mylistings or ,marketplace mylistings' }
+            ]
+        },
+        profile: {
+            title: '👤 Profile Commands',
+            description: 'Create and manage your user profile with personal information',
+            commands: [
+                { name: 'create', description: 'Create a new profile through ticket system', usage: '/profile create or ,profile create' },
+                { name: 'view', description: 'View your or someone else\'s profile', usage: '/profile view [@user] or ,profile view [@user]' },
+                { name: 'edit', description: 'Edit your profile information', usage: '/profile edit or ,profile edit' },
+                { name: 'verify', description: 'Submit profile for verification', usage: '/profile verify or ,profile verify' },
+                { name: 'avatar', description: 'Update your profile picture', usage: '/profile avatar [image_url] or ,profile avatar [image_url]' }
+            ]
+        },
+        risk: {
+            title: '🎲 Risk Commands',
+            description: 'Risk-based activities that can win or lose you VXM',
+            commands: [
+                { name: 'rob', description: 'Attempt to rob another user', usage: '/risk rob @user or ,risk rob @user' },
+                { name: 'heist', description: 'Start a group heist', usage: '/risk heist or ,risk heist' },
+                { name: 'launder', description: 'Launder money (risky)', usage: '/risk launder [amount] or ,risk launder [amount]' },
+                { name: 'gamble', description: 'Gamble your VXM', usage: '/risk gamble [amount] or ,risk gamble [amount]' },
+                { name: 'steal', description: 'Steal from the marketplace', usage: '/risk steal or ,risk steal' },
+                { name: 'cooldowns', description: 'Check your risk command cooldowns', usage: '/risk cooldowns or ,risk cooldowns' }
+            ]
+        },
+        admin: {
+            title: '⚙️ Admin Commands',
+            description: 'Server management and bot configuration (Admin only)',
+            commands: [
+                { name: 'setup', description: 'Setup the bot for your server', usage: '/admin setup or ,admin setup' },
+                { name: 'user verify', description: 'Manually verify a user', usage: '/admin user verify @user or ,admin user verify @user' },
+                { name: 'user ban', description: 'Ban a user from the economy', usage: '/admin user ban @user or ,admin user ban @user' },
+                { name: 'economy reset', description: 'Reset server economy', usage: '/admin economy reset or ,admin economy reset' },
+                { name: 'stats', description: 'View server statistics', usage: '/admin stats or ,admin stats' }
+            ]
+        }
+    };
+
+    const helpData = categoryHelp[category];
+    if (!helpData) {
+        return await interaction.reply({
+            content: '❌ Invalid category. Use one of: economy, banking, marketplace, profile, risk, admin',
+            ephemeral: true
+        });
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle(helpData.title)
+        .setDescription(helpData.description)
+        .setColor('#9945ff')
+        .setFooter({ text: 'Both /command and ,command formats work' })
+        .setTimestamp();
+
+    // Add commands as fields
+    helpData.commands.forEach(cmd => {
+        embed.addFields({
+            name: `**${cmd.name}**`,
+            value: `${cmd.description}\n\`${cmd.usage}\``,
+            inline: false
+        });
+    });
+
+    await interaction.reply({ embeds: [embed] });
+}

@@ -18,6 +18,9 @@ client.commands = new Collection();
 client.cooldowns = new Collection();
 client.userSessions = new Collection();
 
+// Set bot prefix
+client.prefix = ',';
+
 // Load commands
 const commandFiles = readdirSync('./commands').filter(file => file.endsWith('.js'));
 for (const file of commandFiles) {

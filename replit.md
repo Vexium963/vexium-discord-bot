@@ -7,6 +7,7 @@ This is a Discord bot built with Discord.js that implements a comprehensive econ
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Command format: Both slash commands (/) and prefix commands (,) supported for accessibility.
 
 ## System Architecture
 
@@ -20,8 +21,10 @@ Preferred communication style: Simple, everyday language.
 ### Key Components
 
 1. **Command System**
-   - Slash commands organized by functionality (admin, banking, economy, marketplace, profile, risk)
+   - Dual command support: Slash commands (/) and prefix commands (,)
+   - Commands organized by functionality: admin, banking, economy, marketplace, profile, risk, help
    - Automatic command loading from the commands directory
+   - Comprehensive help system with categorized command listings
    - Cooldown and rate limiting system
 
 2. **Event System**
