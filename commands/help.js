@@ -24,10 +24,13 @@ module.exports = {
         const category = interaction.options?.getSubcommand?.() || interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
         
         console.log('Help command executed with category:', category);
+        console.log('Interaction type:', interaction.isButton() ? 'Button' : 'Command');
         
         if (category) {
+            console.log('Showing category help for:', category);
             await showCategoryHelp(interaction, category);
         } else {
+            console.log('Showing main help');
             await showMainHelp(interaction);
         }
     }
@@ -137,10 +140,27 @@ async function showMainHelp(interaction) {
     console.log('Row1 components:', row1.components.length);
     console.log('Row2 components:', row2.components.length);
     
-    await interaction.reply({ 
-        embeds: [helpEmbed], 
-        components: [row1, row2] 
-    });
+    // Apply fade-in animation
+    const animationManager = interaction.client.animationManager;
+    if (animationManager) {
+        // Show loading animation first
+        const loadingEmbed = animationManager.createLoadingEmbed('Loading Commands', 'Preparing help menu...');
+        await interaction.reply({ embeds: [loadingEmbed] });
+        
+        // Wait briefly for effect
+        await animationManager.sleep(600);
+        
+        // Show final result with components
+        await interaction.editReply({ 
+            embeds: [helpEmbed], 
+            components: [row1, row2] 
+        });
+    } else {
+        await interaction.reply({ 
+            embeds: [helpEmbed], 
+            components: [row1, row2] 
+        });
+    }
 }
 
 async function showCategoryHelp(interaction, category) {
@@ -266,6 +286,20 @@ async function showCategoryHelp(interaction, category) {
                 .setStyle(ButtonStyle.Primary)
         );
 
-    const replyMethod = interaction.replied || interaction.deferred ? 'editReply' : 'reply';
-    await interaction[replyMethod]({ embeds: [embed], components: [backButton] });
+    // Apply fade-in animation for category help
+    const animationManager = interaction.client.animationManager;
+    if (animationManager && !interaction.replied && !interaction.deferred) {
+        // Show loading animation first
+        const loadingEmbed = animationManager.createLoadingEmbed('Loading Category', `Preparing ${helpData.title.toLowerCase()}...`);
+        await interaction.reply({ embeds: [loadingEmbed] });
+        
+        // Wait briefly for effect
+        await animationManager.sleep(500);
+        
+        // Show final result with back button
+        await interaction.editReply({ embeds: [embed], components: [backButton] });
+    } else {
+        const replyMethod = interaction.replied || interaction.deferred ? 'editReply' : 'reply';
+        await interaction[replyMethod]({ embeds: [embed], components: [backButton] });
+    }
 }

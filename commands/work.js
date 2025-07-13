@@ -132,10 +132,27 @@ module.exports = {
                         .setDisabled(currentPage === workActivities.length - 1)
                 );
 
-            return await interaction.reply({
-                embeds: [embed],
-                components: [buttons]
-            });
+            // Apply fade-in animation
+            const animationManager = interaction.client.animationManager;
+            if (animationManager) {
+                // Show loading animation first
+                const loadingEmbed = animationManager.createLoadingEmbed('Finding Work', 'Searching for available jobs...');
+                await interaction.reply({ embeds: [loadingEmbed] });
+                
+                // Wait for effect
+                await animationManager.sleep(800);
+                
+                // Show final result with buttons
+                await interaction.editReply({
+                    embeds: [embed],
+                    components: [buttons]
+                });
+            } else {
+                return await interaction.reply({
+                    embeds: [embed],
+                    components: [buttons]
+                });
+            }
 
         } catch (error) {
             console.error('Error in work command:', error);

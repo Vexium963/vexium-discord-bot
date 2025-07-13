@@ -53,6 +53,10 @@ client.priceService = new PriceService();
 const TokenManager = require('./utils/tokenManager');
 client.tokenManager = new TokenManager(client);
 
+// Initialize Animation Manager
+const AnimationManager = require('./utils/animations');
+client.animationManager = new AnimationManager();
+
 // Initialize Interest Service
 const InterestService = require('./services/interestService');
 client.interestService = new InterestService(client);

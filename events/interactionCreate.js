@@ -105,13 +105,25 @@ async function handleButtonInteraction(interaction) {
             if (helpCommand) {
                 if (customId === 'help_back') {
                     // Show main help menu
-                    await helpCommand.execute(interaction);
+                    const mockInteraction = {
+                        ...interaction,
+                        options: {
+                            getString: () => null,
+                            getSubcommand: () => null
+                        },
+                        args: null
+                    };
+                    await helpCommand.execute(mockInteraction);
                 } else {
                     // Show category help
                     const category = customId.replace('help_', '');
-                    // Create a mock interaction with args for category
+                    console.log('Button clicked for category:', category);
                     const mockInteraction = {
                         ...interaction,
+                        options: {
+                            getString: (name) => name === 'category' ? category : null,
+                            getSubcommand: () => null
+                        },
                         args: [category]
                     };
                     await helpCommand.execute(mockInteraction);

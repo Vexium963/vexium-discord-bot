@@ -150,7 +150,21 @@ module.exports = {
                 });
             }
 
-            await interaction.reply({ embeds: [embed] });
+            // Apply fade-in animation
+            const animationManager = interaction.client.animationManager;
+            if (animationManager) {
+                // Show loading animation first
+                const loadingEmbed = animationManager.createLoadingEmbed('Claiming Daily Reward', 'Processing your daily claim...');
+                await interaction.reply({ embeds: [loadingEmbed] });
+                
+                // Wait for effect
+                await animationManager.sleep(700);
+                
+                // Show final result
+                await interaction.editReply({ embeds: [embed] });
+            } else {
+                await interaction.reply({ embeds: [embed] });
+            }
 
         } catch (error) {
             console.error('Error in daily command:', error);
