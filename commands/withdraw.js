@@ -22,9 +22,29 @@ module.exports = {
                 .setDescription('Withdraw all your Vexium from your bank account')
         ),
 
-    async execute(interaction) {
+    async execute(interaction, args = []) {
         try {
-            const subcommand = interaction.options.getSubcommand();
+            // Handle both slash commands and prefix commands
+            let subcommand = 'amount';
+            let withdrawAmount;
+            
+            if (interaction.options && interaction.options.getSubcommand) {
+                // Slash command
+                subcommand = interaction.options.getSubcommand();
+            } else if (args.length > 0) {
+                // Prefix command
+                if (args[0].toLowerCase() === 'all') {
+                    subcommand = 'all';
+                } else {
+                    subcommand = 'amount';
+                    withdrawAmount = parseFloat(args[0]);
+                }
+            } else {
+                return await interaction.reply({
+                    content: '❌ Please specify an amount to withdraw or use "all".\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
+                    ephemeral: true
+                });
+            }
             
             // Check if user exists, create if not
             let user = await storage.getUserByDiscordId(interaction.user.id);
@@ -39,10 +59,16 @@ module.exports = {
 
             const tokenManager = interaction.client.tokenManager;
             
-            let withdrawAmount;
-            
             if (subcommand === 'amount') {
-                withdrawAmount = interaction.options.getNumber('amount');
+                // Get amount from slash command or prefix command
+                if (interaction.options && interaction.options.getNumber) {
+                    withdrawAmount = interaction.options.getNumber('amount');
+                } else if (withdrawAmount === undefined) {
+                    return await interaction.reply({
+                        content: '❌ Please provide a valid withdrawal amount greater than 0.\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
+                        ephemeral: true
+                    });
+                }
                 
                 // Check if amount is valid
                 if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
