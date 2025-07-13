@@ -39,16 +39,21 @@ module.exports = {
         const tokenBalance = await tokenManager.getBalance(interaction.user.id);
         const walletBalance = tokenBalance.success ? tokenBalance.balance : 0;
 
+        const bankEmoji = interaction.client.customEmojis?.getAnimatedEmoji('wallet_open') || '🏦';
+        const coinEmoji = interaction.client.customEmojis?.getAnimatedEmoji('coin_flip') || '💰';
+        const shieldEmoji = interaction.client.customEmojis?.getAnimatedEmoji('shield_protect') || '🔒';
+        const chartEmoji = interaction.client.customEmojis?.getAnimatedEmoji('chart_rising') || '📊';
+        
         const accountEmbed = new EmbedBuilder()
-            .setTitle('🏦 Banking Account')
+            .setTitle(`${bankEmoji} Banking Account`)
             .setDescription(`Account holder: ${interaction.user.username}`)
             .addFields(
-                { name: 'Account Number', value: bankAccount.accountNumber, inline: true },
-                { name: 'Bank Balance', value: `${bankAccount.balance} Vexium`, inline: true },
-                { name: 'Wallet Balance', value: `${walletBalance.toFixed(2)} Vexium`, inline: true },
-                { name: 'Interest Rate', value: `${(parseFloat(bankAccount.interestRate) * 100).toFixed(2)}%`, inline: true },
-                { name: 'Credit Score', value: bankAccount.creditScore.toString(), inline: true },
-                { name: 'Account Status', value: bankAccount.isActive ? '✅ Active' : '❌ Inactive', inline: true }
+                { name: '🏷️ Account Number', value: bankAccount.accountNumber, inline: true },
+                { name: `${bankEmoji} Bank Balance`, value: `${bankAccount.balance} Vexium`, inline: true },
+                { name: `${coinEmoji} Wallet Balance`, value: `${walletBalance.toFixed(2)} Vexium`, inline: true },
+                { name: `${chartEmoji} Interest Rate`, value: `${(parseFloat(bankAccount.interestRate) * 100).toFixed(2)}%`, inline: true },
+                { name: `${shieldEmoji} Credit Score`, value: bankAccount.creditScore.toString(), inline: true },
+                { name: '💳 Account Status', value: bankAccount.isActive ? '✅ Active' : '❌ Inactive', inline: true }
             )
             .setColor('#0099ff')
             .setThumbnail(interaction.user.displayAvatarURL())

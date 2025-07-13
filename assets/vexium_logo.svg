@@ -1,0 +1,37 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gemGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a90e2;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#7b68ee;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#9370db;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="glowGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.8" />
+      <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0.2" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Outer glow -->
+  <circle cx="32" cy="32" r="30" fill="url(#gemGradient)" opacity="0.3" />
+  
+  <!-- Main gem shape -->
+  <polygon points="32,8 48,24 44,40 32,56 20,40 16,24" fill="url(#gemGradient)" />
+  
+  <!-- Inner facets -->
+  <polygon points="32,8 40,20 32,28 24,20" fill="url(#glowGradient)" opacity="0.6" />
+  <polygon points="24,20 32,28 28,36 20,28" fill="url(#glowGradient)" opacity="0.4" />
+  <polygon points="40,20 48,28 44,36 36,28" fill="url(#glowGradient)" opacity="0.4" />
+  <polygon points="32,28 36,36 32,48 28,36" fill="url(#glowGradient)" opacity="0.3" />
+  
+  <!-- Center sparkle -->
+  <circle cx="32" cy="32" r="4" fill="#ffffff" opacity="0.9" />
+  
+  <!-- Sparkle effects -->
+  <g opacity="0.7">
+    <polygon points="32,12 33,14 35,13 34,15 36,16 34,17 35,19 33,18 32,20 31,18 29,19 30,17 28,16 30,15 29,13 31,14" fill="#ffffff" />
+    <polygon points="42,22 43,23 44,22 43,24 45,25 43,26 44,28 43,27 42,28 41,27 40,28 41,26 39,25 41,24 40,22 41,23" fill="#ffffff" />
+    <polygon points="22,42 23,43 24,42 23,44 25,45 23,46 24,48 23,47 22,48 21,47 20,48 21,46 19,45 21,44 20,42 21,43" fill="#ffffff" />
+  </g>
+  
+  <animateTransform attributeName="transform" type="rotate" values="0 32 32;360 32 32" dur="4s" repeatCount="indefinite"/>
+</svg>

@@ -9,6 +9,7 @@ class OnboardingService {
         this.tokenManager = client.tokenManager;
         this.soundEffects = client.soundEffects;
         this.visualization = new OnboardingVisualization();
+        this.customEmojis = client.customEmojis;
         
         // Onboarding steps configuration
         this.onboardingSteps = [
@@ -506,8 +507,11 @@ class OnboardingService {
             .setTimestamp();
 
         if (progress.isCompleted) {
+            const completionEmoji = this.customEmojis?.getAnimatedEmoji('celebration_burst') || '✅';
+            const badgeEmoji = this.customEmojis?.getAnimatedEmoji('badge_shine') || '🏆';
+            
             embed.addFields({
-                name: '✅ Onboarding Steps Complete',
+                name: `${completionEmoji} Onboarding Steps Complete`,
                 value: `You've successfully completed all **${progress.totalSteps}** onboarding steps.\n\n**Achievements Earned:** ${earnedBadges.length} badges\n${this.formatEarnedBadges(earnedBadges)}\n\n**Status:** Certified Vexium User`,
                 inline: false
             });
@@ -515,8 +519,9 @@ class OnboardingService {
             // Show remaining badge opportunities
             const remainingBadges = this.getRemainingBadgeOpportunities(earnedBadges);
             if (remainingBadges.length > 0) {
+                const targetEmoji = this.customEmojis?.getAnimatedEmoji('milestone_reach') || '🎯';
                 embed.addFields({
-                    name: '🎯 More Badges Available',
+                    name: `${targetEmoji} More Badges Available`,
                     value: remainingBadges.join('\n'),
                     inline: false
                 });
@@ -999,7 +1004,8 @@ class OnboardingService {
         
         allBadges.forEach(badge => {
             if (!earnedBadgeNames.includes(badge.name)) {
-                opportunities.push(`🎁 **${badge.name}** - Use \`${badge.command}\` to ${badge.description}`);
+                const giftEmoji = this.customEmojis?.getAnimatedEmoji('sparkle_trail') || '🎁';
+                opportunities.push(`${giftEmoji} **${badge.name}** - Use \`${badge.command}\` to ${badge.description}`);
             }
         });
         

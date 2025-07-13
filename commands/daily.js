@@ -127,15 +127,21 @@ module.exports = {
             const tomorrow = new Date(today);
             tomorrow.setDate(tomorrow.getDate() + 1);
             
+            const celebrationEmoji = interaction.client.customEmojis?.getAnimatedEmoji('celebration_burst') || '🎉';
+            const coinEmoji = interaction.client.customEmojis?.getAnimatedEmoji('coin_flip') || '💰';
+            const streakEmoji = interaction.client.customEmojis?.getAnimatedEmoji('fire_animation') || '🔥';
+            const sparkleEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '✨';
+            const walletEmoji = interaction.client.customEmojis?.getAnimatedEmoji('wallet_open') || '💼';
+            
             const embed = new EmbedBuilder()
-                .setTitle('🎉 Daily Reward Claimed!')
+                .setTitle(`${celebrationEmoji} Daily Reward Claimed!`)
                 .setDescription(`You've successfully claimed your daily Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Base Reward', value: `${tokenManager.usdToTokens(baseUsdReward)} Vexium`, inline: true },
-                    { name: '🔥 Streak Bonus', value: `${tokenManager.usdToTokens(streakBonusUsd)} Vexium`, inline: true },
-                    { name: '✨ Total Earned', value: `${distribution.netAmount} Vexium`, inline: true },
-                    { name: '📊 Daily Streak', value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                    { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
+                    { name: `${coinEmoji} Base Reward`, value: `${tokenManager.usdToTokens(baseUsdReward)} Vexium`, inline: true },
+                    { name: `${streakEmoji} Streak Bonus`, value: `${tokenManager.usdToTokens(streakBonusUsd)} Vexium`, inline: true },
+                    { name: `${sparkleEmoji} Total Earned`, value: `${distribution.netAmount} Vexium`, inline: true },
+                    { name: `${streakEmoji} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
+                    { name: `${walletEmoji} New Balance`, value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
                     { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
                 )
                 .setColor('#00ff88')

@@ -102,13 +102,18 @@ module.exports = {
             const currentPage = 0;
             const currentJob = workActivities[currentPage];
             
+            const workEmoji = interaction.client.customEmojis?.getAnimatedEmoji('progress_bar') || '💼';
+            const starEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '🌟';
+            const coinEmoji = interaction.client.customEmojis?.getAnimatedEmoji('coin_flip') || '💰';
+            const chartEmoji = interaction.client.customEmojis?.getAnimatedEmoji('chart_rising') || '📊';
+            
             const embed = new EmbedBuilder()
-                .setTitle('💼 Choose Your Work')
-                .setDescription(`🌟 **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
+                .setTitle(`${workEmoji} Choose Your Work`)
+                .setDescription(`${starEmoji} **${currentJob.name}** ${currentJob.emoji}\n\n${currentJob.description}`)
                 .addFields(
-                    { name: '💰 Reward', value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
+                    { name: `${coinEmoji} Reward`, value: `${tokenManager.usdToTokens(currentJob.usdReward[0]).toFixed(0)} - ${tokenManager.usdToTokens(currentJob.usdReward[1]).toFixed(0)} Vexium`, inline: true },
                     { name: '⏰ Cooldown', value: `${Math.round(currentJob.cooldown / (60 * 60 * 1000))}h`, inline: true },
-                    { name: '📊 Page', value: `${currentPage + 1} / ${workActivities.length}`, inline: true }
+                    { name: `${chartEmoji} Page`, value: `${currentPage + 1} / ${workActivities.length}`, inline: true }
                 )
                 .setColor('#4a90e2')
                 .setFooter({ text: 'Use buttons to browse jobs and select one!' })

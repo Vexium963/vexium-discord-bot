@@ -53,6 +53,10 @@ client.priceService = new PriceService();
 const TokenManager = require('./utils/tokenManager');
 client.tokenManager = new TokenManager(client);
 
+// Initialize Custom Emoji Manager
+const CustomEmojiManager = require('./utils/customEmojis');
+client.customEmojis = new CustomEmojiManager();
+
 // Initialize Micro-Interaction Manager
 const MicroInteractionManager = require('./utils/microInteractions');
 client.microInteractionManager = new MicroInteractionManager(client);
