@@ -319,6 +319,46 @@ const userAchievementBadges = pgTable('user_achievement_badges', {
   earnedAt: timestamp('earned_at').defaultNow(),
 });
 
+// Leaderboard Tables
+const userActivities = pgTable('user_activities', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  guildId: text('guild_id').notNull(),
+  activityType: text('activity_type').notNull(),
+  count: integer('count').default(1),
+  points: integer('points').default(0),
+  date: timestamp('date').defaultNow(),
+  metadata: text('metadata'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+const leaderboardConfigs = pgTable('leaderboard_configs', {
+  id: serial('id').primaryKey(),
+  guildId: text('guild_id').notNull(),
+  leaderboardType: text('leaderboard_type').notNull(),
+  activityTypes: text('activity_types').notNull(),
+  pointsConfig: text('points_config').notNull(),
+  rewardsConfig: text('rewards_config'),
+  isActive: boolean('is_active').default(true),
+  resetFrequency: text('reset_frequency').default('weekly'),
+  lastReset: timestamp('last_reset').defaultNow(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const leaderboardEntries = pgTable('leaderboard_entries', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  guildId: text('guild_id').notNull(),
+  leaderboardType: text('leaderboard_type').notNull(),
+  totalPoints: integer('total_points').default(0),
+  rank: integer('rank').default(0),
+  activityBreakdown: text('activity_breakdown'),
+  period: text('period').notNull(),
+  calculatedAt: timestamp('calculated_at').defaultNow(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
 module.exports = {
   users,
   profiles,
@@ -337,6 +377,9 @@ module.exports = {
   onboardingProgress,
   achievementBadges,
   userAchievementBadges,
+  userActivities,
+  leaderboardConfigs,
+  leaderboardEntries,
   usersRelations,
   profilesRelations,
   walletsRelations,
