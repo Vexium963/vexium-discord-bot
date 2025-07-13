@@ -353,7 +353,20 @@ class OnboardingService {
             }
 
             const currentStepData = this.onboardingSteps[progress.currentStep] || this.onboardingSteps[0];
-            const completedSteps = JSON.parse(progress.stepsCompleted || '[]');
+            
+            // Handle both JSON and non-JSON data safely
+            let completedSteps = [];
+            try {
+                if (typeof progress.stepsCompleted === 'string') {
+                    completedSteps = JSON.parse(progress.stepsCompleted);
+                } else if (Array.isArray(progress.stepsCompleted)) {
+                    completedSteps = progress.stepsCompleted;
+                }
+            } catch (error) {
+                console.log('Invalid JSON in stepsCompleted, defaulting to empty array');
+                completedSteps = [];
+            }
+            
             const completedCount = completedSteps.length;
             const totalSteps = this.onboardingSteps.length;
             const progressPercentage = Math.round((completedCount / totalSteps) * 100);

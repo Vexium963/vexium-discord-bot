@@ -122,6 +122,28 @@ class AnimationManager {
         }
     }
 
+    // Helper methods for interaction handling
+    async sendMessage(interaction, options) {
+        if (interaction.deferred || interaction.replied) {
+            return await interaction.editReply(options);
+        } else {
+            return await interaction.reply(options);
+        }
+    }
+
+    async editMessage(interaction, options) {
+        return await interaction.editReply(options);
+    }
+
+    sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    supportsAnimations(interaction) {
+        // Check if the interaction supports animations
+        return interaction && interaction.editReply && interaction.reply;
+    }
+
     async typewriterEffect(interaction, title, text, speed = 50) {
         const words = text.split(' ');
         let currentText = '';
