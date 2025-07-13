@@ -29,6 +29,17 @@ class DatabaseStorage {
         return user || undefined;
     }
 
+    async updateUserBalance(userId, newBalance) {
+        try {
+            await db.update(users)
+                .set({ balance: newBalance.toString() })
+                .where(eq(users.id, userId));
+        } catch (error) {
+            console.error('Error updating user balance:', error);
+            throw error;
+        }
+    }
+
     // Profile operations
     async getProfile(userId) {
         const { sql } = require('drizzle-orm');

@@ -103,7 +103,7 @@ class TokenManager {
             
             // Only update if balance actually changed
             if (newBalance !== currentBalance) {
-                await storage.updateUser(user.id, { balance: newBalance.toString() });
+                await storage.updateUserBalance(user.id, newBalance);
             }
 
             return {
