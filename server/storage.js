@@ -586,13 +586,18 @@ class DatabaseStorage {
 
     // Onboarding operations
     async getOnboardingProgress(userId) {
-        const user = await this.getUserByDiscordId(userId);
-        if (!user) return null;
+        // If userId is a Discord ID string, convert to database user ID
+        let dbUserId = userId;
+        if (typeof userId === 'string' && userId.length > 10) {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) return null;
+            dbUserId = user.id;
+        }
 
         const [progress] = await db
             .select()
             .from(onboardingProgress)
-            .where(eq(onboardingProgress.userId, user.id))
+            .where(eq(onboardingProgress.userId, dbUserId))
             .limit(1);
 
         if (!progress) return null;
@@ -610,19 +615,29 @@ class DatabaseStorage {
     }
 
     async updateOnboardingProgress(userId, data) {
-        const user = await this.getUserByDiscordId(userId);
-        if (!user) return null;
+        // If userId is a Discord ID string, convert to database user ID
+        let dbUserId = userId;
+        if (typeof userId === 'string' && userId.length > 10) {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) return null;
+            dbUserId = user.id;
+        }
 
         const [updated] = await db.update(onboardingProgress)
             .set({ ...data, updatedAt: new Date() })
-            .where(eq(onboardingProgress.userId, user.id))
+            .where(eq(onboardingProgress.userId, dbUserId))
             .returning();
         return updated;
     }
 
     async getUserBadges(userId) {
-        const user = await this.getUserByDiscordId(userId);
-        if (!user) return [];
+        // If userId is a Discord ID string, convert to database user ID
+        let dbUserId = userId;
+        if (typeof userId === 'string' && userId.length > 10) {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) return [];
+            dbUserId = user.id;
+        }
 
         const badges = await db
             .select({
@@ -631,28 +646,33 @@ class DatabaseStorage {
             })
             .from(userAchievementBadges)
             .innerJoin(achievementBadges, eq(userAchievementBadges.badgeId, achievementBadges.id))
-            .where(eq(userAchievementBadges.userId, user.id))
+            .where(eq(userAchievementBadges.userId, dbUserId))
             .orderBy(userAchievementBadges.earnedAt);
 
         return badges;
     }
 
     async awardBadge(userId, badgeId) {
-        const user = await this.getUserByDiscordId(userId);
-        if (!user) return null;
+        // If userId is a Discord ID string, convert to database user ID
+        let dbUserId = userId;
+        if (typeof userId === 'string' && userId.length > 10) {
+            const user = await this.getUserByDiscordId(userId);
+            if (!user) return null;
+            dbUserId = user.id;
+        }
 
         // Check if user already has this badge
         const existing = await db
             .select()
             .from(userAchievementBadges)
-            .where(eq(userAchievementBadges.userId, user.id))
+            .where(eq(userAchievementBadges.userId, dbUserId))
             .where(eq(userAchievementBadges.badgeId, badgeId))
             .limit(1);
 
         if (existing.length > 0) return null;
 
         const [badge] = await db.insert(userAchievementBadges).values({
-            userId: user.id,
+            userId: dbUserId,
             badgeId: badgeId,
             earnedAt: new Date()
         }).returning();

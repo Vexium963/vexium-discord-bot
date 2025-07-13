@@ -184,14 +184,24 @@ class OnboardingService {
                 };
             }
 
+            // Get or create user in database
+            let user = await this.storage.getUserByDiscordId(userId);
+            if (!user) {
+                user = await this.storage.createUser({
+                    discordId: userId,
+                    username: 'Unknown',
+                    discriminator: '0000',
+                    isVerified: false
+                });
+            }
+
             // Create initial onboarding progress
             const progress = await this.storage.createOnboardingProgress({
-                userId,
-                currentStep: 'welcome',
-                completedSteps: [],
-                totalSteps: this.onboardingSteps.length,
-                startedAt: new Date(),
-                badges: []
+                userId: user.id,
+                currentStep: 0,
+                isCompleted: false,
+                stepsCompleted: '[]',
+                badgesEarned: '[]'
             });
 
             // Award welcome badge and reward
