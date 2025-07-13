@@ -206,10 +206,9 @@ module.exports = {
                 .setDescription(message)
                 .addFields(
                     { name: '💼 Activity', value: activity.name, inline: true },
-                    { name: '💰 Earned', value: `$${usdAmount.toFixed(4)} (${distribution.netAmount} VXM)`, inline: true },
+                    { name: '💰 Earned', value: `${distribution.netAmount} VXM`, inline: true },
                     { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
-                    { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false },
-                    { name: '💱 Current Price', value: `${distribution.priceInfo.formattedPrice}`, inline: false }
+                    { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false }
                 )
                 .setColor('#00ff88')
                 .setTimestamp()

@@ -196,9 +196,8 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🎭 Robbery Successful')
             .setDescription(`You successfully robbed ${target.username}!`)
             .addFields(
-                { name: '💰 Amount Stolen', value: `$${tokenManager.tokensToUsd(stolenAmount).toFixed(4)} (${stolenAmount} VXM)`, inline: true },
-                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} VXM`, inline: true },
-                { name: '💱 Current Price', value: `${tokenManager.getPriceInfo().formattedPrice}`, inline: true }
+                { name: '💰 Amount Stolen', value: `${stolenAmount} VXM`, inline: true },
+                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} VXM`, inline: true }
             )
             .setColor('#00ff00')
             .setTimestamp();
@@ -235,9 +234,8 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🚨 Robbery Failed')
             .setDescription(`You were caught trying to rob ${target.username}!`)
             .addFields(
-                { name: '💸 Penalty', value: `$${penaltyUsd.toFixed(4)} (${penalty} VXM)`, inline: true },
-                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} VXM`, inline: true },
-                { name: '💱 Current Price', value: `${tokenManager.getPriceInfo().formattedPrice}`, inline: true }
+                { name: '💸 Penalty', value: `${penalty} VXM`, inline: true },
+                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} VXM`, inline: true }
             )
             .setColor('#ff0000')
             .setTimestamp();

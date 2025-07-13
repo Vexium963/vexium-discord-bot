@@ -37,9 +37,7 @@ module.exports = {
                 .addFields(
                     { name: '💳 Treasury Wallet', value: treasuryWallet || 'Not configured', inline: false },
                     { name: '🪙 Token Mint', value: tokenMintAddress || 'Not configured', inline: false },
-                    { name: '💰 Current Balance', value: `${treasuryBalance.toFixed(2)} VXM`, inline: true },
-                    { name: '💵 USD Value', value: `$${tokenManager.tokensToUsd(treasuryBalance).toFixed(4)}`, inline: true },
-                    { name: '💱 Current Price', value: priceInfo.formattedPrice, inline: true }
+                    { name: '💰 Current Balance', value: `${treasuryBalance.toFixed(2)} VXM`, inline: true }
                 )
                 .setColor(treasuryBalance > 0 ? '#00ff00' : '#ff0000')
                 .setTimestamp();

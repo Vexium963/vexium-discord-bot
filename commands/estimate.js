@@ -57,7 +57,6 @@ module.exports = {
                 .setTitle('📊 Token Usage Estimation')
                 .setDescription(`Estimated token requirements for **${users} users** over **${days} days**`)
                 .addFields(
-                    { name: '💰 Current Token Price', value: priceInfo.formattedPrice, inline: true },
                     { name: '📈 Price Source', value: priceInfo.source, inline: true },
                     { name: '⏱️ Updated', value: priceInfo.lastUpdated, inline: true }
                 )
@@ -70,7 +69,7 @@ module.exports = {
                 
                 embed.addFields({
                     name: `${scenario.name} (${scenario.desc})`,
-                    value: `${tokens.toLocaleString()} VXM tokens\n$${usdValue.toFixed(2)} USD value`,
+                    value: `${tokens.toLocaleString()} VXM tokens`,
                     inline: true
                 });
             });

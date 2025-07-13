@@ -108,13 +108,12 @@ module.exports = {
                 .setTitle('🎉 Daily Reward Claimed!')
                 .setDescription(`You've successfully claimed your daily Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Base Reward', value: `$${baseUsdReward.toFixed(2)} (${tokenManager.usdToTokens(baseUsdReward)} VXM)`, inline: true },
-                    { name: '🔥 Streak Bonus', value: `$${streakBonusUsd.toFixed(2)} (${tokenManager.usdToTokens(streakBonusUsd)} VXM)`, inline: true },
-                    { name: '✨ Total Earned', value: `$${totalUsdReward.toFixed(2)} (${distribution.netAmount} VXM)`, inline: true },
+                    { name: '💰 Base Reward', value: `${tokenManager.usdToTokens(baseUsdReward)} VXM`, inline: true },
+                    { name: '🔥 Streak Bonus', value: `${tokenManager.usdToTokens(streakBonusUsd)} VXM`, inline: true },
+                    { name: '✨ Total Earned', value: `${distribution.netAmount} VXM`, inline: true },
                     { name: '📊 Daily Streak', value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
                     { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
-                    { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true },
-                    { name: '💱 Current Price', value: `${distribution.priceInfo.formattedPrice}`, inline: true }
+                    { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
                 )
                 .setColor('#00ff88')
                 .setTimestamp()
