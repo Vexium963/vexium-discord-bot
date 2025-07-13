@@ -360,6 +360,11 @@ module.exports = {
                     embeds: [successEmbed],
                     components: []
                 });
+
+                // Complete onboarding step if applicable
+                if (interaction.client.onboardingService) {
+                    await interaction.client.onboardingService.completeStep(interaction.user.id, 'work_activity');
+                }
             }
             
         } catch (error) {

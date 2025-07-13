@@ -236,7 +236,7 @@ class OnboardingService {
                 return { success: false, error: 'Invalid step' };
             }
 
-            const completedSteps = progress.completedSteps || [];
+            const completedSteps = JSON.parse(progress.stepsCompleted || '[]');
             if (completedSteps.includes(stepId)) {
                 return { success: false, error: 'Step already completed' };
             }
@@ -278,7 +278,7 @@ class OnboardingService {
             }
 
             // Check if all steps completed
-            if (nextStep === 'completed') {
+            if (nextStepIndex >= this.onboardingSteps.length) {
                 await this.awardBadge(userId, 'vexium_master', 'Completed all onboarding steps');
                 
                 // Bonus completion reward
@@ -295,10 +295,10 @@ class OnboardingService {
             return {
                 success: true,
                 step,
-                nextStep,
+                nextStep: nextStepIndex < this.onboardingSteps.length ? this.onboardingSteps[nextStepIndex].id : 'completed',
                 reward: step.reward,
                 badge: this.badges[step.badge],
-                completed: nextStep === 'completed'
+                completed: nextStepIndex >= this.onboardingSteps.length
             };
         } catch (error) {
             console.error('Error completing step:', error);

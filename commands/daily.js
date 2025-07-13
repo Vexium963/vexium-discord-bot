@@ -178,6 +178,11 @@ module.exports = {
                 }
             }
 
+            // Complete onboarding step if applicable
+            if (interaction.client.onboardingService) {
+                await interaction.client.onboardingService.completeStep(interaction.user.id, 'first_daily');
+            }
+
         } catch (error) {
             console.error('Error in daily command:', error);
             await interaction.reply({
