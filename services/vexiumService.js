@@ -76,7 +76,7 @@ class VexiumService {
     async distributeTokens(recipientAddress, amount) {
         try {
             if (!this.tokenMintAddress || !this.treasuryWallet) {
-                console.log(`⚠️ Token distribution simulated: ${amount} VXM to ${recipientAddress}`);
+                console.log(`⚠️ Token distribution simulated: ${amount} Vexium to ${recipientAddress}`);
                 console.log('To enable real token distribution, set VEXIUM_MINT_ADDRESS and TREASURY_WALLET_ADDRESS');
                 return {
                     success: true,
@@ -110,11 +110,11 @@ class VexiumService {
             // Check treasury balance before attempting transfer
             const treasuryBalance = await this.getTokenBalance(this.treasuryWallet);
             if (treasuryBalance < amount) {
-                console.log(`⚠️ Insufficient treasury funds (${treasuryBalance} VXM available, ${amount} VXM needed). Simulating transaction.`);
+                console.log(`⚠️ Insufficient treasury funds (${treasuryBalance} Vexium available, ${amount} Vexium needed). Simulating transaction.`);
                 return {
                     success: true,
                     txHash: 'simulated_insufficient_funds_' + Date.now(),
-                    message: `Token distribution simulated - insufficient treasury funds (${treasuryBalance} VXM available, ${amount} VXM needed)`,
+                    message: `Token distribution simulated - insufficient treasury funds (${treasuryBalance} Vexium available, ${amount} Vexium needed)`,
                     explorerUrl: null
                 };
             }
@@ -178,13 +178,13 @@ class VexiumService {
             // Wait for confirmation
             await this.connection.confirmTransaction(signature, 'confirmed');
             
-            console.log(`✅ Successfully distributed ${amount} VXM to ${recipientAddress}`);
+            console.log(`✅ Successfully distributed ${amount} Vexium to ${recipientAddress}`);
             console.log(`Transaction signature: ${signature}`);
             
             return {
                 success: true,
                 txHash: signature,
-                message: `Successfully transferred ${amount} VXM tokens`,
+                message: `Successfully transferred ${amount} Vexium tokens`,
                 explorerUrl: `https://solscan.io/tx/${signature}`
             };
             

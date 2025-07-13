@@ -129,10 +129,20 @@ class TokenManager {
                 if (!distribution.success) {
                     throw new Error(`Token distribution failed: ${distribution.error}`);
                 }
+                
+                // Ensure we have a valid amount
+                if (!netAmount || netAmount <= 0) {
+                    throw new Error('Invalid token amount for distribution');
+                }
             }
 
             // Token contract handles burn and tax automatically on transfer
 
+            // Ensure netAmount is a valid number
+            if (isNaN(netAmount) || netAmount <= 0) {
+                throw new Error('Invalid token amount calculated');
+            }
+            
             // Update database balance
             const newBalance = parseFloat(wallet.balance || '0') + netAmount;
             await storage.updateWallet(user.id, {

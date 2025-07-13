@@ -53,6 +53,14 @@ module.exports = {
             taxAmount = excessAmount * 0.035; // 3.5% tax on excess
             finalWithdrawAmount = withdrawAmount - taxAmount;
         }
+        
+        // Ensure finalWithdrawAmount is valid
+        if (finalWithdrawAmount <= 0) {
+            return await interaction.reply({
+                content: '❌ Invalid withdrawal amount after tax calculation.',
+                ephemeral: true
+            });
+        }
 
         // Update bank account balance
         const newBankBalanceWithdraw = bankBalance - withdrawAmount;
