@@ -38,14 +38,18 @@ module.exports = {
             });
         }
 
-        // Get onboarding badges (alta drone emojis)
+        // Get actual onboarding badges (only badges specifically from onboarding steps)
         const onboardingBadges = badgesResult.badges.filter(badge => 
-            badge.category === 'onboarding' || badge.name.toLowerCase().includes('onboarding')
+            badge.name.toLowerCase().includes('onboarding') || 
+            badge.name.toLowerCase().includes('first step') ||
+            badge.name.toLowerCase().includes('beginner')
         );
 
-        // Get profile badges (other badges)
+        // Get profile badges (all other badges including banker, early adopter, etc.)
         const profileBadges = badgesResult.badges.filter(badge => 
-            badge.category !== 'onboarding' && !badge.name.toLowerCase().includes('onboarding')
+            !badge.name.toLowerCase().includes('onboarding') &&
+            !badge.name.toLowerCase().includes('first step') &&
+            !badge.name.toLowerCase().includes('beginner')
         );
 
         // Map onboarding badges to alta drone emojis
@@ -91,9 +95,9 @@ module.exports = {
             const profileEmojiText = profileBadges.map(badge => {
                 // Handle specific badge types
                 if (badge.name.toLowerCase().includes('early adopter')) {
-                    return '⚡';
-                } else if (badge.name.toLowerCase().includes('banker')) {
                     return '<a:SparkleStars:1394051209580773396>';
+                } else if (badge.name.toLowerCase().includes('banker')) {
+                    return '<:icon_bank:1394050576496590858>';
                 } else if (badge.name.toLowerCase().includes('high roller')) {
                     return '<a:moneybag:1394060071041765456>';
                 } else if (badge.name.toLowerCase().includes('portfolio')) {
