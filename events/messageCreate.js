@@ -324,6 +324,9 @@ async function handleTicketMessage(message, ticket) {
             
             const content = message.content.trim();
             
+            // Log for debugging
+            console.log(`Wallet linking message from ${message.author.username}: "${content}" (length: ${content.length})`);
+            
             // Check if message looks like a wallet address (32-44 characters, alphanumeric)
             if (content.length >= 32 && content.length <= 44 && /^[1-9A-HJ-NP-Za-km-z]+$/.test(content)) {
                 try {
@@ -412,6 +415,19 @@ async function handleTicketMessage(message, ticket) {
                     .setTimestamp();
                 
                 await message.reply({ embeds: [invalidEmbed] });
+            } else if (content.length > 5) {
+                // Give guidance for shorter messages
+                const helpEmbed = new EmbedBuilder()
+                    .setTitle('💡 Wallet Address Help')
+                    .setDescription('To link your wallet, please paste your complete Phantom wallet address.')
+                    .addFields(
+                        { name: '📱 How to find your address:', value: '1. Open Phantom wallet\n2. Click on your wallet name at the top\n3. Copy the address that appears\n4. Paste it here', inline: false },
+                        { name: '📏 Address Length', value: 'Wallet addresses are typically 32-44 characters long', inline: false }
+                    )
+                    .setColor('#4a90e2')
+                    .setTimestamp();
+                
+                await message.reply({ embeds: [helpEmbed] });
             }
             return;
         }

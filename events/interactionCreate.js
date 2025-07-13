@@ -101,7 +101,9 @@ async function handleButtonInteraction(interaction) {
     try {
         // Handle ticket system buttons
         if (customId.startsWith('start_verification') || customId === 'close_ticket') {
-            if (interaction.client.ticketHandler) {
+            if (customId === 'close_ticket') {
+                await handleCloseTicket(interaction);
+            } else if (interaction.client.ticketHandler) {
                 await interaction.client.ticketHandler.handleTicketButton(interaction);
             }
             return;
@@ -804,15 +806,32 @@ async function handleCloseTicket(interaction) {
             });
         }
 
+        // Check if user has permission to close ticket
+        if (ticket.userId !== interaction.user.id && !interaction.member.permissions.has('MANAGE_CHANNELS')) {
+            return await interaction.reply({
+                content: '❌ You don\'t have permission to close this ticket.',
+                ephemeral: true
+            });
+        }
+
+        // Update ticket status
         await storage.updateTicket(interaction.channel.id, {
             status: 'closed'
         });
 
+        const { EmbedBuilder } = require('discord.js');
+        const closingEmbed = new EmbedBuilder()
+            .setTitle('🔒 Ticket Closed')
+            .setDescription(`This ${ticket.type || 'ticket'} has been closed by ${interaction.user.username}. The channel will be deleted in 5 seconds.`)
+            .setColor('#ff0000')
+            .setTimestamp();
+
         await interaction.reply({
-            content: '🎫 Ticket closed. This channel will be deleted in 5 seconds.',
+            embeds: [closingEmbed],
             ephemeral: false
         });
 
+        // Delete channel after delay
         setTimeout(async () => {
             try {
                 await interaction.channel.delete();

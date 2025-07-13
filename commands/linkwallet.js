@@ -86,12 +86,13 @@ module.exports = {
                 .addFields(
                     { name: '📱 Step 1', value: 'Open your Phantom wallet app or browser extension', inline: false },
                     { name: '📋 Step 2', value: 'Copy your wallet address (it starts with letters/numbers)', inline: false },
-                    { name: '💬 Step 3', value: 'Paste your wallet address in this channel', inline: false },
-                    { name: '✅ Step 4', value: 'I will verify and link your wallet automatically', inline: false }
+                    { name: '💬 Step 3', value: '**Just paste your wallet address directly in this channel**', inline: false },
+                    { name: '✅ Step 4', value: 'I will automatically detect and link your wallet', inline: false }
                 )
                 .addFields(
                     { name: '⚠️ Important', value: 'Only paste your PUBLIC wallet address, never your private key or seed phrase!', inline: false },
-                    { name: '🔐 Security', value: 'Your wallet address is safe to share - it\'s like your account number', inline: false }
+                    { name: '🔐 Security', value: 'Your wallet address is safe to share - it\'s like your account number', inline: false },
+                    { name: '📝 No Forms Needed', value: 'Just paste your address as a regular message - no dropdowns or forms required!', inline: false }
                 )
                 .setColor('#9945ff')
                 .setTimestamp();
