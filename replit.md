@@ -114,3 +114,6 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Enhanced Security**: Wallet addresses are validated and linked automatically in secure ticket environment
 - **Wallet Unlinking**: Added unlinkwallet command with confirmation button to safely disconnect wallets
 - **Prefix Command Support**: Both linkwallet and unlinkwallet work with prefix commands (,linkwallet, ,unlinkwallet)
+- **Advanced NFT Marketplace**: Added nftmarketplace command with trending, search, floor prices, and analytics
+- **NFT Discovery**: Enhanced marketplace with search functionality and collection statistics
+- **Marketplace Analytics**: Real-time volume tracking, floor prices, and trending NFT analysis

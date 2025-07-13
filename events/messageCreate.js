@@ -448,9 +448,13 @@ async function handleTicketMessage(message, ticket) {
         
         // If this is a staff member responding, mark them as assigned
         if (message.member && message.member.permissions.has('MANAGE_CHANNELS')) {
-            await storage.updateTicket(message.channel.id, {
-                staffId: message.author.id
-            });
+            try {
+                await storage.updateTicket(message.channel.id, {
+                    staffId: message.author.id
+                });
+            } catch (error) {
+                console.error('Error updating ticket with staff ID:', error);
+            }
         }
         
         // Log ticket activity
