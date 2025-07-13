@@ -23,6 +23,8 @@ module.exports = {
     async execute(interaction) {
         const category = interaction.options?.getSubcommand?.() || interaction.options?.getString?.('category') || interaction.args?.[0]?.toLowerCase();
         
+        console.log('Help command executed with category:', category);
+        
         if (category) {
             await showCategoryHelp(interaction, category);
         } else {
@@ -32,6 +34,8 @@ module.exports = {
 };
 
 async function showMainHelp(interaction) {
+    console.log('showMainHelp called for user:', interaction.user.tag);
+    
     const helpEmbed = new EmbedBuilder()
         .setTitle('Vexium Bot Commands')
         .setDescription('Choose a category below to view available commands\n\n**Command Formats:** `/command` or `,command`')
@@ -129,6 +133,10 @@ async function showMainHelp(interaction) {
                 .setStyle(ButtonStyle.Primary)
         );
 
+    console.log('Sending help embed with', [row1, row2].length, 'component rows');
+    console.log('Row1 components:', row1.components.length);
+    console.log('Row2 components:', row2.components.length);
+    
     await interaction.reply({ 
         embeds: [helpEmbed], 
         components: [row1, row2] 
