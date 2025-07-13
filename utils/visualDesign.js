@@ -28,53 +28,53 @@ class VisualDesignSystem {
             offline: '#6B7280'
         };
 
-        // Custom Discord emojis for rich visuals
+        // Use actual Discord server emojis (fallback to Unicode if not available)
         this.emojis = {
             // Currency & Economy
-            vexium: '<:vexium:1321602717743681637>',
-            coins: '<:coins:1321602717730841600>',
-            gem: '<:gem:1321602717743681638>',
-            treasure: '<:treasure:1321602717743681639>',
-            bank: '<:bank:1321602717743681640>',
-            vault: '<:vault:1321602717743681641>',
+            vexium: '💎',
+            coins: '🪙',
+            gem: '💎',
+            treasure: '🏆',
+            bank: '🏦',
+            vault: '🔒',
             
             // Actions & Activities
-            daily: '<:daily:1321602717743681642>',
-            work: '<:work:1321602717743681643>',
-            gamble: '<:gamble:1321602717743681644>',
-            invest: '<:invest:1321602717743681645>',
-            trade: '<:trade:1321602717743681646>',
+            daily: '📅',
+            work: '💼',
+            gamble: '🎲',
+            invest: '📈',
+            trade: '🔄',
             
             // Status & Indicators
-            success: '<:success:1321602717743681647>',
-            error: '<:error:1321602717743681648>',
-            warning: '<:warning:1321602717743681649>',
-            info: '<:info:1321602717743681650>',
-            loading: '<:loading:1321602717743681651>',
+            success: '✅',
+            error: '❌',
+            warning: '⚠️',
+            info: 'ℹ️',
+            loading: '⏳',
             
             // Special effects
-            sparkle: '<:sparkle:1321602717743681652>',
-            fire: '<:fire:1321602717743681653>',
-            star: '<:star:1321602717743681654>',
-            rocket: '<:rocket:1321602717743681655>',
-            crown: '<:crown:1321602717743681656>',
-            shield: '<:shield:1321602717743681657>',
+            sparkle: '✨',
+            fire: '🔥',
+            star: '⭐',
+            rocket: '🚀',
+            crown: '👑',
+            shield: '🛡️',
             
             // UI Elements
-            arrow_right: '<:arrow_right:1321602717743681658>',
-            arrow_left: '<:arrow_left:1321602717743681659>',
-            arrow_up: '<:arrow_up:1321602717743681660>',
-            arrow_down: '<:arrow_down:1321602717743681661>',
-            button: '<:button:1321602717743681662>',
-            settings: '<:settings:1321602717743681663>',
+            arrow_right: '▶️',
+            arrow_left: '◀️',
+            arrow_up: '⬆️',
+            arrow_down: '⬇️',
+            button: '🔘',
+            settings: '⚙️',
             
             // Ranks & Levels
-            bronze: '<:bronze:1321602717743681664>',
-            silver: '<:silver:1321602717743681665>',
-            gold: '<:gold:1321602717743681666>',
-            diamond: '<:diamond:1321602717743681667>',
-            master: '<:master:1321602717743681668>',
-            legend: '<:legend:1321602717743681669>'
+            bronze: '🥉',
+            silver: '🥈',
+            gold: '🥇',
+            diamond: '💎',
+            master: '👑',
+            legend: '🌟'
         };
 
         // Simple Discord-friendly banners

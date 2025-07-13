@@ -73,19 +73,21 @@ module.exports = {
                 fromUserId: user.id,
                 toUserId: null,
                 amount: depositAmount.toString(),
-                transactionType: 'deposit_all',
+                type: 'deposit',
                 description: 'Deposit all tokens to bank account',
                 status: 'completed'
             });
 
+            const visualDesign = new VisualDesignSystem();
+            
             const embed = new EmbedBuilder()
-                .setTitle('✅ Deposit All Successful')
+                .setTitle(`${visualDesign.emojis.success} Deposit All Successful`)
                 .setDescription(`Successfully deposited all your Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Amount Deposited', value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
-                    { name: '🏦 New Bank Balance', value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
+                    { name: `${visualDesign.emojis.coins} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
+                    { name: `${visualDesign.emojis.bank} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
                 )
-                .setColor('#00ff00')
+                .setColor(visualDesign.colors.success)
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
                 .setTimestamp();
 
