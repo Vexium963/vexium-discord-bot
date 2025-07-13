@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
 
@@ -582,6 +582,86 @@ class DatabaseStorage {
         const remainingMs = releaseTime - now;
         
         return Math.max(0, Math.ceil(remainingMs / 1000 / 60)); // minutes
+    }
+
+    // Onboarding operations
+    async getOnboardingProgress(userId) {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return null;
+
+        const [progress] = await db
+            .select()
+            .from(onboardingProgress)
+            .where(eq(onboardingProgress.userId, user.id))
+            .limit(1);
+
+        if (!progress) return null;
+
+        return {
+            ...progress,
+            stepsCompleted: JSON.parse(progress.stepsCompleted || '[]'),
+            badgesEarned: JSON.parse(progress.badgesEarned || '[]')
+        };
+    }
+
+    async createOnboardingProgress(data) {
+        const [progress] = await db.insert(onboardingProgress).values(data).returning();
+        return progress;
+    }
+
+    async updateOnboardingProgress(userId, data) {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return null;
+
+        const [updated] = await db.update(onboardingProgress)
+            .set({ ...data, updatedAt: new Date() })
+            .where(eq(onboardingProgress.userId, user.id))
+            .returning();
+        return updated;
+    }
+
+    async getUserBadges(userId) {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return [];
+
+        const badges = await db
+            .select({
+                badge: achievementBadges,
+                earnedAt: userAchievementBadges.earnedAt
+            })
+            .from(userAchievementBadges)
+            .innerJoin(achievementBadges, eq(userAchievementBadges.badgeId, achievementBadges.id))
+            .where(eq(userAchievementBadges.userId, user.id))
+            .orderBy(userAchievementBadges.earnedAt);
+
+        return badges;
+    }
+
+    async awardBadge(userId, badgeId) {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return null;
+
+        // Check if user already has this badge
+        const existing = await db
+            .select()
+            .from(userAchievementBadges)
+            .where(eq(userAchievementBadges.userId, user.id))
+            .where(eq(userAchievementBadges.badgeId, badgeId))
+            .limit(1);
+
+        if (existing.length > 0) return null;
+
+        const [badge] = await db.insert(userAchievementBadges).values({
+            userId: user.id,
+            badgeId: badgeId,
+            earnedAt: new Date()
+        }).returning();
+
+        return badge;
+    }
+
+    async getAllBadges() {
+        return await db.select().from(achievementBadges).orderBy(achievementBadges.rarity, achievementBadges.name);
     }
 }
 
