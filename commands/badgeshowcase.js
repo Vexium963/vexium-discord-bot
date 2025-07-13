@@ -129,6 +129,40 @@ module.exports = {
             inline: false
         });
 
+        // Add engaging progress bar
+        const totalBadges = badgesResult.badges.length;
+        const totalAvailableBadges = 16; // Total badges available in the system
+        const progressPercentage = Math.round((totalBadges / totalAvailableBadges) * 100);
+        
+        // Create visual progress bar
+        const progressBarLength = 20;
+        const filledBars = Math.round((progressPercentage / 100) * progressBarLength);
+        const emptyBars = progressBarLength - filledBars;
+        
+        const progressBar = '▓'.repeat(filledBars) + '░'.repeat(emptyBars);
+        
+        // Progress messages based on completion
+        let progressMessage = '';
+        if (progressPercentage === 0) {
+            progressMessage = '🌟 Start your badge journey! Use `/daily` and `/work` to earn your first badges!';
+        } else if (progressPercentage < 25) {
+            progressMessage = '🚀 Great start! Keep using commands to unlock more badges!';
+        } else if (progressPercentage < 50) {
+            progressMessage = '⭐ You\'re making progress! Try `/onboarding` to complete steps!';
+        } else if (progressPercentage < 75) {
+            progressMessage = '🏆 Excellent work! You\'re becoming a badge master!';
+        } else if (progressPercentage < 100) {
+            progressMessage = '💎 Almost there! Just a few more badges to collect!';
+        } else {
+            progressMessage = '🎉 Badge Master! You\'ve collected all available badges!';
+        }
+
+        embed.addFields({
+            name: '<a:diamond:1394056358420283392> Badge Collection Progress',
+            value: `\`\`\`\n${progressBar}\`\`\`\n**${totalBadges}/${totalAvailableBadges} badges collected (${progressPercentage}%)**\n\n${progressMessage}`,
+            inline: false
+        });
+
         await interaction.reply({
             embeds: [embed]
         });
