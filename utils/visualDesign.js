@@ -260,10 +260,10 @@ class VisualDesignSystem {
     createHelpMenu(user) {
         const starEmoji = this.getEmoji('star');
         const diamondEmoji = this.getEmoji('diamond');
-        const customBanner = `${starEmoji} **V E X I U M** ${starEmoji}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${diamondEmoji} Premium Discord Economy ${diamondEmoji}`;
+        const customBanner = `${starEmoji} **V E X** ${starEmoji}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${diamondEmoji} Premium Discord Economy ${diamondEmoji}`;
         
         const embed = new EmbedBuilder()
-            .setTitle(`${this.getEmoji('info')} VEXIUM COMMAND CENTER`)
+            .setTitle(`VEXIUM COMMAND CENTER`)
             .setDescription(`${customBanner}\n\n**Welcome to the most advanced Discord economy bot!**\n\n🔹 **Command Formats:** \`/command\` or \`,command\`\n🔹 **Need help?** Click the buttons below!`)
             .setColor(this.colors.vexium)
             .addFields(
