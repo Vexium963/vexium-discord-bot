@@ -3295,9 +3295,7 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
             category: 'real_estate',
             type: paymentType === 'full' ? 'purchase' : 'financing',
             status: 'sold',
-            emoji: property.emoji,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
+            emoji: property.emoji
         });
 
         // Success message
