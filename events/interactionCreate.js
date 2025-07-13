@@ -100,7 +100,7 @@ async function handleButtonInteraction(interaction) {
     
     try {
         // Handle ticket system buttons
-        if (customId.startsWith('start_verification') || customId.startsWith('close_ticket')) {
+        if (customId.startsWith('start_verification') || customId === 'close_ticket') {
             if (interaction.client.ticketHandler) {
                 await interaction.client.ticketHandler.handleTicketButton(interaction);
             }
@@ -149,18 +149,20 @@ async function handleButtonInteraction(interaction) {
         }
         
         // Default response for unknown buttons
+        const { MessageFlags } = require('discord.js');
         await interaction.reply({
             content: '❌ Unknown button interaction.',
-            ephemeral: true
+            flags: [MessageFlags.Ephemeral]
         });
         
     } catch (error) {
         console.error('Error handling button interaction:', error);
         
         try {
+            const { MessageFlags } = require('discord.js');
             await interaction.reply({
                 content: '❌ An error occurred while processing your request.',
-                ephemeral: true
+                flags: [MessageFlags.Ephemeral]
             });
         } catch (replyError) {
             console.error('Error sending button error message:', replyError);
@@ -740,7 +742,7 @@ async function handleCreateIdentity(interaction) {
         .addFields(
             { name: '👤 Full Name', value: session.fullName ? `✅ ${session.fullName}` : '❌ Not set', inline: true },
             { name: '🎂 Age', value: session.age ? `✅ ${session.age}` : '❌ Not set', inline: true },
-            { name: '⚧️ Gender', value: session.gender ? `✅ ${session.gender}` : '❌ Not set', inline: true },
+            { name: '👤 Gender', value: session.gender ? `✅ ${session.gender}` : '❌ Not set', inline: true },
             { name: '🌍 Race/Ethnicity', value: session.race ? `✅ ${session.race}` : '❌ Not set', inline: true },
             { name: '📍 Location', value: session.location ? `✅ ${session.location}` : '❌ Not set', inline: true }
         )
