@@ -462,55 +462,56 @@ class OnboardingService {
     }
 
     /**
-     * Create animated onboarding embed
+     * Create professional onboarding embed
      */
-    createOnboardingEmbed(userId, progressData) {
+    async createOnboardingEmbed(userId, progressData) {
         const { progress } = progressData;
         const currentStep = progress.currentStepData;
         
-        // Create animated progress bar
+        // Get user's earned badges
+        const badgesResult = await this.getUserBadges(userId);
+        const earnedBadges = badgesResult.success ? badgesResult.badges : [];
+        
+        // Create progress bar
         const progressBar = this.createProgressBar(progress.progressPercentage);
         
-        // Create animated title with sparkles
-        const animatedTitle = this.createAnimatedTitle(progress.isCompleted);
-        
         const embed = new EmbedBuilder()
-            .setTitle(animatedTitle)
-            .setDescription(this.createAnimatedDescription(progress))
+            .setTitle('🚀 Vexium Onboarding Progress')
+            .setDescription(this.createProfessionalDescription(progress, earnedBadges))
             .setColor(this.getProgressColor(progress.progressPercentage))
             .setTimestamp();
 
         if (progress.isCompleted) {
             embed.addFields({
-                name: '🎉 Congratulations! Onboarding Complete! 🎉',
-                value: `${this.createCelebrationAnimation()}\n\n✨ You've mastered all **${progress.totalSteps}** steps and earned your badges!\n🏆 You're now a certified Vexium user!\n\n${this.createCompletionStats(progress)}`,
+                name: '✅ Onboarding Complete',
+                value: `You've successfully completed all **${progress.totalSteps}** onboarding steps.\n\n**Achievements Unlocked:**\n${this.formatEarnedBadges(earnedBadges)}\n\n**Status:** Certified Vexium User\n**Next Steps:** Explore advanced features and start earning!`,
                 inline: false
             });
         } else if (currentStep) {
             embed.addFields(
                 {
-                    name: `${this.getStepIcon(currentStep)} **${currentStep.title}**`,
-                    value: `${currentStep.description}\n\n${this.createStepAnimation(currentStep)}`,
+                    name: `${this.getStepIcon(currentStep)} Current Step: ${currentStep.title}`,
+                    value: `${currentStep.description}\n\n**Action Required:** ${this.getStepInstructions(currentStep)}`,
                     inline: false
                 },
                 {
-                    name: '📊 Your Progress',
-                    value: `${progressBar}\n**${progress.completedCount}/${progress.totalSteps}** steps completed (**${progress.progressPercentage}%**)\n\n${this.createMilestoneMessage(progress)}`,
+                    name: '📊 Progress Overview',
+                    value: `${progressBar}\n**${progress.completedCount}/${progress.totalSteps}** steps completed\n\n**Badges Earned:** ${earnedBadges.length}\n**Status:** ${this.getProgressStatus(progress.progressPercentage)}`,
                     inline: true
                 },
                 {
-                    name: '🎁 Step Reward',
-                    value: `💰 **${currentStep.reward}** Vexium tokens\n🏅 **${this.badges[currentStep.badge]?.name || 'Achievement'}** badge\n\n${this.createRewardAnimation()}`,
+                    name: '🎁 Step Rewards',
+                    value: `**Tokens:** ${currentStep.reward} Vexium\n**Badge:** ${this.badges[currentStep.badge]?.name || 'Achievement'}\n\n**Total Value:** ${this.calculateTotalRewards(progress)}`,
                     inline: true
                 }
             );
         }
 
-        // Show next steps with animation
-        if (!progress.isCompleted && currentStep) {
+        // Show earned badges if any
+        if (earnedBadges.length > 0) {
             embed.addFields({
-                name: '🎯 Complete This Step',
-                value: `${this.createInstructionAnimation()}\n\n${this.getStepInstructions(currentStep)}\n\n${this.createMotivationalMessage(progress)}`,
+                name: '🏆 Your Achievements',
+                value: this.formatEarnedBadges(earnedBadges),
                 inline: false
             });
         }
@@ -519,32 +520,42 @@ class OnboardingService {
     }
 
     /**
-     * Create animated badge display embed
+     * Create professional badge display embed
      */
     createBadgeEmbed(userId, badgesData) {
         const { badges, count } = badgesData;
         
         const embed = new EmbedBuilder()
-            .setTitle(`${this.createBadgeTitle(count)} Achievement Collection`)
+            .setTitle('🏆 Achievement Portfolio')
             .setColor('#ffd700')
             .setTimestamp();
 
         if (count === 0) {
-            embed.setDescription(`${this.createEmptyBadgeAnimation()}\n\n🎯 **Ready to earn your first badges?** Complete these exciting challenges:\n\n${this.createBadgeIncentiveMessage()}`);
+            embed.setDescription('You haven\'t earned any achievement badges yet. Complete onboarding steps and use bot commands to earn your first badges.');
             embed.addFields({
-                name: '🌟 Badge Earning Opportunities',
-                value: `${this.createBadgeEarningAnimation()}\n\n🌅 \`/daily\` - **Early Adopter** badge\n💼 \`/work\` - **Hard Worker** badge\n🏦 \`/acc\` - **Banker** badge\n👤 \`/profile\` - **Profile Creator** badge\n\n🚀 Continue onboarding to unlock more exclusive badges!`,
+                name: '🎯 How to Earn Badges',
+                value: '**Daily Commands:**\n• `/daily` - Early Adopter badge\n• `/work` - Hard Worker badge\n\n**Account Setup:**\n• `/acc` - Banker badge\n• `/profile` - Profile Creator badge\n\n**Onboarding:**\n• Complete all 8 steps - Vexium Master badge\n\n**Tip:** Each badge comes with token rewards!',
                 inline: false
             });
         } else {
-            embed.setDescription(`${this.createBadgeCollectionAnimation(count)}\n\n🎉 **Congratulations!** You've earned **${count}** badge${count !== 1 ? 's' : ''}!\n\n${this.createBadgeProgressMessage(count)}`);
+            embed.setDescription(`**Portfolio Summary**\nYou have earned **${count}** achievement badge${count !== 1 ? 's' : ''} through your Vexium activities.`);
             
-            // Create animated badge display
-            const badgeDisplay = this.createAnimatedBadgeDisplay(badges);
-            embed.addFields({
-                name: '🏆 Your Earned Badges',
-                value: badgeDisplay,
-                inline: false
+            // Group badges by rarity
+            const groupedBadges = this.groupBadgesByRarity(badges);
+            
+            Object.entries(groupedBadges).forEach(([rarity, rarityBadges]) => {
+                if (rarityBadges.length > 0) {
+                    const badgeList = rarityBadges.map(badge => {
+                        const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
+                        return `**${badge.name}** - ${badge.description}\n*Earned: ${earnedDate}*`;
+                    }).join('\n\n');
+                    
+                    embed.addFields({
+                        name: `${this.getRarityEmoji(rarity)} ${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Badges (${rarityBadges.length})`,
+                        value: badgeList,
+                        inline: false
+                    });
+                }
             });
         }
 
@@ -867,14 +878,70 @@ class OnboardingService {
     }
 
     /**
-     * Create animated badge display
+     * Create professional description
      */
-    createAnimatedBadgeDisplay(badges) {
+    createProfessionalDescription(progress, earnedBadges) {
+        if (progress.isCompleted) {
+            return `**Welcome to Vexium!** You've successfully completed your onboarding journey and earned **${earnedBadges.length}** achievement badges. You're now ready to explore all platform features.`;
+        }
+        return `**Welcome to Vexium!** You're currently progressing through your onboarding journey. Complete the remaining steps to unlock all features and earn achievement badges.`;
+    }
+
+    /**
+     * Format earned badges for display
+     */
+    formatEarnedBadges(badges) {
+        if (badges.length === 0) {
+            return 'No badges earned yet';
+        }
+        
         return badges.map(badge => {
             const rarityEmoji = this.getRarityEmoji(badge.rarity);
-            const earnedDate = badge.awardedAt ? new Date(badge.awardedAt).toLocaleDateString() : 'Recently';
-            return `${rarityEmoji} **${badge.name}** - ${badge.description}\n✨ *Earned: ${earnedDate}*`;
-        }).join('\n\n');
+            return `${rarityEmoji} **${badge.name}**`;
+        }).join(', ');
+    }
+
+    /**
+     * Get progress status
+     */
+    getProgressStatus(percentage) {
+        if (percentage >= 100) return 'Complete';
+        if (percentage >= 75) return 'Nearly Complete';
+        if (percentage >= 50) return 'In Progress';
+        if (percentage >= 25) return 'Getting Started';
+        return 'Just Started';
+    }
+
+    /**
+     * Calculate total rewards
+     */
+    calculateTotalRewards(progress) {
+        const currentReward = progress.currentStepData?.reward || 0;
+        const totalPossible = this.onboardingSteps.reduce((sum, step) => sum + step.reward, 0);
+        const earned = totalPossible - (this.onboardingSteps.length - progress.completedCount) * (currentReward || 0);
+        return `${earned}/${totalPossible} tokens`;
+    }
+
+    /**
+     * Group badges by rarity
+     */
+    groupBadgesByRarity(badges) {
+        const grouped = {
+            legendary: [],
+            epic: [],
+            rare: [],
+            uncommon: [],
+            common: []
+        };
+        
+        badges.forEach(badge => {
+            const rarity = badge.rarity || 'common';
+            if (grouped[rarity]) {
+                grouped[rarity].push(badge);
+            }
+        });
+        
+        return grouped;
     }
 
 

@@ -78,7 +78,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
     const progressResult = await onboardingService.getProgress(interaction.user.id);
     
     if (progressResult.success) {
-        const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
+        const embed = await onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
         
         await interaction.reply({
             embeds: [embed]
@@ -111,7 +111,7 @@ async function handleProgressCheck(interaction, onboardingService) {
         });
     }
     
-    const embed = onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
+    const embed = await onboardingService.createOnboardingEmbed(interaction.user.id, progressResult);
     
     await interaction.reply({
         embeds: [embed]
