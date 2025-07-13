@@ -1,5 +1,5 @@
 const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets } = require('../shared/schema');
-const { db } = require('./db');
+const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
 
 class DatabaseStorage {
@@ -209,6 +209,143 @@ class DatabaseStorage {
             console.error('Error deleting user data:', error);
             throw error;
         }
+    }
+
+    // NFT Collection operations
+    async getNftCollection(id) {
+        const result = await pool.query(`SELECT * FROM nft_collections WHERE id = $1`, [id]);
+        return result.rows[0] || null;
+    }
+
+    async getNftCollectionBySymbol(symbol) {
+        const result = await pool.query(`SELECT * FROM nft_collections WHERE symbol = $1`, [symbol]);
+        return result.rows[0] || null;
+    }
+
+    async getAllNftCollections() {
+        const result = await pool.query(`SELECT * FROM nft_collections ORDER BY created_at DESC`);
+        return result.rows;
+    }
+
+    async createNftCollection(insertCollection) {
+        const result = await pool.query(`
+            INSERT INTO nft_collections (creator_id, name, symbol, description, image_url, mint_address, max_supply, royalty_percentage)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            RETURNING *
+        `, [insertCollection.creatorId, insertCollection.name, insertCollection.symbol, insertCollection.description, insertCollection.imageUrl, insertCollection.mintAddress, insertCollection.maxSupply, insertCollection.royaltyPercentage]);
+        return result.rows[0];
+    }
+
+    async updateNftCollection(id, updates) {
+        const keys = Object.keys(updates);
+        const values = Object.values(updates);
+        const setClause = keys.map((key, index) => `${key} = $${index + 2}`).join(', ');
+        
+        const result = await pool.query(`
+            UPDATE nft_collections 
+            SET ${setClause}, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...values]);
+        return result.rows[0] || null;
+    }
+
+    // NFT operations
+    async getNft(id) {
+        const result = await pool.query(`SELECT * FROM nfts WHERE id = $1`, [id]);
+        return result.rows[0] || null;
+    }
+
+    async getUserNfts(userId) {
+        const result = await pool.query(`SELECT * FROM nfts WHERE owner_id = $1 ORDER BY created_at DESC`, [userId]);
+        return result.rows;
+    }
+
+    async getCollectionNfts(collectionId) {
+        const result = await pool.query(`SELECT * FROM nfts WHERE collection_id = $1 ORDER BY created_at DESC`, [collectionId]);
+        return result.rows;
+    }
+
+    async createNft(insertNft) {
+        const result = await pool.query(`
+            INSERT INTO nfts (collection_id, owner_id, mint_address, name, description, image_url, metadata_uri, attributes, rarity)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            RETURNING *
+        `, [insertNft.collectionId, insertNft.ownerId, insertNft.mintAddress, insertNft.name, insertNft.description, insertNft.imageUrl, insertNft.metadataUri, insertNft.attributes, insertNft.rarity]);
+        return result.rows[0];
+    }
+
+    async updateNft(id, updates) {
+        const keys = Object.keys(updates);
+        const values = Object.values(updates);
+        const setClause = keys.map((key, index) => `${key} = $${index + 2}`).join(', ');
+        
+        const result = await pool.query(`
+            UPDATE nfts 
+            SET ${setClause}, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...values]);
+        return result.rows[0] || null;
+    }
+
+    // NFT Transfer operations
+    async getNftTransfers(nftId) {
+        const result = await pool.query(`SELECT * FROM nft_transfers WHERE nft_id = $1 ORDER BY created_at DESC`, [nftId]);
+        return result.rows;
+    }
+
+    async createNftTransfer(insertTransfer) {
+        const result = await pool.query(`
+            INSERT INTO nft_transfers (nft_id, from_user_id, to_user_id, transaction_hash, price, transfer_type)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+        `, [insertTransfer.nftId, insertTransfer.fromUserId, insertTransfer.toUserId, insertTransfer.transactionHash, insertTransfer.price, insertTransfer.transferType]);
+        return result.rows[0];
+    }
+
+    // NFT Marketplace operations
+    async getNftMarketplaceListing(id) {
+        const result = await pool.query(`SELECT * FROM nft_marketplace_listings WHERE id = $1`, [id]);
+        return result.rows[0] || null;
+    }
+
+    async getActiveNftListingByNftId(nftId) {
+        const result = await pool.query(`SELECT * FROM nft_marketplace_listings WHERE nft_id = $1 AND status = 'active'`, [nftId]);
+        return result.rows[0] || null;
+    }
+
+    async getNftMarketplaceListings(limit = 50, offset = 0) {
+        const result = await pool.query(`
+            SELECT * FROM nft_marketplace_listings 
+            WHERE status = 'active' 
+            ORDER BY created_at DESC 
+            LIMIT $1 OFFSET $2
+        `, [limit, offset]);
+        return result.rows;
+    }
+
+    async createNftMarketplaceListing(insertListing) {
+        const result = await pool.query(`
+            INSERT INTO nft_marketplace_listings (nft_id, seller_id, price, currency, is_auction, auction_end_time)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *
+        `, [insertListing.nftId, insertListing.sellerId, insertListing.price, insertListing.currency, insertListing.isAuction, insertListing.auctionEndTime]);
+        return result.rows[0];
+    }
+
+    async updateNftMarketplaceListing(id, updates) {
+        const keys = Object.keys(updates);
+        const values = Object.values(updates);
+        const setClause = keys.map((key, index) => `${key} = $${index + 2}`).join(', ');
+        
+        const result = await pool.query(`
+            UPDATE nft_marketplace_listings 
+            SET ${setClause}, updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...values]);
+        return result.rows[0] || null;
     }
 }
 

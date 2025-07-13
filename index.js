@@ -41,6 +41,10 @@ for (const file of eventFiles) {
     }
 }
 
+// Initialize NFT Handler
+const NFTHandler = require('./handlers/nftHandler');
+client.nftHandler = new NFTHandler(client);
+
 // Error handling
 process.on('unhandledRejection', error => {
     console.error('Unhandled promise rejection:', error);

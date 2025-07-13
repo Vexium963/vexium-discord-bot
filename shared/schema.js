@@ -12,6 +12,8 @@ const loanStatusEnum = pgEnum('loan_status', ['active', 'paid', 'defaulted', 'ca
 const investmentTypeEnum = pgEnum('investment_type', ['stocks', 'bonds', 'crypto', 'real_estate', 'savings', 'staking']);
 const investmentStatusEnum = pgEnum('investment_status', ['active', 'matured', 'cancelled']);
 const ticketStatusEnum = pgEnum('ticket_status', ['open', 'closed', 'pending']);
+const nftStatusEnum = pgEnum('nft_status', ['active', 'sold', 'burned', 'transferred']);
+const collectionStatusEnum = pgEnum('collection_status', ['active', 'paused', 'completed']);
 
 // Tables
 const users = pgTable('users', {
@@ -141,6 +143,66 @@ const tickets = pgTable('tickets', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
+const nftCollections = pgTable('nft_collections', {
+  id: serial('id').primaryKey(),
+  creatorId: integer('creator_id').references(() => users.id).notNull(),
+  name: text('name').notNull(),
+  symbol: text('symbol').notNull(),
+  description: text('description'),
+  imageUrl: text('image_url'),
+  mintAddress: text('mint_address').unique(),
+  maxSupply: integer('max_supply'),
+  currentSupply: integer('current_supply').default(0),
+  royaltyPercentage: decimal('royalty_percentage', { precision: 5, scale: 2 }).default('0'),
+  status: collectionStatusEnum('status').default('active'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const nfts = pgTable('nfts', {
+  id: serial('id').primaryKey(),
+  collectionId: integer('collection_id').references(() => nftCollections.id).notNull(),
+  ownerId: integer('owner_id').references(() => users.id).notNull(),
+  mintAddress: text('mint_address').unique().notNull(),
+  tokenId: text('token_id'),
+  name: text('name').notNull(),
+  description: text('description'),
+  imageUrl: text('image_url'),
+  metadataUri: text('metadata_uri'),
+  attributes: text('attributes'), // JSON string of attributes
+  rarity: text('rarity'),
+  price: decimal('price', { precision: 20, scale: 8 }),
+  status: nftStatusEnum('status').default('active'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+const nftTransfers = pgTable('nft_transfers', {
+  id: serial('id').primaryKey(),
+  nftId: integer('nft_id').references(() => nfts.id).notNull(),
+  fromUserId: integer('from_user_id').references(() => users.id),
+  toUserId: integer('to_user_id').references(() => users.id).notNull(),
+  transactionHash: text('transaction_hash'),
+  price: decimal('price', { precision: 20, scale: 8 }),
+  transferType: text('transfer_type').notNull(), // 'mint', 'sale', 'transfer', 'burn'
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+const nftMarketplaceListings = pgTable('nft_marketplace_listings', {
+  id: serial('id').primaryKey(),
+  nftId: integer('nft_id').references(() => nfts.id).notNull(),
+  sellerId: integer('seller_id').references(() => users.id).notNull(),
+  price: decimal('price', { precision: 20, scale: 8 }).notNull(),
+  currency: text('currency').default('VXM'), // VXM or SOL
+  isAuction: boolean('is_auction').default(false),
+  auctionEndTime: timestamp('auction_end_time'),
+  highestBid: decimal('highest_bid', { precision: 20, scale: 8 }),
+  highestBidderId: integer('highest_bidder_id').references(() => users.id),
+  status: listingStatusEnum('status').default('active'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
 // Relations
 const usersRelations = relations(users, ({ one, many }) => ({
   profile: one(profiles),
@@ -152,6 +214,11 @@ const usersRelations = relations(users, ({ one, many }) => ({
   sentTransactions: many(transactions, { relationName: 'sentTransactions' }),
   receivedTransactions: many(transactions, { relationName: 'receivedTransactions' }),
   tickets: many(tickets),
+  nftCollections: many(nftCollections),
+  ownedNfts: many(nfts),
+  nftTransfersFrom: many(nftTransfers, { relationName: 'fromUser' }),
+  nftTransfersTo: many(nftTransfers, { relationName: 'toUser' }),
+  nftMarketplaceListings: many(nftMarketplaceListings),
 }));
 
 const profilesRelations = relations(profiles, ({ one }) => ({
@@ -191,6 +258,30 @@ const ticketsRelations = relations(tickets, ({ one }) => ({
   user: one(users, { fields: [tickets.userId], references: [users.id] }),
 }));
 
+const nftCollectionsRelations = relations(nftCollections, ({ one, many }) => ({
+  creator: one(users, { fields: [nftCollections.creatorId], references: [users.id] }),
+  nfts: many(nfts),
+}));
+
+const nftsRelations = relations(nfts, ({ one, many }) => ({
+  collection: one(nftCollections, { fields: [nfts.collectionId], references: [nftCollections.id] }),
+  owner: one(users, { fields: [nfts.ownerId], references: [users.id] }),
+  transfers: many(nftTransfers),
+  marketplaceListings: many(nftMarketplaceListings),
+}));
+
+const nftTransfersRelations = relations(nftTransfers, ({ one }) => ({
+  nft: one(nfts, { fields: [nftTransfers.nftId], references: [nfts.id] }),
+  fromUser: one(users, { fields: [nftTransfers.fromUserId], references: [users.id] }),
+  toUser: one(users, { fields: [nftTransfers.toUserId], references: [users.id] }),
+}));
+
+const nftMarketplaceListingsRelations = relations(nftMarketplaceListings, ({ one }) => ({
+  nft: one(nfts, { fields: [nftMarketplaceListings.nftId], references: [nfts.id] }),
+  seller: one(users, { fields: [nftMarketplaceListings.sellerId], references: [users.id] }),
+  highestBidder: one(users, { fields: [nftMarketplaceListings.highestBidderId], references: [users.id] }),
+}));
+
 module.exports = {
   users,
   profiles,
@@ -202,6 +293,10 @@ module.exports = {
   investments,
   transactions,
   tickets,
+  nftCollections,
+  nfts,
+  nftTransfers,
+  nftMarketplaceListings,
   usersRelations,
   profilesRelations,
   walletsRelations,
@@ -211,4 +306,8 @@ module.exports = {
   investmentsRelations,
   transactionsRelations,
   ticketsRelations,
+  nftCollectionsRelations,
+  nftsRelations,
+  nftTransfersRelations,
+  nftMarketplaceListingsRelations,
 };

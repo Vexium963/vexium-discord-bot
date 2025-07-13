@@ -93,6 +93,64 @@ async function handleGuildMessage(message) {
     }
     
     try {
+        // Handle profile command specially for subcommands
+        if (commandName === 'profile' && args.length > 0) {
+            const subcommand = args[0].toLowerCase();
+            
+            // Create a mock interaction object for compatibility with existing commands
+            const mockInteraction = {
+                user: message.author,
+                member: message.member,
+                guild: message.guild,
+                channel: message.channel,
+                client: message.client,
+                commandName: commandName,
+                args: args,
+                options: {
+                    getSubcommand: () => subcommand,
+                    getUser: (name) => {
+                        if (name === 'user' && message.mentions.users.size > 0) {
+                            return message.mentions.users.first();
+                        }
+                        return null;
+                    }
+                },
+                reply: async (content) => {
+                    if (typeof content === 'string') {
+                        return await message.reply(content);
+                    } else if (content.embeds && content.components) {
+                        return await message.reply({ embeds: content.embeds, components: content.components });
+                    } else if (content.embeds) {
+                        return await message.reply({ embeds: content.embeds });
+                    } else if (content.components) {
+                        return await message.reply({ embeds: content.embeds || [], components: content.components });
+                    } else if (content.content) {
+                        return await message.reply(content.content);
+                    } else {
+                        return await message.reply(content);
+                    }
+                },
+                deferReply: async () => {
+                    return await message.channel.sendTyping();
+                },
+                followUp: async (content) => {
+                    if (typeof content === 'string') {
+                        return await message.channel.send(content);
+                    } else if (content.embeds) {
+                        return await message.channel.send({ embeds: content.embeds });
+                    } else {
+                        return await message.channel.send(content);
+                    }
+                },
+                showModal: async (modal) => {
+                    return await message.reply('❌ Modals are not supported with prefix commands. Please use `/profile` instead.');
+                }
+            };
+            
+            await command.execute(mockInteraction);
+            return;
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,
