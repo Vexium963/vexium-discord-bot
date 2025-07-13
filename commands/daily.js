@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
+const TatsuDesignSystem = require('../utils/tatsuDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -133,20 +134,25 @@ module.exports = {
             const sparkleEmoji = interaction.client.customEmojis?.getAnimatedEmoji('sparkle_trail') || '✨';
             const walletEmoji = interaction.client.customEmojis?.getAnimatedEmoji('wallet_open') || '💼';
             
-            const embed = new EmbedBuilder()
-                .setTitle(`${celebrationEmoji} Daily Reward Claimed!`)
-                .setDescription(`You've successfully claimed your daily Vexium tokens!`)
-                .addFields(
-                    { name: `${coinEmoji} Base Reward`, value: `${tokenManager.usdToTokens(baseUsdReward)} Vexium`, inline: true },
-                    { name: `${streakEmoji} Streak Bonus`, value: `${tokenManager.usdToTokens(streakBonusUsd)} Vexium`, inline: true },
-                    { name: `${sparkleEmoji} Total Earned`, value: `${distribution.netAmount} Vexium`, inline: true },
-                    { name: `${streakEmoji} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
-                    { name: `${walletEmoji} New Balance`, value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
-                    { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
-                )
-                .setColor('#00ff88')
-                .setTimestamp()
-                .setFooter({ text: 'Come back tomorrow for more rewards!' });
+            // Initialize Tatsu design system
+            const design = new TatsuDesignSystem();
+            
+            // Create Tatsu-style daily reward card
+            const embed = design.createEconomyCard(
+                'Daily Reward Claimed!',
+                `${design.emojis.success} You've successfully claimed your daily Vexium tokens!`,
+                distribution.netAmount,
+                interaction.user,
+                'success'
+            )
+            .addFields(
+                { name: `${design.emojis.currency} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
+                { name: `${design.emojis.fire} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
+                { name: `${design.emojis.gem} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
+                { name: `${design.emojis.daily} Daily Streak`, value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
+                { name: `${design.emojis.currency} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
+                { name: `${design.emojis.arrow_right} Next Claim`, value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
+            );
 
             // Add transaction info if real distribution occurred
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {

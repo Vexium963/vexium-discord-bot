@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const ActivityTrackingService = require('../services/ActivityTrackingService');
+const TatsuDesignSystem = require('../utils/tatsuDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -51,8 +52,22 @@ module.exports = {
                 leaderboardType
             );
 
-            // Create embed
-            const embed = new EmbedBuilder()
+            // Initialize Tatsu design system
+            const design = new TatsuDesignSystem();
+            
+            // Create Tatsu-style leaderboard embed
+            const embed = design.createRankingCard(
+                `${this.getLeaderboardTitle(leaderboardType)} Leaderboard`,
+                leaderboard.slice(0, 10).map((user, index) => ({
+                    discordId: user.discordId,
+                    balance: user.totalScore || 0,
+                    rank: index + 1
+                })),
+                userPosition ? {
+                    rank: userPosition.position,
+                    balance: userPosition.totalScore || 0
+                } : null
+            )
                 .setTitle(`🏆 ${this.getLeaderboardTitle(leaderboardType)} Leaderboard`)
                 .setDescription(`Top performers in **${interaction.guild.name}**`)
                 .setColor('#ffd700')

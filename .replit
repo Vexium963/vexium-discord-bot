@@ -35,3 +35,7 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm install discord.js drizzle-orm @neondatabase/serverless ws dotenv tweetnacl @solana/web3.js"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
