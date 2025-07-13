@@ -2634,43 +2634,56 @@ async function handleOnboardingButtons(interaction) {
         } else if (customId === 'onboarding_badges') {
             const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
             
-            if (badgesResult.success) {
-                const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
-                
-                // Add interactive badge hover buttons if user has badges
-                const components = [];
-                if (badgesResult.badges && badgesResult.badges.length > 0) {
-                    const badgeButtons = badgesResult.badges.slice(0, 5).map((badge, index) => 
-                        new ButtonBuilder()
-                            .setCustomId(`badge_hover_${badge.id}`)
-                            .setLabel(badge.name || `Badge ${index + 1}`)
-                            .setStyle(ButtonStyle.Secondary)
-                            .setEmoji(badge.emoji || '🏆')
-                    );
-                    
-                    // Create rows for badge hover buttons
-                    for (let i = 0; i < badgeButtons.length; i += 5) {
-                        const row = new ActionRowBuilder()
-                            .addComponents(badgeButtons.slice(i, i + 5));
-                        components.push(row);
-                    }
-                }
-                
-                await interaction.update({
-                    embeds: [embed],
-                    components: components
-                });
-            } else {
+            if (!badgesResult.success) {
                 await interaction.update({
                     content: '❌ Unable to retrieve your badges. Please try again.',
                     embeds: [],
                     components: []
+                });
+                return;
+            }
+            
+            // Use animated badge showcase if user has badges
+            if (badgesResult.badges && badgesResult.badges.length > 0) {
+                const { BadgeShowcase } = require('../utils/badgeShowcase');
+                const showcase = new BadgeShowcase();
+                
+                const showcaseData = showcase.createShowcaseEmbed(interaction.user.id, badgesResult.badges, 'gallery', 0);
+                
+                await interaction.update({
+                    embeds: [showcaseData.embed],
+                    components: showcaseData.components
+                });
+            } else {
+                // Fallback to regular badge embed for users with no badges
+                const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
+                
+                const actionRow = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('onboarding_progress')
+                            .setLabel('Check Progress')
+                            .setStyle(ButtonStyle.Primary)
+                            .setEmoji('📊'),
+                        new ButtonBuilder()
+                            .setCustomId('onboarding_start')
+                            .setLabel('Continue Onboarding')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('🚀')
+                    );
+                
+                await interaction.update({
+                    embeds: [embed],
+                    components: [actionRow]
                 });
             }
         } else if (customId.startsWith('badge_hover_')) {
             await handleBadgeHover(interaction);
         } else if (customId.startsWith('showcase_')) {
             await handleBadgeShowcase(interaction);
+        } else if (customId === 'showcase_back_onboarding') {
+            // Handle back button from showcase to onboarding
+            await handleOnboardingButtons(interaction);
         } else if (customId === 'onboarding_skip') {
             const result = await onboardingService.skipOnboarding(interaction.user.id);
             
@@ -2721,12 +2734,20 @@ async function handleBadgeHover(interaction) {
             });
         }
 
-        // Get badge details
-        const badge = onboardingService.badges[badgeId];
+        // Get badge details from service or try to find in user's badges
+        let badge = onboardingService.badges[badgeId];
+        if (!badge) {
+            // Try to find in user's actual badges
+            const userBadges = await onboardingService.getUserBadges(interaction.user.id);
+            if (userBadges.success) {
+                badge = userBadges.badges.find(b => b.id == badgeId);
+            }
+        }
+        
         if (!badge) {
             return await interaction.reply({
                 content: '❌ Badge not found.',
-                ephemeral: true
+                flags: 64 // EPHEMERAL
             });
         }
 
