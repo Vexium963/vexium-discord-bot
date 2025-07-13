@@ -25,6 +25,19 @@ export const profiles = pgTable('profiles', {
     location: varchar('location', { length: 100 }),
     biography: text('biography'),
     profilePicture: text('profile_picture'),
+    // Enhanced customization fields
+    customTitle: varchar('custom_title', { length: 100 }),
+    favoriteColor: varchar('favorite_color', { length: 7 }).default('#9945ff'),
+    profileTheme: varchar('profile_theme', { length: 20 }).default('default'),
+    profileBanner: text('profile_banner'),
+    customStatus: varchar('custom_status', { length: 200 }),
+    socialLinks: jsonb('social_links'),
+    achievements: jsonb('achievements'),
+    profileBadges: jsonb('profile_badges'),
+    profileSettings: jsonb('profile_settings'),
+    profileStats: jsonb('profile_stats'),
+    privacySettings: jsonb('privacy_settings'),
+    displayPreferences: jsonb('display_preferences'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });
@@ -259,8 +272,77 @@ export const portfolioInvestmentsRelations = relations(portfolioInvestments, ({ 
     portfolio: one(portfolios, { fields: [portfolioInvestments.portfolioId], references: [portfolios.id] })
 }));
 
+// User Profile Customization
+export const profileCustomizations = pgTable('profile_customizations', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    customizationType: varchar('customization_type', { length: 50 }).notNull(),
+    customizationData: jsonb('customization_data').notNull(),
+    isActive: boolean('is_active').default(true),
+    purchasedAt: timestamp('purchased_at').defaultNow(),
+    expiresAt: timestamp('expires_at'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Profile Themes
+export const profileThemes = pgTable('profile_themes', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 50 }).notNull(),
+    displayName: varchar('display_name', { length: 100 }).notNull(),
+    description: text('description'),
+    colorScheme: jsonb('color_scheme').notNull(),
+    backgroundImage: text('background_image'),
+    animations: jsonb('animations'),
+    price: decimal('price', { precision: 18, scale: 8 }).default('0'),
+    isUnlockable: boolean('is_unlockable').default(false),
+    unlockRequirements: jsonb('unlock_requirements'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// Profile Badges
+export const profileBadges = pgTable('profile_badges', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 50 }).notNull(),
+    displayName: varchar('display_name', { length: 100 }).notNull(),
+    description: text('description'),
+    iconUrl: text('icon_url'),
+    rarity: varchar('rarity', { length: 20 }).default('common'),
+    category: varchar('category', { length: 50 }),
+    requirements: jsonb('requirements'),
+    isAutoAwarded: boolean('is_auto_awarded').default(false),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+// User Badge Achievements
+export const userBadges = pgTable('user_badges', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    badgeId: integer('badge_id').references(() => profileBadges.id).notNull(),
+    awardedAt: timestamp('awarded_at').defaultNow(),
+    isDisplayed: boolean('is_displayed').default(true),
+    displayOrder: integer('display_order').default(0)
+});
+
+// Relations
+export const profileCustomizationsRelations = relations(profileCustomizations, ({ one }) => ({
+    user: one(users, { fields: [profileCustomizations.userId], references: [users.id] })
+}));
+
+export const userBadgesRelations = relations(userBadges, ({ one }) => ({
+    user: one(users, { fields: [userBadges.userId], references: [users.id] }),
+    badge: one(profileBadges, { fields: [userBadges.badgeId], references: [profileBadges.id] })
+}));
+
 // Portfolio types
 export type Portfolio = typeof portfolios.$inferSelect;
 export type InsertPortfolio = typeof portfolios.$inferInsert;
 export type PortfolioInvestment = typeof portfolioInvestments.$inferSelect;
 export type InsertPortfolioInvestment = typeof portfolioInvestments.$inferInsert;
+export type ProfileCustomization = typeof profileCustomizations.$inferSelect;
+export type InsertProfileCustomization = typeof profileCustomizations.$inferInsert;
+export type ProfileTheme = typeof profileThemes.$inferSelect;
+export type InsertProfileTheme = typeof profileThemes.$inferInsert;
+export type ProfileBadge = typeof profileBadges.$inferSelect;
+export type InsertProfileBadge = typeof profileBadges.$inferInsert;
+export type UserBadge = typeof userBadges.$inferSelect;
+export type InsertUserBadge = typeof userBadges.$inferInsert;

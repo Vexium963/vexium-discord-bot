@@ -158,7 +158,7 @@ module.exports = {
         
         // Check if portfolio name already exists
         const existingPortfolios = await storage.getUserPortfolios(user.id);
-        if (existingPortfolios.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        if (existingPortfolios && existingPortfolios.some(p => p.name && p.name.toLowerCase() === name.toLowerCase())) {
             return await interaction.reply({
                 content: '❌ A portfolio with this name already exists.',
                 ephemeral: true
@@ -166,7 +166,7 @@ module.exports = {
         }
 
         // Check portfolio limit (max 5 portfolios)
-        if (existingPortfolios.length >= 5) {
+        if (existingPortfolios && existingPortfolios.length >= 5) {
             return await interaction.reply({
                 content: '❌ Maximum portfolio limit reached (5 portfolios). Delete one to create a new one.',
                 ephemeral: true

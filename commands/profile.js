@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 
 module.exports = {
@@ -29,6 +29,26 @@ module.exports = {
             subcommand
                 .setName('delete')
                 .setDescription('Delete your economy account and all associated data')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('customize')
+                .setDescription('Customize your profile appearance')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('themes')
+                .setDescription('Browse and apply profile themes')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('badges')
+                .setDescription('View and manage your profile badges')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('settings')
+                .setDescription('Manage profile privacy and display settings')
         ),
 
     async execute(interaction) {
@@ -47,6 +67,18 @@ module.exports = {
         }
 
         switch (subcommand) {
+            case 'customize':
+                await this.handleCustomizeProfile(interaction, user);
+                break;
+            case 'themes':
+                await this.handleProfileThemes(interaction, user);
+                break;
+            case 'badges':
+                await this.handleProfileBadges(interaction, user);
+                break;
+            case 'settings':
+                await this.handleProfileSettings(interaction, user);
+                break;
             case 'view':
                 const profile = await storage.getProfile(user.id);
                 
@@ -64,23 +96,60 @@ module.exports = {
                     }
                 }
 
+                // Get user badges for display
+                const userBadges = await storage.getUserBadges(user.id);
+                const displayBadges = userBadges.slice(0, 5); // Show first 5 badges
+                
                 const profileEmbed = new EmbedBuilder()
-                    .setTitle(`👤 ${targetUser.username}'s Profile`)
+                    .setTitle(`${profile.customTitle || '👤'} ${targetUser.username}'s Profile`)
                     .setThumbnail(targetUser.displayAvatarURL())
-                    .setColor('#0099ff')
-                    .addFields(
-                        { name: 'Name', value: `${profile.firstName || 'Not set'} ${profile.lastName || ''}`.trim() || 'Not set', inline: true },
-                        { name: 'Age', value: profile.age?.toString() || 'Not set', inline: true },
-                        { name: 'Gender', value: profile.gender || 'Not set', inline: true },
-                        { name: 'Race', value: profile.race || 'Not set', inline: true },
-                        { name: 'Location', value: profile.location || 'Not set', inline: true },
-                        { name: 'Verified', value: user.isVerified ? '✅ Yes' : '❌ No', inline: true }
-                    )
-                    .setTimestamp();
+                    .setColor(profile.favoriteColor || '#0099ff');
 
-                if (profile.biography) {
-                    profileEmbed.addFields({ name: 'Biography', value: profile.biography });
+                // Add profile banner if available
+                if (profile.profileBanner) {
+                    profileEmbed.setImage(profile.profileBanner);
                 }
+
+                // Basic profile information
+                profileEmbed.addFields(
+                    { name: 'Name', value: `${profile.firstName || 'Not set'} ${profile.lastName || ''}`.trim() || 'Not set', inline: true },
+                    { name: 'Age', value: profile.age?.toString() || 'Not set', inline: true },
+                    { name: 'Gender', value: profile.gender || 'Not set', inline: true },
+                    { name: 'Race', value: profile.race || 'Not set', inline: true },
+                    { name: 'Location', value: profile.location || 'Not set', inline: true },
+                    { name: 'Theme', value: profile.profileTheme || 'default', inline: true },
+                    { name: 'Verified', value: user.isVerified ? '✅ Yes' : '❌ No', inline: true }
+                );
+
+                // Add custom status if available
+                if (profile.customStatus) {
+                    profileEmbed.addFields({ name: '💬 Status', value: profile.customStatus, inline: false });
+                }
+
+                // Add biography
+                if (profile.biography) {
+                    profileEmbed.addFields({ name: 'Biography', value: profile.biography, inline: false });
+                }
+
+                // Add badges section
+                if (displayBadges.length > 0) {
+                    const badgeDisplay = displayBadges.map(badge => `${badge.iconUrl || '🏆'} ${badge.displayName}`).join('\n');
+                    profileEmbed.addFields({ 
+                        name: `🏆 Badges (${userBadges.length})`, 
+                        value: badgeDisplay + (userBadges.length > 5 ? '\n*...and more*' : ''), 
+                        inline: false 
+                    });
+                }
+
+                // Add social links if available
+                if (profile.socialLinks && Object.keys(profile.socialLinks).length > 0) {
+                    const socialDisplay = Object.entries(profile.socialLinks)
+                        .map(([platform, url]) => `[${platform}](${url})`)
+                        .join(' • ');
+                    profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
+                }
+
+                profileEmbed.setTimestamp();
 
                 await interaction.reply({ embeds: [profileEmbed] });
                 break;
@@ -271,5 +340,243 @@ module.exports = {
                 }, 30000);
                 break;
         }
+    },
+
+    async handleCustomizeProfile(interaction, user) {
+        const profile = await storage.getProfile(user.id);
+        
+        if (!profile) {
+            return await interaction.reply({
+                content: '❌ You need to create a profile first. Use `/profile create`.',
+                ephemeral: true
+            });
+        }
+
+        const embed = new EmbedBuilder()
+            .setTitle('🎨 Profile Customization')
+            .setDescription('Customize your profile appearance and settings')
+            .addFields(
+                { name: '🎭 Current Theme', value: profile.profileTheme || 'default', inline: true },
+                { name: '🎨 Favorite Color', value: profile.favoriteColor || '#9945ff', inline: true },
+                { name: '📝 Custom Title', value: profile.customTitle || 'None', inline: true },
+                { name: '💬 Custom Status', value: profile.customStatus || 'None', inline: false }
+            )
+            .setColor(profile.favoriteColor || '#9945ff');
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('customize_theme')
+                    .setLabel('Change Theme')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🎭'),
+                new ButtonBuilder()
+                    .setCustomId('customize_color')
+                    .setLabel('Change Color')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🎨'),
+                new ButtonBuilder()
+                    .setCustomId('customize_title')
+                    .setLabel('Set Title')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('📝'),
+                new ButtonBuilder()
+                    .setCustomId('customize_status')
+                    .setLabel('Set Status')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('💬')
+            );
+
+        await interaction.reply({
+            embeds: [embed],
+            components: [row],
+            ephemeral: true
+        });
+    },
+
+    async handleProfileThemes(interaction, user) {
+        const profile = await storage.getProfile(user.id);
+        
+        if (!profile) {
+            return await interaction.reply({
+                content: '❌ You need to create a profile first. Use `/profile create`.',
+                ephemeral: true
+            });
+        }
+
+        // Get available themes
+        const themes = await storage.getProfileThemes();
+        const userThemes = await storage.getUserThemes(user.id);
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🎭 Profile Themes')
+            .setDescription('Browse and apply different themes to your profile')
+            .setColor('#9945ff');
+
+        // Add theme fields
+        themes.forEach(theme => {
+            const isOwned = userThemes.some(ut => ut.themeId === theme.id) || theme.name === 'default';
+            const isCurrent = profile.profileTheme === theme.name;
+            
+            embed.addFields({
+                name: `${theme.displayName} ${isCurrent ? '(Current)' : ''} ${isOwned ? '✅' : '🔒'}`,
+                value: `${theme.description}\nPrice: ${theme.price} Vexium`,
+                inline: true
+            });
+        });
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new StringSelectMenuBuilder()
+                    .setCustomId('theme_select')
+                    .setPlaceholder('Select a theme to apply or purchase')
+                    .addOptions(
+                        themes.map(theme => {
+                            const isOwned = userThemes.some(ut => ut.themeId === theme.id) || theme.name === 'default';
+                            return {
+                                label: theme.displayName,
+                                description: `${theme.description} - ${theme.price} Vexium`,
+                                value: theme.name,
+                                emoji: isOwned ? '✅' : '🔒'
+                            };
+                        })
+                    )
+            );
+
+        await interaction.reply({
+            embeds: [embed],
+            components: [row],
+            ephemeral: true
+        });
+    },
+
+    async handleProfileBadges(interaction, user) {
+        const profile = await storage.getProfile(user.id);
+        
+        if (!profile) {
+            return await interaction.reply({
+                content: '❌ You need to create a profile first. Use `/profile create`.',
+                ephemeral: true
+            });
+        }
+
+        const userBadges = await storage.getUserBadges(user.id);
+        const allBadges = await storage.getProfileBadges();
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🏆 Profile Badges')
+            .setDescription('Manage your earned badges and achievements')
+            .setColor('#ffd700');
+
+        if (userBadges.length === 0) {
+            embed.addFields({
+                name: 'No Badges Yet',
+                value: 'Complete activities to earn badges!'
+            });
+        } else {
+            // Group badges by rarity
+            const rarityGroups = {
+                legendary: [],
+                epic: [],
+                rare: [],
+                uncommon: [],
+                common: []
+            };
+
+            userBadges.forEach(badge => {
+                const badgeInfo = allBadges.find(b => b.id === badge.badgeId);
+                if (badgeInfo) {
+                    rarityGroups[badgeInfo.rarity].push(badgeInfo);
+                }
+            });
+
+            Object.entries(rarityGroups).forEach(([rarity, badges]) => {
+                if (badges.length > 0) {
+                    embed.addFields({
+                        name: `${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Badges`,
+                        value: badges.map(b => `${b.iconUrl} ${b.displayName}`).join('\n'),
+                        inline: true
+                    });
+                }
+            });
+        }
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('badge_display')
+                    .setLabel('Manage Display')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏆'),
+                new ButtonBuilder()
+                    .setCustomId('badge_progress')
+                    .setLabel('View Progress')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('📊')
+            );
+
+        await interaction.reply({
+            embeds: [embed],
+            components: [row],
+            ephemeral: true
+        });
+    },
+
+    async handleProfileSettings(interaction, user) {
+        const profile = await storage.getProfile(user.id);
+        
+        if (!profile) {
+            return await interaction.reply({
+                content: '❌ You need to create a profile first. Use `/profile create`.',
+                ephemeral: true
+            });
+        }
+
+        const privacySettings = profile.privacySettings || {};
+        const displayPreferences = profile.displayPreferences || {};
+        
+        const embed = new EmbedBuilder()
+            .setTitle('⚙️ Profile Settings')
+            .setDescription('Manage your profile privacy and display preferences')
+            .addFields(
+                { name: '🔒 Privacy Settings', value: 
+                    `• Profile Visibility: ${privacySettings.profileVisible !== false ? 'Public' : 'Private'}\n` +
+                    `• Show Wallet Balance: ${privacySettings.showWalletBalance !== false ? 'Yes' : 'No'}\n` +
+                    `• Show Investment Data: ${privacySettings.showInvestments !== false ? 'Yes' : 'No'}\n` +
+                    `• Show Activity History: ${privacySettings.showActivity !== false ? 'Yes' : 'No'}`, 
+                    inline: false },
+                { name: '🎨 Display Preferences', value: 
+                    `• Show Badges: ${displayPreferences.showBadges !== false ? 'Yes' : 'No'}\n` +
+                    `• Show Statistics: ${displayPreferences.showStats !== false ? 'Yes' : 'No'}\n` +
+                    `• Show Social Links: ${displayPreferences.showSocial !== false ? 'Yes' : 'No'}\n` +
+                    `• Compact View: ${displayPreferences.compactView === true ? 'Yes' : 'No'}`, 
+                    inline: false }
+            )
+            .setColor('#9945ff');
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('settings_privacy')
+                    .setLabel('Privacy')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🔒'),
+                new ButtonBuilder()
+                    .setCustomId('settings_display')
+                    .setLabel('Display')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🎨'),
+                new ButtonBuilder()
+                    .setCustomId('settings_social')
+                    .setLabel('Social Links')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('👥')
+            );
+
+        await interaction.reply({
+            embeds: [embed],
+            components: [row],
+            ephemeral: true
+        });
     }
 };

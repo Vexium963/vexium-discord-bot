@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
 
@@ -430,6 +430,67 @@ class DatabaseStorage {
             RETURNING *
         `, [id, ...values]);
         return result.rows[0] || null;
+    }
+
+    // Profile customization methods
+    async getProfileThemes() {
+        const result = await pool.query(`SELECT * FROM profile_themes ORDER BY price ASC`);
+        return result.rows;
+    }
+
+    async getUserThemes(userId) {
+        const result = await pool.query(`
+            SELECT * FROM profile_customizations 
+            WHERE user_id = $1 AND customization_type = 'theme' AND is_active = true
+        `, [userId]);
+        return result.rows;
+    }
+
+    async getProfileBadges() {
+        const result = await pool.query(`SELECT * FROM profile_badges ORDER BY category, rarity`);
+        return result.rows;
+    }
+
+    async getUserBadges(userId) {
+        const result = await pool.query(`
+            SELECT ub.*, pb.* FROM user_badges ub
+            JOIN profile_badges pb ON ub.badge_id = pb.id
+            WHERE ub.user_id = $1
+            ORDER BY ub.display_order ASC
+        `, [userId]);
+        return result.rows;
+    }
+
+    async awardBadge(userId, badgeId) {
+        const result = await pool.query(`
+            INSERT INTO user_badges (user_id, badge_id)
+            VALUES ($1, $2)
+            ON CONFLICT (user_id, badge_id) DO NOTHING
+            RETURNING *
+        `, [userId, badgeId]);
+        return result.rows[0];
+    }
+
+    async createProfileCustomization(customizationData) {
+        const result = await pool.query(`
+            INSERT INTO profile_customizations (user_id, customization_type, customization_data, is_active)
+            VALUES ($1, $2, $3, $4)
+            RETURNING *
+        `, [
+            customizationData.userId,
+            customizationData.customizationType,
+            JSON.stringify(customizationData.customizationData),
+            customizationData.isActive
+        ]);
+        return result.rows[0];
+    }
+
+    async getUserCustomizations(userId) {
+        const result = await pool.query(`
+            SELECT * FROM profile_customizations 
+            WHERE user_id = $1 AND is_active = true
+        `, [userId]);
+        return result.rows;
     }
 }
 
