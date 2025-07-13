@@ -257,7 +257,7 @@ module.exports = {
                     .setLabel('First Name')
                     .setStyle(TextInputStyle.Short)
                     .setMaxLength(50)
-                    .setValue(userProfile.firstName || '')
+                    .setValue(userProfile.first_name || '')
                     .setRequired(false);
 
                 const editLastNameInput = new TextInputBuilder()
@@ -265,7 +265,7 @@ module.exports = {
                     .setLabel('Last Name')
                     .setStyle(TextInputStyle.Short)
                     .setMaxLength(50)
-                    .setValue(userProfile.lastName || '')
+                    .setValue(userProfile.last_name || '')
                     .setRequired(false);
 
                 const editLocationInput = new TextInputBuilder()

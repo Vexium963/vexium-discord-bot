@@ -147,6 +147,33 @@ async function handleBadgeDisplay(interaction, onboardingService) {
                 .setStyle(ButtonStyle.Secondary)
                 .setEmoji('🚀')
         );
+
+    // Add interactive badge hover buttons if user has badges
+    if (badgesResult.badges && badgesResult.badges.length > 0) {
+        const badgeButtons = badgesResult.badges.slice(0, 5).map((badge, index) => 
+            new ButtonBuilder()
+                .setCustomId(`badge_hover_${badge.id}`)
+                .setLabel(badge.name)
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji(badge.emoji)
+        );
+        
+        // Create additional rows for badge hover buttons
+        const badgeRows = [];
+        for (let i = 0; i < badgeButtons.length; i += 5) {
+            const row = new ActionRowBuilder()
+                .addComponents(badgeButtons.slice(i, i + 5));
+            badgeRows.push(row);
+        }
+        
+        const components = [actionRow, ...badgeRows];
+        
+        await interaction.reply({
+            embeds: [embed],
+            components: components
+        });
+        return;
+    }
     
     await interaction.reply({
         embeds: [embed],

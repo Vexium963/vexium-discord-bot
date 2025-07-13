@@ -583,6 +583,59 @@ class OnboardingService {
     }
 
     /**
+     * Create badge hover embed with detailed information
+     */
+    createBadgeHoverEmbed(badgeId, badge) {
+        const rarityColors = {
+            common: '#95a5a6',
+            uncommon: '#2ecc71',
+            rare: '#3498db',
+            epic: '#9b59b6',
+            legendary: '#f39c12'
+        };
+
+        const rarityEmojis = {
+            common: '⚪',
+            uncommon: '🟢',
+            rare: '🔵',
+            epic: '🟣',
+            legendary: '🟡'
+        };
+
+        const embed = new EmbedBuilder()
+            .setTitle(`${badge.emoji} ${badge.name}`)
+            .setDescription(badge.description)
+            .setColor(rarityColors[badge.rarity] || '#95a5a6')
+            .addFields(
+                { name: `${rarityEmojis[badge.rarity]} Rarity`, value: badge.rarity.charAt(0).toUpperCase() + badge.rarity.slice(1), inline: true },
+                { name: '🎯 How to Earn', value: badge.howToEarn || 'Complete onboarding steps', inline: true },
+                { name: '🏆 Category', value: badge.category || 'Achievement', inline: true }
+            )
+            .setTimestamp()
+            .setFooter({ text: 'Interactive Badge System • Hover for details' });
+
+        // Add requirements if available
+        if (badge.requirements) {
+            embed.addFields({
+                name: '📋 Requirements',
+                value: badge.requirements,
+                inline: false
+            });
+        }
+
+        // Add reward information if available
+        if (badge.reward) {
+            embed.addFields({
+                name: '🎁 Reward',
+                value: `+${badge.reward} Vexium tokens`,
+                inline: false
+            });
+        }
+
+        return embed;
+    }
+
+    /**
      * Get rarity emoji for badge display
      */
     getRarityEmoji(rarity) {

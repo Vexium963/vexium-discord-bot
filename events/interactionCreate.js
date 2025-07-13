@@ -2637,9 +2637,28 @@ async function handleOnboardingButtons(interaction) {
             if (badgesResult.success) {
                 const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
                 
+                // Add interactive badge hover buttons if user has badges
+                const components = [];
+                if (badgesResult.badges && badgesResult.badges.length > 0) {
+                    const badgeButtons = badgesResult.badges.slice(0, 5).map((badge, index) => 
+                        new ButtonBuilder()
+                            .setCustomId(`badge_hover_${badge.id}`)
+                            .setLabel(badge.name)
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji(badge.emoji)
+                    );
+                    
+                    // Create rows for badge hover buttons
+                    for (let i = 0; i < badgeButtons.length; i += 5) {
+                        const row = new ActionRowBuilder()
+                            .addComponents(badgeButtons.slice(i, i + 5));
+                        components.push(row);
+                    }
+                }
+                
                 await interaction.update({
                     embeds: [embed],
-                    components: []
+                    components: components
                 });
             } else {
                 await interaction.update({
@@ -2648,6 +2667,8 @@ async function handleOnboardingButtons(interaction) {
                     components: []
                 });
             }
+        } else if (customId.startsWith('badge_hover_')) {
+            await handleBadgeHover(interaction);
         } else if (customId === 'onboarding_skip') {
             const result = await onboardingService.skipOnboarding(interaction.user.id);
             
@@ -2682,6 +2703,53 @@ async function handleOnboardingButtons(interaction) {
             content: '❌ Onboarding action failed. Please try again.',
             embeds: [],
             components: []
+        });
+    }
+}
+
+async function handleBadgeHover(interaction) {
+    try {
+        const badgeId = interaction.customId.replace('badge_hover_', '');
+        const onboardingService = interaction.client.onboardingService;
+        
+        if (!onboardingService) {
+            return await interaction.reply({
+                content: '❌ Onboarding service not available.',
+                ephemeral: true
+            });
+        }
+
+        // Get badge details
+        const badge = onboardingService.badges[badgeId];
+        if (!badge) {
+            return await interaction.reply({
+                content: '❌ Badge not found.',
+                ephemeral: true
+            });
+        }
+
+        // Create detailed badge hover embed
+        const hoverEmbed = onboardingService.createBadgeHoverEmbed(badgeId, badge);
+        
+        // Create back button
+        const backButton = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('onboarding_badges')
+                    .setLabel('Back to Badges')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('↩️')
+            );
+
+        await interaction.update({
+            embeds: [hoverEmbed],
+            components: [backButton]
+        });
+    } catch (error) {
+        console.error('Error handling badge hover:', error);
+        await interaction.reply({
+            content: '❌ Failed to show badge details.',
+            ephemeral: true
         });
     }
 }
