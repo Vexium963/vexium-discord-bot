@@ -20,6 +20,11 @@ class DatabaseStorage {
     }
 
     async updateUser(id, updates) {
+        // Check if updates object is empty or null
+        if (!updates || Object.keys(updates).length === 0) {
+            throw new Error('No updates provided for user');
+        }
+        
         const [user] = await db.update(users).set(updates).where(eq(users.id, id)).returning();
         return user || undefined;
     }
