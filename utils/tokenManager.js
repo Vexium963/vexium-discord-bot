@@ -97,8 +97,9 @@ class TokenManager {
                 };
             }
 
-            // Deduct from wallet balance
-            const currentBalance = parseFloat(user.balance) || 0;
+            // Get wallet and deduct balance
+            const wallet = await storage.getWallet(user.id);
+            const currentBalance = parseFloat(wallet?.balance) || 0;
             const newBalance = currentBalance - amount;
             
             // Only update if balance actually changed

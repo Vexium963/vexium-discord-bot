@@ -31,9 +31,25 @@ class DatabaseStorage {
 
     async updateUserBalance(userId, newBalance) {
         try {
-            await db.update(users)
-                .set({ balance: newBalance.toString() })
-                .where(eq(users.id, userId));
+            // First, ensure the user has a wallet
+            let wallet = await this.getWallet(userId);
+            if (!wallet) {
+                wallet = await this.createWallet({
+                    userId: userId,
+                    balance: newBalance.toString()
+                });
+            } else {
+                // Update existing wallet balance
+                const [updatedWallet] = await db.update(wallets)
+                    .set({ 
+                        balance: newBalance.toString(),
+                        updatedAt: new Date()
+                    })
+                    .where(eq(wallets.userId, userId))
+                    .returning();
+                wallet = updatedWallet;
+            }
+            return wallet;
         } catch (error) {
             console.error('Error updating user balance:', error);
             throw error;
