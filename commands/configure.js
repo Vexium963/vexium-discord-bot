@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { Keypair, PublicKey } = require('@solana/web3.js');
+const bs58 = require('bs58');
 const fs = require('fs');
 const path = require('path');
 
@@ -220,8 +221,11 @@ async function handleTokenConfigModal(interaction) {
                 testKeypair = Keypair.fromSecretKey(new Uint8Array(keyArray));
             } else if (privateKey.length === 88) {
                 // Base58 format (common Solana format)
-                const bs58 = require('bs58');
-                testKeypair = Keypair.fromSecretKey(bs58.decode(privateKey));
+                try {
+                    testKeypair = Keypair.fromSecretKey(bs58.decode(privateKey));
+                } catch (bs58Error) {
+                    throw new Error('Invalid Base58 private key format');
+                }
             } else if (privateKey.length === 128) {
                 // Hex format
                 const keyBytes = Buffer.from(privateKey, 'hex');
