@@ -186,7 +186,7 @@ module.exports = {
 
             // Complete onboarding step if applicable
             if (interaction.client.onboardingService) {
-                const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'first_daily');
+                const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'daily_reward');
                 
                 // Show badge celebration if earned for first time
                 if (stepResult && stepResult.success && stepResult.badge) {

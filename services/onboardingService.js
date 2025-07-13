@@ -28,14 +28,14 @@ class OnboardingService {
                 badge: 'profile_creator'
             },
             {
-                id: 'first_daily',
+                id: 'daily_reward',
                 title: '📅 Claim Your Daily Reward',
                 description: 'Use /daily to claim your first daily reward.',
                 reward: 75,
                 badge: 'daily_claimer'
             },
             {
-                id: 'work_activity',
+                id: 'work_experience',
                 title: '💼 Complete Your First Work',
                 description: 'Use /work to earn your first work reward.',
                 reward: 60,
@@ -93,7 +93,7 @@ class OnboardingService {
             },
             hard_worker: {
                 name: 'Hard Worker',
-                description: 'Completed your first work activity',
+                description: 'Complete Your First Work',
                 emoji: '💼',
                 rarity: 'common'
             },
@@ -256,10 +256,19 @@ class OnboardingService {
 
             let completedSteps = [];
             try {
-                completedSteps = JSON.parse(progress.stepsCompleted || '[]');
+                const stepsData = progress.stepsCompleted;
+                if (stepsData && stepsData.trim() !== '') {
+                    completedSteps = JSON.parse(stepsData);
+                } else {
+                    completedSteps = [];
+                }
             } catch (error) {
                 console.error('Error parsing completed steps, resetting:', error);
                 completedSteps = [];
+                // Reset the steps in database
+                await this.storage.updateOnboardingProgress(userId, {
+                    stepsCompleted: JSON.stringify([])
+                });
             }
             
             if (completedSteps.includes(stepId)) {
@@ -293,6 +302,7 @@ class OnboardingService {
 
             // Award badge with celebration
             const badgeResult = await this.awardBadge(userId, step.badge, step.title);
+            console.log(`🎉 Badge earned: ${step.badge} for ${step.title}`);
             
             // Show badge celebration animation if first time earning
             if (badgeResult && badgeResult.success && !badgeResult.alreadyEarned) {
@@ -348,14 +358,18 @@ class OnboardingService {
 
             // Check if user already has this badge
             const userBadges = await this.storage.getUserBadges(userId);
-            if (userBadges.some(b => b.badge.id === badgeId)) {
+            if (userBadges.some(b => b.badge && b.badge.name === badge.name)) {
                 return { success: false, error: 'Badge already awarded', alreadyEarned: true };
             }
 
-            // Award badge
+            // Award badge - find badge by name in database
             const badgeIdNumber = await this.findBadgeIdByName(badge.name);
             if (badgeIdNumber) {
                 await this.storage.awardBadge(userId, badgeIdNumber);
+                console.log(`✅ Badge awarded: ${badge.name} (ID: ${badgeIdNumber}) to user ${userId}`);
+            } else {
+                console.error(`❌ Badge not found in database: ${badge.name}`);
+                return { success: false, error: 'Badge not found in database' };
             }
 
             return {

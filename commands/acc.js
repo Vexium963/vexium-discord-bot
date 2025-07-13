@@ -60,5 +60,10 @@ module.exports = {
             .setTimestamp();
 
         await interaction.reply({ embeds: [accountEmbed], ephemeral: true });
+
+        // Complete onboarding step if applicable
+        if (interaction.client.onboardingService) {
+            await interaction.client.onboardingService.completeStep(interaction.user.id, 'bank_account');
+        }
     }
 };
