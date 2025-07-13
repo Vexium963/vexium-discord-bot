@@ -221,7 +221,14 @@ async function showCategoryHelp(interaction, category) {
         .setColor('#2f3136')
         .setFooter({ text: 'Both /command and ,command formats work' });
 
-    // Add commands as fields
+    // Add category header as separate field
+    embed.addFields({
+        name: helpData.title,
+        value: '\u200b',
+        inline: false
+    });
+    
+    // Add commands as fields without emojis
     helpData.commands.forEach(cmd => {
         embed.addFields({
             name: `**${cmd.name}**`,
