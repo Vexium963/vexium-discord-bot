@@ -714,12 +714,20 @@ class DatabaseStorage {
     // Milestone tracking for sparkle effects
     async getUserMilestone(userId, milestoneType) {
         try {
+            // Convert Discord ID to database user ID if needed
+            let dbUserId = userId;
+            if (typeof userId === 'string' && userId.length > 10) {
+                const user = await this.getUserByDiscordId(userId);
+                if (!user) return null;
+                dbUserId = user.id;
+            }
+
             // Use a simple approach - check if user has completed this milestone type
             const [milestone] = await db.select()
                 .from(userAchievementBadges)
                 .innerJoin(achievementBadges, eq(userAchievementBadges.badgeId, achievementBadges.id))
                 .where(and(
-                    eq(userAchievementBadges.userId, userId),
+                    eq(userAchievementBadges.userId, dbUserId),
                     eq(achievementBadges.category, milestoneType)
                 ))
                 .limit(1);
@@ -733,6 +741,14 @@ class DatabaseStorage {
 
     async recordMilestone(userId, milestoneType) {
         try {
+            // Convert Discord ID to database user ID if needed
+            let dbUserId = userId;
+            if (typeof userId === 'string' && userId.length > 10) {
+                const user = await this.getUserByDiscordId(userId);
+                if (!user) return;
+                dbUserId = user.id;
+            }
+
             // Record milestone completion by awarding the appropriate badge
             const badge = await db.select()
                 .from(achievementBadges)
@@ -740,7 +756,7 @@ class DatabaseStorage {
                 .limit(1);
             
             if (badge.length > 0) {
-                await this.awardBadge(userId, badge[0].id);
+                await this.awardBadge(dbUserId, badge[0].id);
             }
         } catch (error) {
             console.error('Error recording milestone:', error);

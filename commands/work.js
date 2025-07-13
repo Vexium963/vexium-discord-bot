@@ -7,7 +7,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Mining', 
         usdReward: [0.20, 0.30], 
         cooldown: 2 * 60 * 60 * 1000, 
-        emoji: emojiManager?.get('PixelCoin') || '⛏️',
+        emoji: '⛏️',
         description: 'Mine digital gold in the blockchain',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.10;
@@ -18,7 +18,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Trading', 
         usdReward: [0.25, 0.40], 
         cooldown: 3 * 60 * 60 * 1000, 
-        emoji: emojiManager?.get('StocksPepe') || '📈',
+        emoji: '📈',
         description: 'Make profitable trades in the market',
         getTokenReward: () => {
             const usdAmount = 0.25 + Math.random() * 0.15;
@@ -29,7 +29,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Coding', 
         usdReward: [0.35, 0.50], 
         cooldown: 4 * 60 * 60 * 1000, 
-        emoji: emojiManager?.get('MSP_Room') || '💻',
+        emoji: '💻',
         description: 'Write code and build applications',
         getTokenReward: () => {
             const usdAmount = 0.35 + Math.random() * 0.15;
@@ -40,7 +40,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Staking', 
         usdReward: [0.15, 0.25], 
         cooldown: 1 * 60 * 60 * 1000, 
-        emoji: emojiManager?.get('icon_bank') || '🏦',
+        emoji: '🏦',
         description: 'Validate transactions and earn rewards',
         getTokenReward: () => {
             const usdAmount = 0.15 + Math.random() * 0.10;
@@ -51,7 +51,7 @@ const getWorkActivities = (tokenManager, emojiManager) => [
         name: 'Farming', 
         usdReward: [0.20, 0.35], 
         cooldown: 90 * 60 * 1000, 
-        emoji: emojiManager?.get('Minecraft_house') || '🌾',
+        emoji: '🌾',
         description: 'Harvest tokens from DeFi protocols',
         getTokenReward: () => {
             const usdAmount = 0.20 + Math.random() * 0.15;
