@@ -165,3 +165,7 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Removed Bot-Based Fees**: Eliminated 2% burn rate and 3% treasury tax from bot code to rely entirely on token contract fees
 - **Simplified Token Transactions**: Bot now handles only base transaction amounts, token contract automatically applies fees on transfers
 - **Cleaner Error Messages**: Removed complex fee calculations from user-facing error messages and transaction descriptions
+- **5% Semi-Annual Interest**: Added automatic 5% interest payments every 6 months to encourage bank savings
+- **Interest Service**: Created comprehensive interest tracking system with automatic processing
+- **Interest Command**: Added /interest command to view interest information and payment schedules
+- **Fixed Withdrawal Logic**: Corrected withdraw command to allow 100% withdrawal with 3.5% penalty tax only on excess over 35% daily limit

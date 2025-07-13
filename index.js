@@ -53,6 +53,16 @@ client.priceService = new PriceService();
 const TokenManager = require('./utils/tokenManager');
 client.tokenManager = new TokenManager(client);
 
+// Initialize Interest Service
+const InterestService = require('./services/interestService');
+client.interestService = new InterestService(client);
+
+// Start interest processing after bot is ready
+client.once('ready', () => {
+    // Start automatic interest processing
+    client.interestService.startInterestProcessing();
+});
+
 // Error handling
 process.on('unhandledRejection', error => {
     console.error('Unhandled promise rejection:', error);

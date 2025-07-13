@@ -92,6 +92,7 @@ const bankingAccounts = pgTable('banking_accounts', {
   balance: decimal('balance', { precision: 20, scale: 8 }).default('0'),
   creditScore: integer('credit_score').default(300),
   interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).default('0.0025'),
+  lastInterestDate: timestamp('last_interest_date'),
   isActive: boolean('is_active').default(true),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
