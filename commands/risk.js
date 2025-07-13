@@ -173,8 +173,9 @@ async function handleRob(interaction, user, tokenManager) {
     const isRobSuccessful = Math.random() < robSuccessRate;
 
     if (isRobSuccessful) {
-        // Successful rob
-        const stolenAmount = Math.min(targetBalance.balance * 0.1, 50); // Max 10% or 50 VXM
+        // Successful rob - use USD-based reward
+        const usdAmount = tokenManager.USD_REWARDS.RISK.ROB; // $0.75
+        const stolenAmount = Math.min(targetBalance.balance * 0.1, tokenManager.usdToTokens(usdAmount)); // Max 10% or USD equivalent
         
         // Transfer tokens from target to robber
         const transfer = await tokenManager.transferTokens(
@@ -195,8 +196,9 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🎭 Robbery Successful')
             .setDescription(`You successfully robbed ${target.username}!`)
             .addFields(
-                { name: '💰 Amount Stolen', value: `${stolenAmount} VXM`, inline: true },
-                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} VXM`, inline: true }
+                { name: '💰 Amount Stolen', value: `$${tokenManager.tokensToUsd(stolenAmount).toFixed(4)} (${stolenAmount} VXM)`, inline: true },
+                { name: '💼 Your New Balance', value: `${transfer.recipientBalance.toFixed(2)} VXM`, inline: true },
+                { name: '💱 Current Price', value: `${tokenManager.getPriceInfo().formattedPrice}`, inline: true }
             )
             .setColor('#00ff00')
             .setTimestamp();
@@ -211,8 +213,9 @@ async function handleRob(interaction, user, tokenManager) {
 
         await interaction.reply({ embeds: [successEmbed] });
     } else {
-        // Failed rob - user loses money
-        const penalty = Math.min(50, 25); // 25 VXM penalty
+        // Failed rob - user loses money (USD-based penalty)
+        const penaltyUsd = tokenManager.USD_REWARDS.RISK.ROB * 0.5; // $0.375 penalty
+        const penalty = tokenManager.usdToTokens(penaltyUsd);
         
         const loss = await tokenManager.removeTokens(
             interaction.user.id,
@@ -232,8 +235,9 @@ async function handleRob(interaction, user, tokenManager) {
             .setTitle('🚨 Robbery Failed')
             .setDescription(`You were caught trying to rob ${target.username}!`)
             .addFields(
-                { name: '💸 Penalty', value: `${penalty} VXM`, inline: true },
-                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} VXM`, inline: true }
+                { name: '💸 Penalty', value: `$${penaltyUsd.toFixed(4)} (${penalty} VXM)`, inline: true },
+                { name: '💼 Your New Balance', value: `${loss.newBalance.toFixed(2)} VXM`, inline: true },
+                { name: '💱 Current Price', value: `${tokenManager.getPriceInfo().formattedPrice}`, inline: true }
             )
             .setColor('#ff0000')
             .setTimestamp();

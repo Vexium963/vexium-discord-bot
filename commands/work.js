@@ -1,13 +1,58 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 
-// Work activities with different rewards and cooldowns
-const workActivities = [
-    { name: 'Mining', reward: [50, 150], cooldown: 2 * 60 * 60 * 1000, emoji: '⛏️' }, // 2 hours
-    { name: 'Trading', reward: [75, 200], cooldown: 3 * 60 * 60 * 1000, emoji: '📈' }, // 3 hours
-    { name: 'Coding', reward: [100, 250], cooldown: 4 * 60 * 60 * 1000, emoji: '💻' }, // 4 hours
-    { name: 'Staking', reward: [25, 75], cooldown: 1 * 60 * 60 * 1000, emoji: '🏦' }, // 1 hour
-    { name: 'Farming', reward: [40, 120], cooldown: 90 * 60 * 1000, emoji: '🌾' }, // 1.5 hours
+// Work activities with USD-based rewards and cooldowns
+const getWorkActivities = (tokenManager) => [
+    { 
+        name: 'Mining', 
+        usdReward: [0.20, 0.30], 
+        cooldown: 2 * 60 * 60 * 1000, 
+        emoji: '⛏️',
+        getTokenReward: () => {
+            const usdAmount = 0.20 + Math.random() * 0.10;
+            return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
+        }
+    },
+    { 
+        name: 'Trading', 
+        usdReward: [0.25, 0.40], 
+        cooldown: 3 * 60 * 60 * 1000, 
+        emoji: '📈',
+        getTokenReward: () => {
+            const usdAmount = 0.25 + Math.random() * 0.15;
+            return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
+        }
+    },
+    { 
+        name: 'Coding', 
+        usdReward: [0.35, 0.50], 
+        cooldown: 4 * 60 * 60 * 1000, 
+        emoji: '💻',
+        getTokenReward: () => {
+            const usdAmount = 0.35 + Math.random() * 0.15;
+            return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
+        }
+    },
+    { 
+        name: 'Staking', 
+        usdReward: [0.15, 0.25], 
+        cooldown: 1 * 60 * 60 * 1000, 
+        emoji: '🏦',
+        getTokenReward: () => {
+            const usdAmount = 0.15 + Math.random() * 0.10;
+            return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
+        }
+    },
+    { 
+        name: 'Farming', 
+        usdReward: [0.20, 0.35], 
+        cooldown: 90 * 60 * 1000, 
+        emoji: '🌾',
+        getTokenReward: () => {
+            const usdAmount = 0.20 + Math.random() * 0.15;
+            return { usdAmount, tokenAmount: tokenManager.usdToTokens(usdAmount) };
+        }
+    }
 ];
 
 module.exports = {
@@ -53,6 +98,9 @@ module.exports = {
             
             // If no activity specified, show available activities
             if (!activityName) {
+                const tokenManager = interaction.client.tokenManager;
+                const workActivities = getWorkActivities(tokenManager);
+                
                 const embed = new EmbedBuilder()
                     .setTitle('💼 Work Activities')
                     .setDescription('Choose an activity to start working and earning Vexium tokens!')
@@ -61,22 +109,34 @@ module.exports = {
 
                 workActivities.forEach(activity => {
                     const cooldownHours = activity.cooldown / (1000 * 60 * 60);
+                    const minTokens = tokenManager.usdToTokens(activity.usdReward[0]);
+                    const maxTokens = tokenManager.usdToTokens(activity.usdReward[1]);
+                    
                     embed.addFields({
                         name: `${activity.emoji} ${activity.name}`,
-                        value: `**Reward:** ${activity.reward[0]}-${activity.reward[1]} VXM\n**Cooldown:** ${cooldownHours}h`,
+                        value: `**Reward:** $${activity.usdReward[0].toFixed(2)}-$${activity.usdReward[1].toFixed(2)} (${minTokens}-${maxTokens} VXM)\n**Cooldown:** ${cooldownHours}h`,
                         inline: true
                     });
                 });
 
+                const priceInfo = tokenManager.getPriceInfo();
                 embed.addFields({
                     name: '📝 How to Work',
                     value: 'Use `/work activity:[activity]` or `,work [activity]` to start working!',
+                    inline: false
+                }, {
+                    name: '💱 Current Price',
+                    value: `${priceInfo.formattedPrice}`,
                     inline: false
                 });
 
                 return await interaction.reply({ embeds: [embed] });
             }
 
+            // Get token manager and work activities
+            const tokenManager = interaction.client.tokenManager;
+            const workActivities = getWorkActivities(tokenManager);
+            
             // Find the selected activity
             const activity = workActivities.find(a => a.name.toLowerCase() === activityName.toLowerCase());
             if (!activity) {
@@ -102,16 +162,17 @@ module.exports = {
                 });
             }
 
-            // Calculate random reward
-            const reward = Math.floor(Math.random() * (activity.reward[1] - activity.reward[0] + 1)) + activity.reward[0];
+            // Calculate random USD reward and convert to tokens
+            const rewardData = activity.getTokenReward();
+            const { usdAmount, tokenAmount } = rewardData;
             
-            // Distribute real tokens using token manager
-            const tokenManager = interaction.client.tokenManager;
+            // Distribute real tokens using token manager with USD amount
             const distribution = await tokenManager.addTokens(
                 interaction.user.id,
-                reward,
+                tokenAmount,
                 `Work reward - ${activity.name}`,
-                'work_reward'
+                'work_reward',
+                usdAmount
             );
             
             if (!distribution.success) {
@@ -145,9 +206,10 @@ module.exports = {
                 .setDescription(message)
                 .addFields(
                     { name: '💼 Activity', value: activity.name, inline: true },
-                    { name: '💰 Earned', value: `${reward} VXM`, inline: true },
+                    { name: '💰 Earned', value: `$${usdAmount.toFixed(4)} (${distribution.netAmount} VXM)`, inline: true },
                     { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
-                    { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false }
+                    { name: '⏰ Next Available', value: `<t:${Math.floor(nextAvailable.getTime() / 1000)}:R>`, inline: false },
+                    { name: '💱 Current Price', value: `${distribution.priceInfo.formattedPrice}`, inline: false }
                 )
                 .setColor('#00ff88')
                 .setTimestamp()

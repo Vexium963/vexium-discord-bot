@@ -4,20 +4,93 @@ class TokenManager {
     constructor(client) {
         this.client = client;
         this.vexiumService = client.vexiumService;
+        this.priceService = client.priceService;
         this.BURN_RATE = 0.02; // 2% burn rate
         this.TAX_RATE = 0.03; // 3% tax to treasury
+        
+        // Fixed USD amounts for economy commands
+        this.USD_REWARDS = {
+            DAILY: 0.50,      // $0.50 daily reward
+            WORK: {
+                BASIC: 0.25,   // $0.25 for basic work
+                SKILLED: 0.35, // $0.35 for skilled work
+                PREMIUM: 0.50  // $0.50 for premium work
+            },
+            RISK: {
+                ROB: 0.75,     // $0.75 potential rob reward
+                HEIST: 2.00,   // $2.00 potential heist reward
+                LAUNDER: 0.60, // $0.60 potential launder reward
+                SLUT: 0.40,    // $0.40 potential activity reward
+                STEAL: 0.30    // $0.30 potential steal reward
+            },
+            BANKING: {
+                INTEREST: 0.10, // $0.10 base interest
+                LOAN_BONUS: 0.20 // $0.20 loan approval bonus
+            }
+        };
     }
 
     /**
-     * Add tokens to user's account (for earnings, rewards, etc.)
+     * Convert USD amount to token amount using current price
+     * @param {number} usdAmount - USD amount to convert
+     * @returns {number} - Token amount
+     */
+    usdToTokens(usdAmount) {
+        if (!this.priceService) {
+            console.warn('Price service not available, using fallback rate');
+            return Math.floor(usdAmount * 1000); // Fallback: $0.001 per token
+        }
+        
+        return this.priceService.usdToTokens(usdAmount);
+    }
+
+    /**
+     * Convert token amount to USD using current price
+     * @param {number} tokenAmount - Token amount to convert
+     * @returns {number} - USD amount
+     */
+    tokensToUsd(tokenAmount) {
+        if (!this.priceService) {
+            console.warn('Price service not available, using fallback rate');
+            return tokenAmount * 0.001; // Fallback: $0.001 per token
+        }
+        
+        return this.priceService.tokensToUsd(tokenAmount);
+    }
+
+    /**
+     * Get current Vexium price and status
+     * @returns {Object} - Price information
+     */
+    getPriceInfo() {
+        if (!this.priceService) {
+            return {
+                price: 0.001,
+                formattedPrice: '$0.001 (fallback)',
+                isFresh: false,
+                lastUpdated: null
+            };
+        }
+        
+        return this.priceService.getPriceStatus();
+    }
+
+    /**
+     * Add tokens to user's account with USD-based rewards
      * @param {string} userId - User ID
-     * @param {number} amount - Amount to add
+     * @param {number} amount - Token amount to add (will be converted from USD if usdAmount provided)
      * @param {string} reason - Reason for transaction
      * @param {string} type - Transaction type (reward, transfer, etc.)
+     * @param {number} usdAmount - USD amount to convert to tokens (optional)
      * @returns {Object} - Success status and transaction details
      */
-    async addTokens(userId, amount, reason, type = 'reward') {
+    async addTokens(userId, amount, reason, type = 'reward', usdAmount = null) {
         try {
+            // Convert USD to tokens if USD amount is provided
+            if (usdAmount) {
+                amount = this.usdToTokens(usdAmount);
+            }
+
             // Get user and wallet
             const user = await storage.getUserByDiscordId(userId);
             if (!user) {
@@ -65,13 +138,16 @@ class TokenManager {
                 balance: newBalance.toString()
             });
 
-            // Create transaction record
+            // Create transaction record with USD info
+            const priceInfo = this.getPriceInfo();
+            const usdValue = usdAmount || this.tokensToUsd(netAmount);
+            
             await storage.createTransaction({
                 toUserId: user.id,
                 amount: netAmount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} VXM - ${burnAmount} burned - ${taxAmount} tax)`,
+                description: `${reason} (${amount} VXM ≈ $${usdValue.toFixed(4)} - ${burnAmount} burned - ${taxAmount} tax)`,
                 reference: distribution.txHash || `${type}_${user.id}_${Date.now()}`
             });
 
@@ -104,10 +180,12 @@ class TokenManager {
                 netAmount,
                 burnAmount,
                 taxAmount,
+                usdValue: usdAmount || this.tokensToUsd(netAmount),
+                priceInfo,
                 txHash: distribution.txHash,
                 burnTxHash,
                 taxTxHash,
-                message: `Successfully added ${netAmount} VXM tokens (${burnAmount} burned, ${taxAmount} tax)`,
+                message: `Successfully added ${netAmount} VXM tokens ≈ $${(usdAmount || this.tokensToUsd(netAmount)).toFixed(4)} (${burnAmount} burned, ${taxAmount} tax)`,
                 explorerUrl: distribution.explorerUrl
             };
 

@@ -147,3 +147,9 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Transaction Taxes**: Added 3% tax on all transactions that goes to treasury wallet for ecosystem funding
 - **Token Burning**: Real token burns on Solana blockchain reducing circulating supply permanently
 - **Comprehensive Fee Structure**: All economy commands now include burn and tax fees in addition to base amounts
+- **Live Price Tracking**: Implemented real-time Vexium price tracking with multiple API sources (Jupiter, DexScreener, BirdEye)
+- **USD-Based Fixed Rewards**: All economy commands now use fixed USD amounts ($0.50 daily, $0.25-$0.50 work, $0.75 rob) converted to tokens
+- **Dynamic Token Distribution**: Live price conversion ensures consistent USD value regardless of token price fluctuations
+- **Multi-Source Price Feeds**: Automatic fallback between different price APIs for reliable price data
+- **Enhanced UI**: All commands now display both USD and VXM amounts plus current token price
+- **Price Service Integration**: Centralized price service with 30-second updates and 5-minute freshness checks

@@ -39,6 +39,9 @@ module.exports = {
             blockchainHandler.startMonitoring();
             client.blockchainHandler = blockchainHandler;
             
+            // Initialize price service
+            await client.priceService.initialize();
+            
             console.log('All services initialized successfully!');
             
         } catch (error) {

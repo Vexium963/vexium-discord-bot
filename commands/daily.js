@@ -46,24 +46,28 @@ module.exports = {
                 });
             }
 
-            // Calculate daily reward (base + streak bonus)
-            const baseReward = 100;
+            // Calculate daily reward using USD-based system
+            const tokenManager = interaction.client.tokenManager;
+            const baseUsdReward = tokenManager.USD_REWARDS.DAILY; // $0.50
             const currentStreak = wallet.dailyStreak || 0;
-            const streakBonus = Math.min(currentStreak * 10, 500); // Max 500 bonus
-            const totalReward = baseReward + streakBonus;
+            const streakBonusUsd = Math.min(currentStreak * 0.05, 2.50); // Max $2.50 bonus
+            const totalUsdReward = baseUsdReward + streakBonusUsd;
+            
+            // Convert USD to tokens based on current price
+            const totalReward = tokenManager.usdToTokens(totalUsdReward);
             
             // Calculate new streak
             const yesterday = new Date(today);
             yesterday.setDate(yesterday.getDate() - 1);
             const newStreak = (lastClaim && lastClaim >= yesterday) ? currentStreak + 1 : 1;
 
-            // Distribute real tokens using token manager
-            const tokenManager = interaction.client.tokenManager;
+            // Distribute real tokens using token manager with USD amount
             const distribution = await tokenManager.addTokens(
                 interaction.user.id,
                 totalReward,
                 `Daily reward claim - Day ${newStreak}`,
-                'daily_reward'
+                'daily_reward',
+                totalUsdReward
             );
             
             if (!distribution.success) {
@@ -87,12 +91,13 @@ module.exports = {
                 .setTitle('🎉 Daily Reward Claimed!')
                 .setDescription(`You've successfully claimed your daily Vexium tokens!`)
                 .addFields(
-                    { name: '💰 Base Reward', value: `${baseReward} VXM`, inline: true },
-                    { name: '🔥 Streak Bonus', value: `${streakBonus} VXM`, inline: true },
-                    { name: '✨ Total Earned', value: `${totalReward} VXM`, inline: true },
+                    { name: '💰 Base Reward', value: `$${baseUsdReward.toFixed(2)} (${tokenManager.usdToTokens(baseUsdReward)} VXM)`, inline: true },
+                    { name: '🔥 Streak Bonus', value: `$${streakBonusUsd.toFixed(2)} (${tokenManager.usdToTokens(streakBonusUsd)} VXM)`, inline: true },
+                    { name: '✨ Total Earned', value: `$${totalUsdReward.toFixed(2)} (${distribution.netAmount} VXM)`, inline: true },
                     { name: '📊 Daily Streak', value: `${newStreak} day${newStreak > 1 ? 's' : ''}`, inline: true },
                     { name: '💼 New Balance', value: `${distribution.newBalance.toFixed(2)} VXM`, inline: true },
-                    { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true }
+                    { name: '⏰ Next Claim', value: `<t:${Math.floor(tomorrow.getTime() / 1000)}:R>`, inline: true },
+                    { name: '💱 Current Price', value: `${distribution.priceInfo.formattedPrice}`, inline: true }
                 )
                 .setColor('#00ff88')
                 .setTimestamp()

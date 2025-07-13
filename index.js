@@ -45,6 +45,10 @@ for (const file of eventFiles) {
 const NFTHandler = require('./handlers/nftHandler');
 client.nftHandler = new NFTHandler(client);
 
+// Initialize Price Service
+const PriceService = require('./services/priceService');
+client.priceService = new PriceService();
+
 // Initialize Token Manager
 const TokenManager = require('./utils/tokenManager');
 client.tokenManager = new TokenManager(client);
