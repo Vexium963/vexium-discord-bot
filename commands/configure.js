@@ -75,7 +75,7 @@ async function handleTokenConfiguration(interaction) {
         .setCustomId('private_key')
         .setLabel('Treasury Private Key')
         .setStyle(TextInputStyle.Paragraph)
-        .setPlaceholder('Enter private key as JSON array: [123,45,67,...]')
+        .setPlaceholder('Enter as Base58, hex, or JSON array: [123,45,67,...]')
         .setRequired(true)
         .setMaxLength(500);
 
@@ -191,6 +191,8 @@ async function handleTokenConfigModal(interaction) {
     const treasuryWallet = interaction.fields.getTextInputValue('treasury_wallet');
     const privateKey = interaction.fields.getTextInputValue('private_key');
 
+    await interaction.deferReply({ ephemeral: true });
+
     try {
         // Validate mint address
         new PublicKey(mintAddress);
@@ -198,14 +200,30 @@ async function handleTokenConfigModal(interaction) {
         // Validate treasury wallet
         new PublicKey(treasuryWallet);
         
-        // Validate private key format
-        const keyArray = JSON.parse(privateKey);
-        if (!Array.isArray(keyArray) || keyArray.length !== 64) {
-            throw new Error('Private key must be a JSON array of 64 numbers');
+        // Validate private key format - accept multiple formats
+        let testKeypair;
+        try {
+            if (privateKey.startsWith('[') && privateKey.endsWith(']')) {
+                // JSON array format
+                const keyArray = JSON.parse(privateKey);
+                if (!Array.isArray(keyArray) || keyArray.length !== 64) {
+                    throw new Error('Private key array must have 64 numbers');
+                }
+                testKeypair = Keypair.fromSecretKey(new Uint8Array(keyArray));
+            } else if (privateKey.length === 88) {
+                // Base58 format (common Solana format)
+                const bs58 = require('bs58');
+                testKeypair = Keypair.fromSecretKey(bs58.decode(privateKey));
+            } else if (privateKey.length === 128) {
+                // Hex format
+                const keyBytes = Buffer.from(privateKey, 'hex');
+                testKeypair = Keypair.fromSecretKey(keyBytes);
+            } else {
+                throw new Error('Invalid private key format');
+            }
+        } catch (parseError) {
+            throw new Error(`Invalid private key format: ${parseError.message}. Please provide as Base58 string, hex string, or JSON array [1,2,3,...]`);
         }
-        
-        // Test keypair creation
-        const testKeypair = Keypair.fromSecretKey(new Uint8Array(keyArray));
         
         // Verify treasury wallet matches private key
         if (testKeypair.publicKey.toString() !== treasuryWallet) {
