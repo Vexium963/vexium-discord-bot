@@ -170,3 +170,8 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Interest Command**: Added /interest command to view interest information and payment schedules
 - **Fixed Withdrawal Logic**: Corrected withdraw command to allow 100% withdrawal with 3.5% penalty tax only on excess over 35% daily limit
 - **Investment Return Increase**: Updated /invest command from 1% to 1.5% monthly returns while maintaining 30-day minimum lock period
+- **Investment & Stake Selling**: Added /investmentsell and /stakesell commands with time-based withdrawal restrictions
+- **30-Day Investment Lock**: Investment amounts can only be withdrawn after exactly 30 days from deposit date
+- **365-Day Stake Lock**: Stake amounts can only be withdrawn after exactly 365 days from deposit date
+- **Partial Selling Support**: Both selling commands support partial amounts while respecting time locks
+- **Prefix Command Support**: Added `,investment sell` and `,stake sell` prefix command support

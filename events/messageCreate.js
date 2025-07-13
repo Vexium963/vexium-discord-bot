@@ -433,6 +433,66 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle investment sell command
+        if (commandName === 'investment' && args[0] === 'sell') {
+            const investmentSellCommand = message.client.commands.get('investmentsell');
+            if (investmentSellCommand) {
+                const investmentSellMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args.slice(1), // Remove 'sell' from args
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await investmentSellCommand.execute(investmentSellMockInteraction);
+                return;
+            }
+        }
+        
+        // Handle stake sell command
+        if (commandName === 'stake' && args[0] === 'sell') {
+            const stakeSellCommand = message.client.commands.get('stakesell');
+            if (stakeSellCommand) {
+                const stakeSellMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args.slice(1), // Remove 'sell' from args
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await stakeSellCommand.execute(stakeSellMockInteraction);
+                return;
+            }
+        }
+        
         // Handle economy command
         if (commandName === 'economy') {
             const economyCommand = message.client.commands.get('economy');
