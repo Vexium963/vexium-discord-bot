@@ -264,33 +264,33 @@ class VisualDesignSystem {
             .setColor(this.colors.vexium)
             .addFields(
                 { 
-                    name: `${this.getEmoji('coins')} Economy Commands`, 
-                    value: `${this.getEmoji('daily')} **Daily rewards**\n${this.getEmoji('work')} **Work system**\n${this.getEmoji('coins')} **Balance management**\n\u200b`, 
+                    name: `💰 Economy Commands`, 
+                    value: `**Daily rewards**\n**Work system**\n**Balance management**`, 
                     inline: true 
                 },
                 { 
-                    name: `${this.getEmoji('bank')} Banking System`, 
-                    value: `${this.getEmoji('bank')} **Account management**\n${this.getEmoji('invest')} **Investments**\n${this.getEmoji('vault')} **Secure storage**\n\u200b`, 
+                    name: `🏦 Banking System`, 
+                    value: `**Account management**\n**Investments**\n**Secure storage**`, 
                     inline: true 
                 },
                 { 
-                    name: `${this.getEmoji('trade')} Marketplace`, 
-                    value: `${this.getEmoji('trade')} **Buy & sell items**\n${this.getEmoji('gem')} **NFT trading**\n${this.getEmoji('treasure')} **Auctions**\n\u200b`, 
+                    name: `🛒 Marketplace`, 
+                    value: `**Buy & sell items**\n**NFT trading**\n**Auctions**`, 
                     inline: true 
                 },
                 { 
-                    name: `${this.getEmoji('shield')} Profile System`, 
-                    value: `${this.getEmoji('crown')} **Customization**\n${this.getEmoji('shield')} **Badges**\n${this.getEmoji('star')} **Achievements**\n\u200b`, 
+                    name: `👤 Profile System`, 
+                    value: `**Customization**\n**Badges**\n**Achievements**`, 
                     inline: true 
                 },
                 { 
-                    name: `${this.getEmoji('gem')} NFT System`, 
-                    value: `${this.getEmoji('gem')} **Create collections**\n${this.getEmoji('treasure')} **Mint tokens**\n${this.getEmoji('trade')} **Trading platform**\n\u200b`, 
+                    name: `🎨 NFT System`, 
+                    value: `**Create collections**\n**Mint tokens**\n**Trading platform**`, 
                     inline: true 
                 },
                 { 
-                    name: `${this.getEmoji('settings')} Utility Tools`, 
-                    value: `${this.getEmoji('settings')} **Configuration**\n📊 **Statistics**\n${this.getEmoji('button')} **Management**\n\u200b`, 
+                    name: `🔧 Utility Tools`, 
+                    value: `**Configuration**\n**Statistics**\n**Management**`, 
                     inline: true 
                 }
             )
