@@ -225,6 +225,22 @@ export const ticketsRelations = relations(tickets, ({ one }) => ({
     staff: one(users, { fields: [tickets.staffId], references: [users.id] })
 }));
 
+// Jail records for tracking user arrests and sentences
+export const jailRecords = pgTable('jail_records', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    crime: varchar('crime', { length: 50 }).notNull(), // rob, heist, launder, slut, steal
+    sentence: integer('sentence').notNull(), // sentence time in minutes
+    fine: decimal('fine', { precision: 18, scale: 8 }).default('0'),
+    jailedAt: timestamp('jailed_at').defaultNow(),
+    releaseTime: timestamp('release_time').notNull(),
+    isReleased: boolean('is_released').default(false),
+    bailAmount: decimal('bail_amount', { precision: 18, scale: 8 }),
+    bailPaid: boolean('bail_paid').default(false),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
 export const jailRecordsRelations = relations(jailRecords, ({ one }) => ({
     user: one(users, { fields: [jailRecords.userId], references: [users.id] })
 }));
@@ -293,22 +309,6 @@ export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
 export const portfolioInvestmentsRelations = relations(portfolioInvestments, ({ one }) => ({
     portfolio: one(portfolios, { fields: [portfolioInvestments.portfolioId], references: [portfolios.id] })
 }));
-
-// Jail records for tracking user arrests and sentences
-export const jailRecords = pgTable('jail_records', {
-    id: serial('id').primaryKey(),
-    userId: integer('user_id').references(() => users.id).notNull(),
-    crime: varchar('crime', { length: 50 }).notNull(), // rob, heist, launder, slut, steal
-    sentence: integer('sentence').notNull(), // sentence time in minutes
-    fine: decimal('fine', { precision: 18, scale: 8 }).default('0'),
-    jailedAt: timestamp('jailed_at').defaultNow(),
-    releaseTime: timestamp('release_time').notNull(),
-    isReleased: boolean('is_released').default(false),
-    bailAmount: decimal('bail_amount', { precision: 18, scale: 8 }),
-    bailPaid: boolean('bail_paid').default(false),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow()
-});
 
 // User Profile Customization
 export const profileCustomizations = pgTable('profile_customizations', {
@@ -536,6 +536,25 @@ export const insuranceClaimsRelations = relations(insuranceClaims, ({ one }) => 
     approvedBy: one(users, { fields: [insuranceClaims.approvedBy], references: [users.id] })
 }));
 
+// Onboarding Progress Tracking
+export const onboardingProgress = pgTable('onboarding_progress', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull().unique(),
+    currentStep: varchar('current_step', { length: 100 }).notNull(),
+    stepsCompleted: text('steps_completed').notNull().default('[]'), // JSON array
+    badgesEarned: text('badges_earned').notNull().default('[]'), // JSON array
+    completed: boolean('completed').default(false),
+    skipped: boolean('skipped').default(false),
+    startedAt: timestamp('started_at').defaultNow(),
+    completedAt: timestamp('completed_at'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
+export const onboardingProgressRelations = relations(onboardingProgress, ({ one }) => ({
+    user: one(users, { fields: [onboardingProgress.userId], references: [users.id] })
+}));
+
 // Types
 export type UserActivity = typeof userActivities.$inferSelect;
 export type InsertUserActivity = typeof userActivities.$inferInsert;
@@ -543,6 +562,8 @@ export type LeaderboardConfig = typeof leaderboardConfigs.$inferSelect;
 export type InsertLeaderboardConfig = typeof leaderboardConfigs.$inferInsert;
 export type LeaderboardEntry = typeof leaderboardEntries.$inferSelect;
 export type InsertLeaderboardEntry = typeof leaderboardEntries.$inferInsert;
+export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
+export type InsertOnboardingProgress = typeof onboardingProgress.$inferInsert;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 export type SecurityAlert = typeof securityAlerts.$inferSelect;

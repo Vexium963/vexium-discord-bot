@@ -126,6 +126,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle onboarding buttons
+        if (customId.startsWith('onboarding_')) {
+            await handleOnboardingButtons(interaction);
+            return;
+        }
+        
         // Handle portfolio buttons
         if (customId.startsWith('portfolio_')) {
             const portfolioCommand = interaction.client.commands.get('portfolio');
@@ -2188,6 +2194,35 @@ async function handleDemoButtons(interaction) {
         console.error('Error handling demo button:', error);
         await interaction.reply({
             content: '❌ Demo effect failed. Please try again.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleOnboardingButtons(interaction) {
+    const { customId } = interaction;
+    const onboardingService = interaction.client.onboardingService;
+    
+    try {
+        if (customId === 'onboarding_start') {
+            await onboardingService.startOnboarding(interaction);
+        } else if (customId === 'onboarding_next') {
+            await onboardingService.nextStep(interaction);
+        } else if (customId === 'onboarding_prev') {
+            await onboardingService.previousStep(interaction);
+        } else if (customId === 'onboarding_skip') {
+            await onboardingService.skipOnboarding(interaction);
+        } else if (customId === 'onboarding_complete') {
+            await onboardingService.completeOnboarding(interaction);
+        } else if (customId === 'onboarding_view_badges') {
+            await onboardingService.viewBadges(interaction);
+        } else if (customId === 'onboarding_progress') {
+            await onboardingService.showProgress(interaction);
+        }
+    } catch (error) {
+        console.error('Error handling onboarding button:', error);
+        await interaction.reply({
+            content: '❌ Onboarding action failed. Please try again.',
             ephemeral: true
         });
     }

@@ -61,6 +61,10 @@ client.microInteractionManager = new MicroInteractionManager(client);
 const SkeletonLoader = require('./utils/skeletonLoader');
 client.skeletonLoader = new SkeletonLoader();
 
+// Initialize Onboarding Service
+const OnboardingService = require('./services/onboardingService');
+client.onboardingService = new OnboardingService(client);
+
 // Initialize Animation Manager
 const AnimationManager = require('./utils/animations');
 client.animationManager = new AnimationManager();

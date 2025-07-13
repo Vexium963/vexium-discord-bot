@@ -260,6 +260,106 @@ export class DatabaseStorage implements IStorage {
         const [ticket] = await db.update(tickets).set(updates).where(eq(tickets.channelId, channelId)).returning();
         return ticket || undefined;
     }
+
+    // Onboarding Progress Operations
+    async getOnboardingProgress(userId: string): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return null;
+
+        const [progress] = await db
+            .select()
+            .from(onboardingProgress)
+            .where(eq(onboardingProgress.userId, user.id))
+            .limit(1);
+
+        if (!progress) return null;
+
+        return {
+            ...progress,
+            stepsCompleted: JSON.parse(progress.stepsCompleted),
+            badgesEarned: JSON.parse(progress.badgesEarned)
+        };
+    }
+
+    async createOrUpdateOnboardingProgress(userId: string, progressData: any): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) throw new Error('User not found');
+
+        const existingProgress = await db
+            .select()
+            .from(onboardingProgress)
+            .where(eq(onboardingProgress.userId, user.id))
+            .limit(1);
+
+        const dataToStore = {
+            userId: user.id,
+            currentStep: progressData.currentStep,
+            stepsCompleted: JSON.stringify(progressData.stepsCompleted || []),
+            badgesEarned: JSON.stringify(progressData.badgesEarned || []),
+            completed: progressData.completed || false,
+            skipped: progressData.skipped || false,
+            startedAt: progressData.startedAt || new Date(),
+            completedAt: progressData.completedAt || null,
+            updatedAt: new Date()
+        };
+
+        if (existingProgress.length > 0) {
+            await db
+                .update(onboardingProgress)
+                .set(dataToStore)
+                .where(eq(onboardingProgress.userId, user.id));
+        } else {
+            await db
+                .insert(onboardingProgress)
+                .values(dataToStore);
+        }
+
+        return dataToStore;
+    }
+
+    async awardUserBadge(userId: string, badgeId: string): Promise<any> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) throw new Error('User not found');
+
+        // Check if badge already exists
+        const existingBadge = await db
+            .select()
+            .from(userBadges)
+            .where(
+                and(
+                    eq(userBadges.userId, user.id),
+                    eq(userBadges.badgeId, badgeId)
+                )
+            )
+            .limit(1);
+
+        if (existingBadge.length > 0) {
+            return existingBadge[0];
+        }
+
+        const badgeData = {
+            userId: user.id,
+            badgeId: badgeId,
+            earnedAt: new Date()
+        };
+
+        await db
+            .insert(userBadges)
+            .values(badgeData);
+
+        return badgeData;
+    }
+
+    async getUserBadges(userId: string): Promise<any[]> {
+        const user = await this.getUserByDiscordId(userId);
+        if (!user) return [];
+
+        return await db
+            .select()
+            .from(userBadges)
+            .where(eq(userBadges.userId, user.id))
+            .orderBy(desc(userBadges.earnedAt));
+    }
 }
 
 export const storage = new DatabaseStorage();

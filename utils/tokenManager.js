@@ -74,6 +74,50 @@ class TokenManager {
     }
 
     /**
+     * Process deposit from wallet to bank account
+     * @param {string} userId - User ID
+     * @param {number} amount - Amount to deposit
+     * @returns {Object} - Success status
+     */
+    async processDeposit(userId, amount) {
+        try {
+            // For now, we'll handle this as a simple balance transfer
+            // In a real implementation, this would interact with the blockchain
+            const user = await storage.getUserByDiscordId(userId);
+            if (!user) {
+                throw new Error('User not found');
+            }
+
+            // Check if user has sufficient balance
+            const balanceResult = await this.getBalance(userId);
+            if (!balanceResult.success || balanceResult.balance < amount) {
+                return {
+                    success: false,
+                    error: 'Insufficient balance'
+                };
+            }
+
+            // Deduct from wallet balance
+            const currentBalance = parseFloat(user.balance) || 0;
+            const newBalance = currentBalance - amount;
+            
+            await storage.updateUserBalance(user.id, newBalance);
+
+            return {
+                success: true,
+                amount: amount,
+                newBalance: newBalance
+            };
+        } catch (error) {
+            console.error('Error processing deposit:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
      * Add tokens to user's account with USD-based rewards
      * @param {string} userId - User ID
      * @param {number} amount - Token amount to add (will be converted from USD if usdAmount provided)
