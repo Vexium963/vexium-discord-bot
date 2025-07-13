@@ -1768,38 +1768,50 @@ async function handleHelpButtons(interaction) {
     
     try {
         if (customId === 'help_back') {
-            // Show main help menu
-            const helpEmbed = new EmbedBuilder()
-                .setTitle('Vexium Bot Commands')
-                .setDescription('Choose a category below to view available commands\n\n**Command Formats:** `/command` or `,command`')
-                .addFields(
-                    { name: '💰 Economy', value: 'Daily rewards, work, balance', inline: true },
-                    { name: '🏦 Banking', value: 'Account, deposits, loans, investments', inline: true },
-                    { name: '🛒 Marketplace', value: 'Buy, sell, auction items', inline: true },
-                    { name: '👤 Profile', value: 'User profiles, badges, customization', inline: true },
-                    { name: '🎲 Risk', value: 'Rob, heist, money laundering', inline: true },
-                    { name: '🎨 NFT', value: 'Create, mint, trade NFTs', inline: true },
-                    { name: '🔧 Utility', value: 'Help, configuration, tools', inline: true },
-                    { name: '⚙️ Admin', value: 'Server management, moderation', inline: true }
-                )
-                .setColor('#2f3136')
-                .setFooter({ text: 'Click a category button to view commands in that category' })
-                .setTimestamp();
+            // Show main help menu using the new design system
+            const VisualDesignSystem = require('../utils/visualDesign');
+            const design = new VisualDesignSystem(interaction.client.emojiManager);
+            const helpEmbed = design.createHelpMenu(interaction.user);
 
+            // Create category buttons with normal emojis
             const row1 = new ActionRowBuilder()
                 .addComponents(
-                    new ButtonBuilder().setCustomId('help_economy').setLabel('💰 Economy').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_banking').setLabel('🏦 Banking').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_marketplace').setLabel('🛒 Marketplace').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_profile').setLabel('👤 Profile').setStyle(ButtonStyle.Secondary)
+                    new ButtonBuilder()
+                        .setCustomId('help_economy')
+                        .setLabel('💰 Economy')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('help_banking')
+                        .setLabel('🏦 Banking')
+                        .setStyle(ButtonStyle.Primary),
+                    new ButtonBuilder()
+                        .setCustomId('help_marketplace')
+                        .setLabel('🛒 Marketplace')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_profile')
+                        .setLabel('👤 Profile')
+                        .setStyle(ButtonStyle.Secondary)
                 );
 
             const row2 = new ActionRowBuilder()
                 .addComponents(
-                    new ButtonBuilder().setCustomId('help_risk').setLabel('🎲 Risk').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_nft').setLabel('🎨 NFT').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_utility').setLabel('🔧 Utility').setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder().setCustomId('help_admin').setLabel('⚙️ Admin').setStyle(ButtonStyle.Secondary)
+                    new ButtonBuilder()
+                        .setCustomId('help_risk')
+                        .setLabel('🎲 Risk')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_nft')
+                        .setLabel('🎨 NFT')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_utility')
+                        .setLabel('🔧 Utility')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('help_admin')
+                        .setLabel('⚙️ Admin')
+                        .setStyle(ButtonStyle.Danger)
                 );
 
             await interaction.update({ embeds: [helpEmbed], components: [row1, row2] });
