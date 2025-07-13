@@ -373,6 +373,99 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle invest command
+        if (commandName === 'invest') {
+            const investCommand = message.client.commands.get('invest');
+            if (investCommand) {
+                const investMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await investCommand.execute(investMockInteraction);
+                return;
+            }
+        }
+        
+        // Handle stake command
+        if (commandName === 'stake') {
+            const stakeCommand = message.client.commands.get('stake');
+            if (stakeCommand) {
+                const stakeMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await stakeCommand.execute(stakeMockInteraction);
+                return;
+            }
+        }
+        
+        // Handle economy command
+        if (commandName === 'economy') {
+            const economyCommand = message.client.commands.get('economy');
+            if (economyCommand) {
+                const economyMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    args: args,
+                    options: {
+                        getSubcommand: () => args[0] || 'status'
+                    },
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    }
+                };
+                
+                await economyCommand.execute(economyMockInteraction);
+                return;
+            }
+        }
+        
         // Handle estimate command
         if (commandName === 'estimate') {
             const estimateCommand = message.client.commands.get('estimate');

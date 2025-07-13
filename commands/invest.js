@@ -4,24 +4,12 @@ const { storage } = require('../server/storage');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('invest')
-        .setDescription('Create an investment')
-        .addStringOption(option =>
-            option.setName('type')
-                .setDescription('Investment type')
-                .setRequired(true)
-                .addChoices(
-                    { name: 'Savings Bond', value: 'savings_bond' },
-                    { name: 'Stock Fund', value: 'stock_fund' },
-                    { name: 'Crypto Fund', value: 'crypto_fund' },
-                    { name: 'Real Estate', value: 'real_estate' },
-                    { name: 'High Risk', value: 'high_risk' }
-                )
-        )
+        .setDescription('Invest Vexium for 1% monthly returns (30-day minimum lock)')
         .addNumberOption(option =>
             option.setName('amount')
-                .setDescription('Investment amount')
+                .setDescription('Amount to invest')
                 .setRequired(true)
-                .setMinValue(10)
+                .setMinValue(1)
         ),
 
     async execute(interaction) {
@@ -37,8 +25,24 @@ module.exports = {
         }
 
         const tokenManager = interaction.client.tokenManager;
-        const investmentType = interaction.options.getString('type');
-        const investmentAmount = interaction.options.getNumber('amount');
+        
+        // Handle both slash command and prefix command
+        let investmentAmount;
+        if (interaction.options && interaction.options.getNumber) {
+            // Slash command
+            investmentAmount = interaction.options.getNumber('amount');
+        } else if (interaction.args && interaction.args.length > 0) {
+            // Prefix command
+            investmentAmount = parseFloat(interaction.args[0]);
+        }
+
+        // Check if amount is valid
+        if (!investmentAmount || investmentAmount <= 0 || isNaN(investmentAmount)) {
+            return await interaction.reply({
+                content: '❌ Please provide a valid investment amount greater than 0. Usage: `/invest <amount>` or `,invest <amount>`',
+                ephemeral: true
+            });
+        }
 
         let investAccount = await storage.getBankingAccount(user.id);
         if (!investAccount) {
@@ -57,17 +61,10 @@ module.exports = {
             });
         }
 
-        // Investment types with their characteristics
-        const investmentTypes = {
-            savings_bond: { returnRate: 0.05, risk: 'Low', duration: 90 },
-            stock_fund: { returnRate: 0.08, risk: 'Medium', duration: 120 },
-            crypto_fund: { returnRate: 0.12, risk: 'High', duration: 60 },
-            real_estate: { returnRate: 0.10, risk: 'Medium', duration: 180 },
-            high_risk: { returnRate: 0.15, risk: 'Very High', duration: 30 }
-        };
-
-        const investmentDetails = investmentTypes[investmentType];
-        const maturityDate = new Date(Date.now() + investmentDetails.duration * 24 * 60 * 60 * 1000);
+        // Investment details: 1% monthly returns with 30-day minimum lock
+        const monthlyReturnRate = 0.01; // 1% per month
+        const minimumLockDays = 30; // 30-day minimum lock period
+        const maturityDate = new Date(Date.now() + minimumLockDays * 24 * 60 * 60 * 1000);
 
         // Remove tokens from wallet (investment)
         const investmentRemoval = await tokenManager.removeTokens(
@@ -86,21 +83,21 @@ module.exports = {
 
         const investment = await storage.createInvestment({
             investorId: user.id,
-            investmentType,
+            investmentType: 'monthly_investment',
             amount: investmentAmount.toString(),
             currentValue: investmentAmount.toString(),
-            expectedReturn: investmentDetails.returnRate.toString(),
+            expectedReturn: monthlyReturnRate.toString(),
             maturityDate,
             status: 'active'
         });
 
         const investEmbed = new EmbedBuilder()
             .setTitle('📈 Investment Created')
-            .setDescription(`You have invested ${investmentAmount} Vexium in ${investmentType}`)
+            .setDescription(`You have invested ${investmentAmount} Vexium in a monthly investment plan`)
             .addFields(
                 { name: 'Investment ID', value: investment.id.toString(), inline: true },
-                { name: 'Expected Return', value: `${(investmentDetails.returnRate * 100).toFixed(2)}%`, inline: true },
-                { name: 'Risk Level', value: investmentDetails.risk, inline: true },
+                { name: 'Monthly Return', value: `${(monthlyReturnRate * 100).toFixed(2)}%`, inline: true },
+                { name: 'Minimum Lock Period', value: `${minimumLockDays} days`, inline: true },
                 { name: 'Maturity Date', value: `<t:${Math.floor(maturityDate.getTime() / 1000)}:F>`, inline: true },
                 { name: 'New Wallet Balance', value: `${investmentRemoval.newBalance.toFixed(2)} Vexium`, inline: true }
             )
