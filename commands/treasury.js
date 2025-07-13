@@ -23,7 +23,12 @@ module.exports = {
             // Get treasury information
             const treasuryWallet = process.env.TREASURY_WALLET_ADDRESS;
             const tokenMintAddress = process.env.VEXIUM_MINT_ADDRESS;
-            const treasuryBalance = await vexiumService.getTreasuryBalance();
+            
+            let treasuryBalance = 0;
+            if (treasuryWallet && tokenMintAddress) {
+                treasuryBalance = await vexiumService.getTokenBalance(treasuryWallet);
+            }
+            
             const priceInfo = tokenManager.getPriceInfo();
 
             const embed = new EmbedBuilder()

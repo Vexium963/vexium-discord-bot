@@ -108,7 +108,7 @@ class VexiumService {
             const recipientPublicKey = new PublicKey(recipientAddress);
             
             // Check treasury balance before attempting transfer
-            const treasuryBalance = await this.getTreasuryBalance();
+            const treasuryBalance = await this.getTokenBalance(this.treasuryWallet);
             if (treasuryBalance < amount) {
                 console.log(`⚠️ Insufficient treasury funds (${treasuryBalance} VXM available, ${amount} VXM needed). Simulating transaction.`);
                 return {
