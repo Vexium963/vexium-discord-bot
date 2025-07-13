@@ -205,7 +205,7 @@ class OnboardingService {
             });
 
             // Award welcome badge and reward
-            await this.completeStep(userId, 'welcome');
+            await this.completeStep(userId, 0);
 
             return {
                 success: true,
@@ -246,14 +246,14 @@ class OnboardingService {
             
             // Determine next step
             const currentIndex = this.onboardingSteps.findIndex(s => s.id === stepId);
-            const nextStep = currentIndex < this.onboardingSteps.length - 1 ? 
-                this.onboardingSteps[currentIndex + 1].id : 'completed';
+            const nextStepIndex = currentIndex < this.onboardingSteps.length - 1 ? 
+                currentIndex + 1 : this.onboardingSteps.length;
 
             // Update progress
             await this.storage.updateOnboardingProgress(userId, {
-                currentStep: nextStep,
-                completedSteps,
-                completedAt: nextStep === 'completed' ? new Date() : null
+                currentStep: nextStepIndex,
+                isCompleted: nextStepIndex >= this.onboardingSteps.length,
+                stepsCompleted: JSON.stringify(completedSteps)
             });
 
             // Award step reward
@@ -317,18 +317,16 @@ class OnboardingService {
             }
 
             // Check if user already has this badge
-            const existingBadge = await this.storage.getUserBadge(userId, badgeId);
-            if (existingBadge) {
+            const userBadges = await this.storage.getUserBadges(userId);
+            if (userBadges.some(b => b.badge.id === badgeId)) {
                 return { success: false, error: 'Badge already awarded' };
             }
 
             // Award badge
-            await this.storage.createUserBadge({
-                userId,
-                badgeId,
-                reason,
-                awardedAt: new Date()
-            });
+            const badgeIdNumber = await this.findBadgeIdByName(badge.name);
+            if (badgeIdNumber) {
+                await this.storage.awardBadge(userId, badgeIdNumber);
+            }
 
             return {
                 success: true,
@@ -411,10 +409,9 @@ class OnboardingService {
 
             // Mark as completed
             await this.storage.updateOnboardingProgress(userId, {
-                currentStep: 'completed',
-                completedSteps: this.onboardingSteps.map(s => s.id),
-                completedAt: new Date(),
-                skipped: true
+                currentStep: this.onboardingSteps.length,
+                isCompleted: true,
+                stepsCompleted: JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7])
             });
 
             // Award basic badge
