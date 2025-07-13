@@ -91,15 +91,24 @@ client.once('ready', () => {
     client.interestService.startInterestProcessing();
 });
 
-// Error handling
+// Enhanced error handling for bot stability
 process.on('unhandledRejection', error => {
     console.error('Unhandled promise rejection:', error);
+    // Don't exit, just log the error
 });
 
 process.on('uncaughtException', error => {
     console.error('Uncaught exception:', error);
-    process.exit(1);
+    // Don't exit immediately, give bot a chance to recover
+    setTimeout(() => {
+        process.exit(1);
+    }, 5000);
 });
+
+// Keep-alive mechanism (logs every 10 minutes)
+setInterval(() => {
+    console.log('🤖 Bot keep-alive: Still running with', client.guilds.cache.size, 'servers');
+}, 600000);
 
 // Login
 client.login(process.env.DISCORD_TOKEN);
