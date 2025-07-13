@@ -331,7 +331,7 @@ class OnboardingService {
             // Check if user already has this badge
             const userBadges = await this.storage.getUserBadges(userId);
             if (userBadges.some(b => b.badge.id === badgeId)) {
-                return { success: false, error: 'Badge already awarded' };
+                return { success: false, error: 'Badge already awarded', alreadyEarned: true };
             }
 
             // Award badge
@@ -343,7 +343,8 @@ class OnboardingService {
             return {
                 success: true,
                 badge,
-                reason
+                reason,
+                alreadyEarned: false
             };
         } catch (error) {
             console.error('Error awarding badge:', error);
@@ -408,9 +409,15 @@ class OnboardingService {
             const userBadges = await this.storage.getUserBadges(userId);
             
             const badges = userBadges.map(userBadge => ({
-                ...this.badges[userBadge.badgeId],
-                awardedAt: userBadge.awardedAt,
-                reason: userBadge.reason
+                id: userBadge.badge.id,
+                name: userBadge.badge.name,
+                description: userBadge.badge.description,
+                emoji: userBadge.badge.emoji,
+                rarity: userBadge.badge.rarity,
+                category: userBadge.badge.category,
+                requirements: userBadge.badge.requirements,
+                reward: userBadge.badge.reward,
+                awardedAt: userBadge.earnedAt
             }));
 
             return {

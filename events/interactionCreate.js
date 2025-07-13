@@ -2669,6 +2669,8 @@ async function handleOnboardingButtons(interaction) {
             }
         } else if (customId.startsWith('badge_hover_')) {
             await handleBadgeHover(interaction);
+        } else if (customId.startsWith('showcase_')) {
+            await handleBadgeShowcase(interaction);
         } else if (customId === 'onboarding_skip') {
             const result = await onboardingService.skipOnboarding(interaction.user.id);
             
@@ -2749,6 +2751,107 @@ async function handleBadgeHover(interaction) {
         console.error('Error handling badge hover:', error);
         await interaction.reply({
             content: '❌ Failed to show badge details.',
+            ephemeral: true
+        });
+    }
+}
+
+async function handleBadgeShowcase(interaction) {
+    try {
+        const customId = interaction.customId;
+        const parts = customId.split('_');
+        const action = parts[1]; // prev, next, theme, animate, share, stats
+        const theme = parts[2];
+        const currentPage = parseInt(parts[3]) || 0;
+        
+        const onboardingService = interaction.client.onboardingService;
+        if (!onboardingService) {
+            return await interaction.reply({
+                content: '❌ Onboarding service not available.',
+                ephemeral: true
+            });
+        }
+
+        const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
+        if (!badgesResult.success || badgesResult.badges.length === 0) {
+            return await interaction.reply({
+                content: '❌ You don\'t have any badges yet.',
+                ephemeral: true
+            });
+        }
+
+        const { BadgeShowcase } = require('../utils/badgeShowcase');
+        const showcase = new BadgeShowcase();
+        
+        let newPage = currentPage;
+        let newTheme = theme;
+        
+        if (action === 'prev') {
+            newPage = Math.max(0, currentPage - 1);
+        } else if (action === 'next') {
+            const badgesPerPage = 6;
+            const totalPages = Math.ceil(badgesResult.badges.length / badgesPerPage);
+            newPage = Math.min(totalPages - 1, currentPage + 1);
+        } else if (action === 'theme') {
+            newTheme = parts[2];
+            newPage = 0; // Reset to first page when changing theme
+        } else if (action === 'animate') {
+            // Clean up any existing animation
+            if (interaction.animationInterval) {
+                clearInterval(interaction.animationInterval);
+            }
+            showcase.startAnimationCycle(interaction, interaction.user.id, badgesResult.badges, theme, currentPage);
+            return;
+        } else if (action === 'share') {
+            const shareEmbed = new EmbedBuilder()
+                .setTitle('🔗 Badge Collection Shared')
+                .setDescription(`**${interaction.user.username}** has shared their badge collection!\n\n**Total Badges:** ${badgesResult.badges.length}\n**Rarest Badge:** ${badgesResult.badges.find(b => b.rarity === 'legendary')?.name || badgesResult.badges.find(b => b.rarity === 'epic')?.name || 'Common badges'}`)
+                .setColor('#ffd700')
+                .setThumbnail(interaction.user.displayAvatarURL())
+                .setTimestamp();
+            
+            await interaction.reply({
+                embeds: [shareEmbed]
+            });
+            return;
+        } else if (action === 'stats') {
+            const stats = showcase.getRarityStats(badgesResult.badges);
+            const statsEmbed = new EmbedBuilder()
+                .setTitle('📊 Badge Collection Statistics')
+                .setDescription(`**${interaction.user.username}'s Badge Stats**`)
+                .setColor('#3498db')
+                .addFields(
+                    { name: '🏆 Total Badges', value: badgesResult.badges.length.toString(), inline: true },
+                    { name: '💎 Rarest Badge', value: badgesResult.badges.find(b => b.rarity === 'legendary')?.name || badgesResult.badges.find(b => b.rarity === 'epic')?.name || 'Common', inline: true },
+                    { name: '📅 Latest Badge', value: badgesResult.badges.sort((a, b) => new Date(b.awardedAt) - new Date(a.awardedAt))[0]?.name || 'None', inline: true }
+                );
+            
+            Object.entries(stats).forEach(([rarity, count]) => {
+                statsEmbed.addFields({
+                    name: `${showcase.getRarityEmoji(rarity)} ${rarity.toUpperCase()}`,
+                    value: count.toString(),
+                    inline: true
+                });
+            });
+            
+            await interaction.reply({
+                embeds: [statsEmbed],
+                ephemeral: true
+            });
+            return;
+        }
+        
+        const showcaseData = showcase.createShowcaseEmbed(interaction.user.id, badgesResult.badges, newTheme, newPage);
+        
+        await interaction.update({
+            embeds: [showcaseData.embed],
+            components: showcaseData.components
+        });
+        
+    } catch (error) {
+        console.error('Error handling badge showcase:', error);
+        await interaction.reply({
+            content: '❌ Failed to update badge showcase.',
             ephemeral: true
         });
     }
