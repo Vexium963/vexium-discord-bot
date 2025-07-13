@@ -343,6 +343,51 @@ async function handleGuildMessage(message) {
             }
         }
         
+        // Handle estimate command
+        if (commandName === 'estimate') {
+            const estimateCommand = message.client.commands.get('estimate');
+            if (estimateCommand) {
+                const estimateMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    },
+                    editReply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    },
+                    options: {
+                        getInteger: (name) => {
+                            if (name === 'days') return parseInt(args[0]) || 30;
+                            if (name === 'users') return parseInt(args[1]) || 10;
+                            return null;
+                        }
+                    }
+                };
+                
+                await estimateCommand.execute(estimateMockInteraction);
+                return;
+            }
+        }
+        
         // Create a mock interaction object for compatibility with existing commands
         const mockInteraction = {
             user: message.author,

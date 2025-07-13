@@ -52,13 +52,18 @@ module.exports = {
                         inline: false
                     },
                     {
-                        name: '🔧 Setup Steps',
-                        value: '1. Create/mint Vexium tokens to your treasury wallet\n2. Set up liquidity pool (typically 40% of supply)\n3. Keep 60% in treasury for bot distributions\n4. Transfer distribution tokens to treasury wallet',
+                        name: '🔧 Setup Options',
+                        value: '**Full Control (Recommended):**\n1. Create token and mint 100% to your wallet\n2. Set up liquidity (20-40% of supply)\n3. Keep remainder for treasury/distributions\n\n**Limited Budget:**\n1. Create token with smaller initial supply\n2. Mint what you can afford to treasury\n3. Expand supply later as needed',
                         inline: false
                     },
                     {
-                        name: '💡 Token Creation',
-                        value: 'When creating a token, you control the initial mint. You don\'t automatically get 100% - you need to mint tokens to your treasury wallet first.',
+                        name: '💡 Budget-Friendly Approach',
+                        value: 'Start with a smaller supply (e.g., 10M tokens) that you can fully control, then increase supply as your project grows. You control the minting process.',
+                        inline: false
+                    },
+                    {
+                        name: '⚡ Quick Start',
+                        value: 'Even 1M tokens in treasury can run the bot for months. Focus on getting any amount into treasury first, then scale up.',
                         inline: false
                     }
                 );
