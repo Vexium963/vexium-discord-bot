@@ -294,8 +294,8 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Onboarding Restart Functionality**: Users can restart onboarding after completion to experience the journey again
 
 ### July 13, 2025 - Advanced Real Estate System with Monthly Returns
-- **Monthly Business Returns**: All 6 business properties now generate monthly passive income ($15-$1200/month)
-- **Business ROI System**: Food Truck (9%), Coffee Shop (10.8%), Restaurant (12%), Tech Startup (13.2%), Real Estate Agency (14%), Investment Firm (14.4%)
+- **Monthly Business Returns**: All 6 business properties now generate monthly passive income ($3-$100/month)
+- **Balanced ROI System**: Food Truck (1.8%), Coffee Shop (1.44%), Restaurant (1.8%), Tech Startup (1.5%), Real Estate Agency (1.4%), Investment Firm (1.2%)
 - **Advanced Property Filtering**: Added /realestate filter command with category, price range, search, and sorting options
 - **Interactive Filter Buttons**: Quick filter buttons for each property category with instant results
 - **Dynamic Sorting System**: Sort properties by price (low/high) or name (A-Z) with visual feedback
