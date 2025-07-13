@@ -133,10 +133,7 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        if (customId.startsWith('select_')) {
-            await handleFieldSelection(interaction);
-            return;
-        }
+
         
         if (customId.startsWith('confirm_')) {
             await handleFieldConfirmation(interaction);
@@ -227,6 +224,12 @@ async function handleSelectMenu(interaction) {
     const customId = interaction.customId;
     
     try {
+        // Handle identity category selection
+        if (customId === 'identity_category_select') {
+            await handleIdentityCategorySelect(interaction);
+            return;
+        }
+        
         // Handle marketplace category selection
         if (customId === 'marketplace_category_select') {
             await handleMarketplaceCategorySelect(interaction);
@@ -240,18 +243,20 @@ async function handleSelectMenu(interaction) {
         }
         
         // Default response for unknown select menus
+        const { MessageFlags } = require('discord.js');
         await interaction.reply({
             content: '❌ Unknown select menu interaction.',
-            ephemeral: true
+            flags: [MessageFlags.Ephemeral]
         });
         
     } catch (error) {
         console.error('Error handling select menu:', error);
         
         try {
+            const { MessageFlags } = require('discord.js');
             await interaction.reply({
                 content: '❌ An error occurred while processing your selection.',
-                ephemeral: true
+                flags: [MessageFlags.Ephemeral]
             });
         } catch (replyError) {
             console.error('Error sending select menu error message:', replyError);
@@ -749,40 +754,42 @@ async function handleCreateIdentity(interaction) {
         .setColor('#9945ff')
         .setTimestamp();
 
-    const actionRow1 = new ActionRowBuilder()
-        .addComponents(
-            new ButtonBuilder()
-                .setCustomId('select_fullname')
+    const { StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require('discord.js');
+    
+    const selectMenu = new StringSelectMenuBuilder()
+        .setCustomId('identity_category_select')
+        .setPlaceholder('Select a category to fill out')
+        .addOptions(
+            new StringSelectMenuOptionBuilder()
                 .setLabel('Full Name')
-                .setStyle(session.fullName ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setDescription(session.fullName ? `✅ ${session.fullName}` : '❌ Not set')
+                .setValue('fullname')
                 .setEmoji('👤'),
-            new ButtonBuilder()
-                .setCustomId('select_age')
+            new StringSelectMenuOptionBuilder()
                 .setLabel('Age')
-                .setStyle(session.age ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setDescription(session.age ? `✅ ${session.age}` : '❌ Not set')
+                .setValue('age')
                 .setEmoji('🎂'),
-            new ButtonBuilder()
-                .setCustomId('select_gender')
+            new StringSelectMenuOptionBuilder()
                 .setLabel('Gender')
-                .setStyle(session.gender ? ButtonStyle.Success : ButtonStyle.Primary)
-                .setEmoji('👤')
-        );
-
-    const actionRow2 = new ActionRowBuilder()
-        .addComponents(
-            new ButtonBuilder()
-                .setCustomId('select_race')
+                .setDescription(session.gender ? `✅ ${session.gender}` : '❌ Not set')
+                .setValue('gender')
+                .setEmoji('👤'),
+            new StringSelectMenuOptionBuilder()
                 .setLabel('Race/Ethnicity')
-                .setStyle(session.race ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setDescription(session.race ? `✅ ${session.race}` : '❌ Not set')
+                .setValue('race')
                 .setEmoji('🌍'),
-            new ButtonBuilder()
-                .setCustomId('select_location')
+            new StringSelectMenuOptionBuilder()
                 .setLabel('Location')
-                .setStyle(session.location ? ButtonStyle.Success : ButtonStyle.Primary)
+                .setDescription(session.location ? `✅ ${session.location}` : '❌ Not set')
+                .setValue('location')
                 .setEmoji('📍')
         );
 
-    const actionRow3 = new ActionRowBuilder()
+    const actionRow1 = new ActionRowBuilder().addComponents(selectMenu);
+
+    const actionRow2 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
                 .setCustomId('complete_identity')
@@ -794,12 +801,12 @@ async function handleCreateIdentity(interaction) {
 
     await interaction.reply({ 
         embeds: [identityEmbed], 
-        components: [actionRow1, actionRow2, actionRow3] 
+        components: [actionRow1, actionRow2] 
     });
 }
 
-async function handleFieldSelection(interaction) {
-    const field = interaction.customId.split('_')[1]; // Extract field name from select_fieldname
+async function handleIdentityCategorySelect(interaction) {
+    const selectedValue = interaction.values[0]; // Get the selected option value
     const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
     
     const modals = {
@@ -840,7 +847,7 @@ async function handleFieldSelection(interaction) {
         }
     };
 
-    const modalConfig = modals[field];
+    const modalConfig = modals[selectedValue];
     if (!modalConfig) return;
 
     const modal = new ModalBuilder()
