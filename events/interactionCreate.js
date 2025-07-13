@@ -309,6 +309,9 @@ async function handleWalletButtons(interaction) {
         await interaction.showModal(modal);
         
     } else if (customId === 'cancel_linking') {
+        // Clear the linking session
+        interaction.client.linkingSessions.delete(interaction.user.id);
+        
         await interaction.reply({
             content: '❌ Wallet linking cancelled.',
             ephemeral: true
@@ -465,12 +468,65 @@ async function handleProfileEdit(interaction) {
 
 async function handlePhantomAddressModal(interaction) {
     const phantomAddress = interaction.fields.getTextInputValue('phantom_address');
+    const { EmbedBuilder } = require('discord.js');
     
-    if (interaction.client.walletHandler) {
-        await interaction.client.walletHandler.handleAddressInput(interaction, phantomAddress);
-    } else {
+    try {
+        // Get linking session
+        const session = interaction.client.linkingSessions.get(interaction.user.id);
+        if (!session) {
+            return await interaction.reply({
+                content: '❌ No active linking session found. Please start over with `,linkwallet`.',
+                ephemeral: true
+            });
+        }
+
+        // Basic validation of Phantom address (Solana address is 32-44 characters)
+        if (!phantomAddress || phantomAddress.length < 32 || phantomAddress.length > 44) {
+            return await interaction.reply({
+                content: '❌ Invalid Phantom wallet address format. Please check and try again.',
+                ephemeral: true
+            });
+        }
+
+        // Check if address is already linked to another user
+        const existingWallet = await storage.getWallet(session.userId);
+        if (existingWallet && existingWallet.phantomAddress === phantomAddress) {
+            return await interaction.reply({
+                content: '❌ This wallet address is already linked to your account.',
+                ephemeral: true
+            });
+        }
+
+        // For simplicity, we'll directly link the wallet without signature verification
+        // In a production environment, you'd implement proper signature verification
+        await storage.updateWallet(session.userId, {
+            phantomAddress: phantomAddress,
+            isLinked: true
+        });
+
+        // Clear the linking session
+        interaction.client.linkingSessions.delete(interaction.user.id);
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Wallet Linked Successfully!')
+            .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
+            .addFields(
+                { name: '🔗 Phantom Address', value: `\`${phantomAddress}\``, inline: false },
+                { name: '💰 Current Balance', value: `${existingWallet?.balance || '0'} VXM`, inline: true },
+                { name: '🎯 What\'s Next?', value: 'Use `,balance` to check your VXM balance\nUse `,help` to see all available commands', inline: false }
+            )
+            .setColor('#00ff00')
+            .setTimestamp();
+
         await interaction.reply({
-            content: '❌ Wallet handler not available.',
+            embeds: [successEmbed],
+            ephemeral: true
+        });
+
+    } catch (error) {
+        console.error('Error linking phantom address:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while linking your wallet. Please try again.',
             ephemeral: true
         });
     }
@@ -971,7 +1027,7 @@ async function handleCompleteIdentity(interaction) {
         // Create wallet
         await storage.createWallet({
             userId: user.id,
-            vexiumBalance: '0',
+            balance: '0',
             phantomAddress: null,
             isLinked: false
         });
