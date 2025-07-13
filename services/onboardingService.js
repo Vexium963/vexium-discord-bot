@@ -257,8 +257,10 @@ class OnboardingService {
             let completedSteps = [];
             try {
                 const stepsData = progress.stepsCompleted;
-                if (stepsData && stepsData.trim() !== '') {
+                if (stepsData && typeof stepsData === 'string' && stepsData.trim() !== '') {
                     completedSteps = JSON.parse(stepsData);
+                } else if (Array.isArray(stepsData)) {
+                    completedSteps = stepsData;
                 } else {
                     completedSteps = [];
                 }
@@ -356,27 +358,18 @@ class OnboardingService {
                 return { success: false, error: 'Badge not found' };
             }
 
-            // Check if user already has this badge by mapped name
-            const userBadges = await this.storage.getUserBadges(userId);
-            const badgeNameMapping = {
-                'Early Adopter': 'Early Adopter',
-                'Profile Creator': 'Welcome Explorer',
-                'Daily Claimer': 'First Steps',
-                'Hard Worker': 'Worker Bee',
-                'Banker': 'Banker',
-                'Saver': 'Market Explorer',
-                'Explorer': 'Market Explorer',
-                'Blockchain User': 'Security Conscious',
-                'Vexium Master': 'Onboarding Complete'
-            };
-            
-            const mappedName = badgeNameMapping[badge.name] || badge.name;
-            if (userBadges.some(b => b.badge && b.badge.name === mappedName)) {
-                return { success: false, error: 'Badge already awarded', alreadyEarned: true };
+            // Check if user already has this badge by database ID
+            const badgeIdNumber = await this.findBadgeIdByName(badge.name);
+            if (badgeIdNumber) {
+                const userBadges = await this.storage.getUserBadges(userId);
+                const alreadyHasBadge = userBadges.some(b => b.badgeId === badgeIdNumber);
+                
+                if (alreadyHasBadge) {
+                    return { success: false, error: 'Badge already awarded', alreadyEarned: true };
+                }
             }
 
-            // Award badge - find badge by name in database
-            const badgeIdNumber = await this.findBadgeIdByName(badge.name);
+            // Award badge using the ID we already found
             if (badgeIdNumber) {
                 await this.storage.awardBadge(userId, badgeIdNumber);
                 console.log(`✅ Badge awarded: ${badge.name} (ID: ${badgeIdNumber}) to user ${userId}`);

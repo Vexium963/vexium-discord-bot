@@ -710,6 +710,42 @@ class DatabaseStorage {
     async getAllBadges() {
         return await db.select().from(achievementBadges).orderBy(achievementBadges.rarity, achievementBadges.name);
     }
+
+    // Milestone tracking for sparkle effects
+    async getUserMilestone(userId, milestoneType) {
+        try {
+            // Use a simple approach - check if user has completed this milestone type
+            const [milestone] = await db.select()
+                .from(userAchievementBadges)
+                .innerJoin(achievementBadges, eq(userAchievementBadges.badgeId, achievementBadges.id))
+                .where(and(
+                    eq(userAchievementBadges.userId, userId),
+                    eq(achievementBadges.category, milestoneType)
+                ))
+                .limit(1);
+            
+            return milestone;
+        } catch (error) {
+            console.error('Error getting user milestone:', error);
+            return null;
+        }
+    }
+
+    async recordMilestone(userId, milestoneType) {
+        try {
+            // Record milestone completion by awarding the appropriate badge
+            const badge = await db.select()
+                .from(achievementBadges)
+                .where(eq(achievementBadges.category, milestoneType))
+                .limit(1);
+            
+            if (badge.length > 0) {
+                await this.awardBadge(userId, badge[0].id);
+            }
+        } catch (error) {
+            console.error('Error recording milestone:', error);
+        }
+    }
 }
 
 const storage = new DatabaseStorage();
