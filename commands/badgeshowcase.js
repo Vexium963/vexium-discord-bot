@@ -38,18 +38,7 @@ module.exports = {
             });
         }
 
-        // Get actual onboarding badges (only true onboarding step badges)
-        const onboardingBadges = badgesResult.badges.filter(badge => 
-            badge.name.toLowerCase().includes('onboarding') || 
-            badge.name.toLowerCase().includes('first step') ||
-            badge.name.toLowerCase().includes('beginner') ||
-            badge.name.toLowerCase().includes('welcome')
-        );
-
-        // Get profile badges (all earned badges including banker, early adopter, etc.)
-        const profileBadges = badgesResult.badges;
-
-        // Map onboarding badges to alta drone emojis
+        // Map all badges to alta drone emojis
         const altaDroneEmojis = [
             '<a:alta_non_binary_drone:1394053332066238539>',
             '<a:alta_lava_drone:1394053406078926970>',
@@ -62,42 +51,22 @@ module.exports = {
         ];
 
         const embed = new EmbedBuilder()
-            .setTitle('Badge Showcase <a:SparkleStars:1394051209580773396>')
+            .setTitle('Badge Showcase <a:diamond:1394056358420283392>')
             .setColor('#ffd700')
             .setThumbnail(interaction.user.displayAvatarURL())
             .setTimestamp();
 
-        // Onboarding Badges section
-        let onboardingText = '';
-        if (onboardingBadges.length > 0) {
-            onboardingText = onboardingBadges.map((badge, index) => {
+        // Show all badges with alta drone emojis
+        let badgeText = '';
+        if (badgesResult.badges.length > 0) {
+            badgeText = badgesResult.badges.map((badge, index) => {
                 return altaDroneEmojis[index % altaDroneEmojis.length];
             }).join(' ');
         } else {
-            onboardingText = 'No onboarding badges earned yet';
+            badgeText = 'No badges earned yet';
         }
 
-        embed.addFields({
-            name: 'Onboarding Badges',
-            value: onboardingText,
-            inline: false
-        });
-
-        // Profile Badges section - use alta drone emojis for profile badges too
-        let profileText = '';
-        if (profileBadges.length > 0) {
-            profileText = profileBadges.map((badge, index) => {
-                return altaDroneEmojis[index % altaDroneEmojis.length];
-            }).join(' ');
-        } else {
-            profileText = 'No profile badges earned yet';
-        }
-
-        embed.addFields({
-            name: 'Profile Badges',
-            value: profileText,
-            inline: false
-        });
+        embed.setDescription(badgeText);
 
         // Add progress bar
         const totalBadges = badgesResult.badges.length;
@@ -110,7 +79,7 @@ module.exports = {
         const progressBar = '▓'.repeat(filledBars) + '░'.repeat(emptyBars);
 
         embed.addFields({
-            name: 'Badge Collection Progress',
+            name: 'Progress',
             value: `\`\`\`\n${progressBar}\`\`\`\n**${totalBadges}/${totalAvailableBadges} badges collected (${progressPercentage}%)**`,
             inline: false
         });
