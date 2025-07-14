@@ -46,20 +46,31 @@ for (const file of eventFiles) {
     }
 }
 
-// Handle Slash Command Execution
+// Handle Slash Command Execution with Auto-Fixer Integration
 client.on('interactionCreate', async interaction => {
     if (!interaction.isChatInputCommand()) return;
 
     const command = client.commands.get(interaction.commandName);
     if (!command) return;
 
+    // Track command execution with auto-fixer
+    if (client.autoFixer) {
+        client.autoFixer.trackCommandExecution(interaction);
+    }
+
     try {
         await command.execute(interaction);
+        
+        // Clear timeout on successful execution
+        if (client.autoFixer) {
+            client.autoFixer.clearCommandTimeout(interaction);
+        }
     } catch (error) {
         console.error(`❌ Error in ${interaction.commandName}:`, error);
         
-        // Auto-fixer will handle this error
+        // Clear timeout on error
         if (client.autoFixer) {
+            client.autoFixer.clearCommandTimeout(interaction);
             client.autoFixer.handleCommandError(interaction, error);
         } else {
             // Fallback error handling
@@ -454,6 +465,19 @@ async function loginWithRetry(maxRetries = 5) {
 
 // Start bot with retry mechanism
 loginWithRetry();
+
+// Initialize auto-fixer health monitoring after bot is ready
+client.once('ready', () => {
+    console.log('🔧 Auto-Fixer: Starting health monitoring...');
+    
+    // Log initial bot statistics
+    console.log('=== Auto-Fixer Bot Health Report ===');
+    console.log('Bot Status: Online');
+    console.log('Guilds:', client.guilds.cache.size);
+    console.log('Commands:', client.commands.size);
+    console.log('Auto-Fixer: Active');
+    console.log('=====================================');
+});
 
 // Self-ping to keep Replit alive (every 5 minutes)
 setInterval(() => {

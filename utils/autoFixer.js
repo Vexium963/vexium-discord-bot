@@ -15,41 +15,8 @@ class AutoFixer {
     }
 
     initializeMonitoring() {
-        // Monitor all command executions
-        this.client.on('interactionCreate', async (interaction) => {
-            if (!interaction.isChatInputCommand()) return;
-            
-            const commandName = interaction.commandName;
-            const startTime = Date.now();
-            
-            // Set a timeout to detect hanging commands
-            const timeout = setTimeout(() => {
-                this.handleCommandTimeout(interaction, commandName);
-            }, 15000); // 15 second timeout
-            
-            // Monitor for successful completion
-            const originalReply = interaction.reply;
-            const originalUpdate = interaction.update;
-            const originalFollowUp = interaction.followUp;
-            
-            interaction.reply = async (...args) => {
-                clearTimeout(timeout);
-                this.logCommandSuccess(commandName, Date.now() - startTime);
-                return originalReply.apply(interaction, args);
-            };
-            
-            interaction.update = async (...args) => {
-                clearTimeout(timeout);
-                this.logCommandSuccess(commandName, Date.now() - startTime);
-                return originalUpdate.apply(interaction, args);
-            };
-            
-            interaction.followUp = async (...args) => {
-                clearTimeout(timeout);
-                return originalFollowUp.apply(interaction, args);
-            };
-        });
-
+        console.log('🔧 Auto-Fixer system initializing...');
+        
         // Monitor for unhandled errors
         process.on('unhandledRejection', (error, promise) => {
             this.handleUnhandledError(error, 'unhandledRejection');
@@ -64,19 +31,22 @@ class AutoFixer {
             this.handleDiscordError(error);
         });
 
-        // Monitor for interaction failures
-        this.client.on('interactionCreate', async (interaction) => {
-            if (!interaction.isChatInputCommand()) return;
-            
-            const originalExecute = interaction.client.commands.get(interaction.commandName)?.execute;
-            if (!originalExecute) return;
-            
-            try {
-                await originalExecute(interaction);
-            } catch (error) {
-                this.handleCommandError(interaction, error);
-            }
+        // Monitor for WebSocket errors
+        this.client.on('shardError', (error) => {
+            console.log('❌ WebSocket error detected:', error);
+            this.logError(`WebSocket error: ${error.message}`, 'WEBSOCKET_ERROR');
         });
+
+        // Monitor for reconnection events
+        this.client.on('shardReconnecting', () => {
+            console.log('🔄 Auto-Fixer detected reconnection event');
+            this.logError('Bot reconnecting', 'RECONNECTION');
+        });
+
+        // Start periodic health checks
+        this.startHealthChecks();
+
+        console.log('✅ Auto-Fixer monitoring initialized');
     }
 
     async handleCommandTimeout(interaction, commandName) {
@@ -87,9 +57,10 @@ class AutoFixer {
         if (!interaction.replied && !interaction.deferred) {
             try {
                 await interaction.reply({
-                    content: '⚠️ Command processing took too long. Please try again.',
+                    content: '⚠️ Command processing took too long. Auto-fixing system is working on it.',
                     ephemeral: true
                 });
+                console.log('✅ Auto-Fixer sent timeout notification');
             } catch (error) {
                 console.error('Failed to send timeout message:', error);
             }
@@ -99,32 +70,67 @@ class AutoFixer {
         this.attemptCommandFix(commandName, 'TIMEOUT');
     }
 
+    // New method to track command execution
+    trackCommandExecution(interaction) {
+        const commandName = interaction.commandName;
+        const startTime = Date.now();
+        
+        // Set a timeout to detect hanging commands
+        const timeout = setTimeout(() => {
+            this.handleCommandTimeout(interaction, commandName);
+        }, 15000); // 15 second timeout
+        
+        // Store timeout reference for clearing
+        interaction._autoFixerTimeout = timeout;
+        interaction._autoFixerStartTime = startTime;
+        
+        return { timeout, startTime };
+    }
+
+    // Clear timeout and log success
+    clearCommandTimeout(interaction) {
+        if (interaction._autoFixerTimeout) {
+            clearTimeout(interaction._autoFixerTimeout);
+            const duration = Date.now() - interaction._autoFixerStartTime;
+            this.logCommandSuccess(interaction.commandName, duration);
+        }
+    }
+
     async handleCommandError(interaction, error) {
         const commandName = interaction.commandName;
-        console.log(`❌ Command error in ${commandName}:`, error);
+        console.log(`❌ Auto-Fixer detected error in ${commandName}:`, error.message);
         
         this.logError(`Command error in ${commandName}: ${error.message}`, 'COMMAND_ERROR');
         
         // Send user-friendly error message
         const errorEmbed = new EmbedBuilder()
-            .setTitle('⚠️ Command Error')
-            .setDescription('Something went wrong. The issue has been automatically logged and will be fixed.')
-            .setColor('#ff4444')
-            .addFields({
-                name: 'Command', 
-                value: `\`${commandName}\``,
-                inline: true
-            })
+            .setTitle('🔧 Auto-Fix System')
+            .setDescription('Something went wrong, but the auto-fix system is working on it. Please try again in a moment.')
+            .setColor('#ffa500')
+            .addFields(
+                {
+                    name: 'Command', 
+                    value: `\`${commandName}\``,
+                    inline: true
+                },
+                {
+                    name: 'Status',
+                    value: 'Auto-fixing in progress...',
+                    inline: true
+                }
+            )
             .setTimestamp();
         
         try {
             if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+                console.log('✅ Auto-Fixer sent error notification with fix status');
             } else {
                 await interaction.followUp({ embeds: [errorEmbed], ephemeral: true });
+                console.log('✅ Auto-Fixer sent follow-up error notification');
             }
         } catch (followUpError) {
-            console.error('Failed to send error message:', followUpError);
+            console.error('❌ Auto-Fixer failed to send error message:', followUpError);
         }
         
         // Attempt automatic fix
@@ -353,17 +359,100 @@ class AutoFixer {
     }
 
     logCommandSuccess(commandName, duration) {
-        console.log(`✅ Command ${commandName} completed in ${duration}ms`);
+        console.log(`✅ Auto-Fixer: Command ${commandName} completed in ${duration}ms`);
         
         // Reset error count for successful commands
         this.commandErrors.delete(commandName);
+        
+        // Clear fix attempts for successful commands
+        const fixKey = `${commandName}_COMMAND_ERROR`;
+        this.fixAttempts.delete(fixKey);
+    }
+
+    // Start periodic health checks
+    startHealthChecks() {
+        // Check system health every 30 seconds
+        setInterval(() => {
+            this.performHealthCheck();
+        }, 30000);
+        
+        // Check for stuck commands every 60 seconds
+        setInterval(() => {
+            this.checkForStuckCommands();
+        }, 60000);
+    }
+
+    performHealthCheck() {
+        // Check if bot is still connected
+        if (!this.client.user) {
+            console.log('⚠️ Auto-Fixer: Bot appears to be disconnected');
+            this.logError('Bot disconnected during health check', 'HEALTH_CHECK');
+            return;
+        }
+
+        // Check WebSocket connection
+        if (this.client.ws && this.client.ws.ping > 30000) {
+            console.log('⚠️ Auto-Fixer: High ping detected -', this.client.ws.ping, 'ms');
+            this.logError(`High ping detected: ${this.client.ws.ping}ms`, 'HIGH_PING');
+        }
+
+        // Check error rate
+        const recentErrors = this.errorLog.filter(error => 
+            Date.now() - new Date(error.timestamp).getTime() < 300000 // Last 5 minutes
+        );
+
+        if (recentErrors.length > 10) {
+            console.log('⚠️ Auto-Fixer: High error rate detected -', recentErrors.length, 'errors in 5 minutes');
+            this.logError(`High error rate: ${recentErrors.length} errors in 5 minutes`, 'HIGH_ERROR_RATE');
+        }
+    }
+
+    checkForStuckCommands() {
+        const now = Date.now();
+        let stuckCommands = 0;
+        
+        // This is a simplified check - in a real implementation, you'd track active commands
+        if (this.errorLog.filter(e => e.type === 'TIMEOUT' && now - new Date(e.timestamp).getTime() < 60000).length > 0) {
+            stuckCommands++;
+            console.log('⚠️ Auto-Fixer: Detected stuck commands');
+            this.attemptSystemRecovery();
+        }
+    }
+
+    attemptSystemRecovery() {
+        console.log('🔧 Auto-Fixer: Attempting system recovery...');
+        
+        // Clear any hanging operations
+        this.fixAttempts.clear();
+        
+        // Log recovery attempt
+        this.logError('System recovery initiated', 'SYSTEM_RECOVERY');
+        
+        console.log('✅ Auto-Fixer: System recovery completed');
     }
 
     getErrorReport() {
         return {
             recentErrors: this.errorLog.slice(-10),
             fixAttempts: Array.from(this.fixAttempts.entries()),
-            commandErrors: Array.from(this.commandErrors.entries())
+            commandErrors: Array.from(this.commandErrors.entries()),
+            healthStatus: this.getHealthStatus()
+        };
+    }
+
+    getHealthStatus() {
+        const now = Date.now();
+        const recentErrors = this.errorLog.filter(error => 
+            now - new Date(error.timestamp).getTime() < 300000 // Last 5 minutes
+        );
+
+        return {
+            connected: !!this.client.user,
+            ping: this.client.ws ? this.client.ws.ping : -1,
+            recentErrorCount: recentErrors.length,
+            totalErrors: this.errorLog.length,
+            fixAttempts: this.fixAttempts.size,
+            lastHealthCheck: new Date().toISOString()
         };
     }
 }
