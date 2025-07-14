@@ -90,12 +90,36 @@ class AutoFixer {
         return { timeout, startTime };
     }
 
+    trackButtonInteraction(interaction) {
+        const customId = interaction.customId;
+        const startTime = Date.now();
+        
+        // Set a timeout to detect hanging button interactions
+        const timeout = setTimeout(() => {
+            this.handleButtonTimeout(interaction, customId);
+        }, this.buttonTimeout || 10000); // 10 second timeout for buttons
+        
+        // Store timeout reference for clearing
+        interaction._autoFixerButtonTimeout = timeout;
+        interaction._autoFixerButtonStartTime = startTime;
+        
+        return { timeout, startTime };
+    }
+
     // Clear timeout and log success
     clearCommandTimeout(interaction) {
         if (interaction._autoFixerTimeout) {
             clearTimeout(interaction._autoFixerTimeout);
             const duration = Date.now() - interaction._autoFixerStartTime;
             this.logCommandSuccess(interaction.commandName, duration);
+        }
+    }
+
+    clearButtonTimeout(interaction) {
+        if (interaction._autoFixerButtonTimeout) {
+            clearTimeout(interaction._autoFixerButtonTimeout);
+            const duration = Date.now() - interaction._autoFixerButtonStartTime;
+            this.logButtonSuccess(interaction.customId, duration);
         }
     }
 

@@ -230,9 +230,33 @@ async function handleButtonInteraction(interaction) {
     // console.log('Button interaction detected:', customId);
     
     try {
+        // Track button interaction for auto-fixer
+        if (interaction.client.autoFixer) {
+            const buttonTracking = interaction.client.autoFixer.trackButtonInteraction(interaction);
+            interaction._autoFixerButtonTimeout = buttonTracking.timeout;
+            interaction._autoFixerButtonStartTime = buttonTracking.startTime;
+        }
+        
+        // Handle Error Mascot buttons first
+        if (customId.startsWith('mascot_')) {
+            const ErrorMascot = require('../utils/errorMascot');
+            const mascot = new ErrorMascot();
+            await mascot.handleMascotInteraction(interaction);
+            
+            // Clear button timeout on success
+            if (interaction.client.autoFixer) {
+                interaction.client.autoFixer.clearButtonTimeout(interaction);
+            }
+            return;
+        }
         // Handle help command buttons
         if (customId.startsWith('help_')) {
             await handleHelpButtons(interaction);
+            
+            // Clear button timeout on success
+            if (interaction.client.autoFixer) {
+                interaction.client.autoFixer.clearButtonTimeout(interaction);
+            }
             return;
         }
         
@@ -241,6 +265,11 @@ async function handleButtonInteraction(interaction) {
             const workCommand = interaction.client.commands.get('work');
             if (workCommand && workCommand.handleWorkButton) {
                 await workCommand.handleWorkButton(interaction);
+                
+                // Clear button timeout on success
+                if (interaction.client.autoFixer) {
+                    interaction.client.autoFixer.clearButtonTimeout(interaction);
+                }
             }
             return;
         }
@@ -378,6 +407,20 @@ async function handleButtonInteraction(interaction) {
             await interaction.client.confettiCannon.handleConfettiInteraction(interaction);
             return;
         }
+
+        // Handle mascot demo buttons
+        if (customId.startsWith('demo_')) {
+            const mascotDemoCommand = interaction.client.commands.get('mascot-demo');
+            if (mascotDemoCommand && mascotDemoCommand.handleMascotDemoButton) {
+                await mascotDemoCommand.handleMascotDemoButton(interaction);
+                
+                // Clear button timeout on success
+                if (interaction.client.autoFixer) {
+                    interaction.client.autoFixer.clearButtonTimeout(interaction);
+                }
+            }
+            return;
+        }
         
 
         
@@ -401,14 +444,28 @@ async function handleButtonInteraction(interaction) {
     } catch (error) {
         console.error('Error handling button interaction:', error);
         
-        try {
-            const { MessageFlags } = require('discord.js');
-            await interaction.reply({
-                content: '❌ An error occurred while processing your request.',
-                flags: [MessageFlags.Ephemeral]
-            });
-        } catch (replyError) {
-            console.error('Error sending button error message:', replyError);
+        // Let auto-fixer handle button errors
+        if (interaction.client.autoFixer) {
+            await interaction.client.autoFixer.handleButtonError(interaction, error);
+        } else {
+            // Use Error Mascot for fallback
+            const ErrorMascot = require('../utils/errorMascot');
+            try {
+                await ErrorMascot.sendGenericError(interaction, `Button:${customId}`, error.message);
+            } catch (mascotError) {
+                console.error('Error sending mascot error:', mascotError);
+                
+                // Final fallback
+                try {
+                    const { MessageFlags } = require('discord.js');
+                    await interaction.reply({
+                        content: '❌ An error occurred while processing your request.',
+                        flags: [MessageFlags.Ephemeral]
+                    });
+                } catch (replyError) {
+                    console.error('Error sending button error message:', replyError);
+                }
+            }
         }
     }
 }
