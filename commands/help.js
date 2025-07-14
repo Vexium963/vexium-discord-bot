@@ -42,52 +42,27 @@ async function showMainHelp(interaction) {
         .addFields(
             {
                 name: '💰 **ECONOMY SUITE**',
-                value: '**Daily Rewards:** /daily\n**Work Activities:** /work\n**Balance Check:** /economy\n**Wallet Balance:** /walletbalance',
-                inline: false
-            },
-            {
-                name: '\u200b',
-                value: '\u200b',
+                value: '**Daily Rewards:** /daily\n**Work Activities:** /work\n**Balance Check:** /economy\n**Wallet Balance:** /walletbalance\n\u200b',
                 inline: false
             },
             {
                 name: '🏦 **BANKING SUITE**',
-                value: '**Account View:** /acc\n**Deposits:** /deposit\n**Withdrawals:** /withdraw\n**Investments:** /invest',
-                inline: false
-            },
-            {
-                name: '\u200b',
-                value: '\u200b',
+                value: '**Account View:** /acc\n**Deposits:** /deposit\n**Withdrawals:** /withdraw\n**Investments:** /invest\n\u200b',
                 inline: false
             },
             {
                 name: '🛒 **MARKETPLACE**',
-                value: '**Item Trading:** /marketplace\n**NFT Market:** /nft\n**Real Estate:** /realestate\n**Auctions:** Available',
-                inline: false
-            },
-            {
-                name: '\u200b',
-                value: '\u200b',
+                value: '**Item Trading:** /marketplace\n**NFT Market:** /nft\n**Real Estate:** /realestate\n**Auctions:** Available\n\u200b',
                 inline: false
             },
             {
                 name: '👤 **PROFILE SYSTEM**',
-                value: '**Profile View:** /profile\n**Wallet Link:** /linkwallet\n**Customization:** Available\n**Badges:** Earned',
-                inline: false
-            },
-            {
-                name: '\u200b',
-                value: '\u200b',
+                value: '**Profile View:** /profile\n**Wallet Link:** /linkwallet\n**Customization:** Available\n**Badges:** Earned\n\u200b',
                 inline: false
             },
             {
                 name: '🎯 **RISK ACTIVITIES**',
-                value: '**Rob Users:** /rob\n**Steal Items:** /steal\n**Money Laundering:** /launder\n**Heists:** /heist',
-                inline: false
-            },
-            {
-                name: '\u200b',
-                value: '\u200b',
+                value: '**Rob Users:** /rob\n**Steal Items:** /steal\n**Money Laundering:** /launder\n**Heists:** /heist\n\u200b',
                 inline: false
             },
             {
