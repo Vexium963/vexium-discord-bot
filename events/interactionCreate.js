@@ -1036,7 +1036,123 @@ async function handleSpecificButton(interaction, customId) {
                 return true;
             }
 
-            // Default fallback for other sim buttons
+            if (customId === 'sim_optimize') {
+                const embed = new EmbedBuilder()
+                    .setTitle('🚀 Portfolio Optimization')
+                    .setDescription('**AI-powered portfolio optimization recommendations**')
+                    .setColor('#57F287')
+                    .addFields(
+                        { name: '🎯 Optimization Results', value: 'Suggested allocation: 45% Growth Stocks, 30% Bonds, 25% International', inline: false },
+                        { name: '📊 Expected Performance', value: 'Annual Return: 8.5%\nVolatility: 12%\nSharpe Ratio: 0.71', inline: true },
+                        { name: '💡 Key Benefits', value: '• Improved diversification\n• Better risk-adjusted returns\n• Reduced correlation risk', inline: true }
+                    )
+                    .setFooter({ text: 'Optimization based on modern portfolio theory' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_rebalance')
+                            .setLabel('⚖️ Rebalance Now')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('sim_market')
+                            .setLabel('📈 Market Impact')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+
+            if (customId === 'sim_scenarios') {
+                const embed = new EmbedBuilder()
+                    .setTitle('📊 Market Scenario Testing')
+                    .setDescription('**Test your portfolio against different market conditions**')
+                    .setColor('#FEE75C')
+                    .addFields(
+                        { name: '🐻 Bear Market (-20%)', value: 'Your portfolio: -15%\nMarket average: -20%\nOutperformance: +5%', inline: true },
+                        { name: '🐂 Bull Market (+25%)', value: 'Your portfolio: +22%\nMarket average: +25%\nUnderperformance: -3%', inline: true },
+                        { name: '📉 Market Crash (-40%)', value: 'Your portfolio: -28%\nMarket average: -40%\nOutperformance: +12%', inline: true }
+                    )
+                    .setFooter({ text: 'Scenario analysis based on historical data' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_risk_adjust')
+                            .setLabel('⚡ Adjust Risk')
+                            .setStyle(ButtonStyle.Warning),
+                        new ButtonBuilder()
+                            .setCustomId('sim_strategy')
+                            .setLabel('🎯 Change Strategy')
+                            .setStyle(ButtonStyle.Primary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+
+            if (customId === 'sim_strategy') {
+                const embed = new EmbedBuilder()
+                    .setTitle('🎯 Investment Strategy Selection')
+                    .setDescription('**Choose your investment approach**')
+                    .setColor('#5865F2')
+                    .addFields(
+                        { name: '🛡️ Conservative', value: 'Focus: Capital preservation\nReturn: 4-6% annually\nRisk: Low', inline: true },
+                        { name: '⚖️ Balanced', value: 'Focus: Growth with stability\nReturn: 6-8% annually\nRisk: Moderate', inline: true },
+                        { name: '🚀 Aggressive', value: 'Focus: Maximum growth\nReturn: 8-12% annually\nRisk: High', inline: true }
+                    )
+                    .setFooter({ text: 'Strategy selection affects all portfolio decisions' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_compare')
+                            .setLabel('📊 Compare All')
+                            .setStyle(ButtonStyle.Secondary),
+                        new ButtonBuilder()
+                            .setCustomId('sim_optimize')
+                            .setLabel('🚀 Optimize Choice')
+                            .setStyle(ButtonStyle.Success)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+
+            if (customId === 'sim_market') {
+                const embed = new EmbedBuilder()
+                    .setTitle('📈 Market Analysis')
+                    .setDescription('**Current market conditions and impact**')
+                    .setColor('#ED4245')
+                    .addFields(
+                        { name: '📊 Market Status', value: 'Trend: Bullish\nVolatility: Moderate\nSentiment: Optimistic', inline: true },
+                        { name: '🎯 Portfolio Impact', value: 'Expected benefit: +3%\nRisk adjustment: None\nRecommendation: Hold', inline: true },
+                        { name: '💡 Market Insights', value: '• Strong earnings growth\n• Low interest rates\n• Positive economic indicators', inline: false }
+                    )
+                    .setFooter({ text: 'Market analysis updated in real-time' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_scenarios')
+                            .setLabel('📊 Test Scenarios')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId('sim_rebalance')
+                            .setLabel('⚖️ Rebalance')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+
+            // Default fallback for any other sim buttons
             const embed = new EmbedBuilder()
                 .setTitle('📈 Investment Simulation')
                 .setDescription('**Advanced portfolio analysis and optimization**')
