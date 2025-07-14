@@ -2087,8 +2087,23 @@ async function handleLeaderboardCategorySelect(interaction) {
     try {
         const selectedCategory = interaction.values[0];
         
-        // Defer the interaction to avoid timeout
-        await interaction.deferReply({ ephemeral: true });
+        // Check if interaction is already expired (Discord has 3 second timeout)
+        if (Date.now() - interaction.createdTimestamp > 2500) {
+            console.log('⚠️ Interaction expired, skipping leaderboard category response');
+            return;
+        }
+        
+        // Try to defer the interaction, but handle timeout gracefully
+        try {
+            await interaction.deferReply({ ephemeral: true });
+        } catch (deferError) {
+            // If interaction is already expired, just log and return
+            if (deferError.code === 10062) {
+                console.log('⚠️ Interaction already expired, cannot defer leaderboard category response');
+                return;
+            }
+            throw deferError;
+        }
         
         // Parse the custom ID to get period and page
         const customIdParts = interaction.customId.split('_');
@@ -2123,21 +2138,33 @@ async function handleLeaderboardCategorySelect(interaction) {
             )
             .setTimestamp();
         
-        await interaction.followUp({
-            embeds: [embed],
-            ephemeral: true
-        });
+        try {
+            await interaction.followUp({
+                embeds: [embed],
+                ephemeral: true
+            });
+        } catch (followUpError) {
+            // If follow up fails due to expired interaction, just log it
+            if (followUpError.code === 'InteractionNotReplied') {
+                console.log('⚠️ Interaction expired before follow up could be sent');
+                return;
+            }
+            throw followUpError;
+        }
         
     } catch (error) {
         console.error('Error handling leaderboard category select:', error);
         
-        try {
-            await interaction.followUp({
-                content: '❌ There was an error processing your category selection. Please try again.',
-                ephemeral: true
-            });
-        } catch (followUpError) {
-            console.error('Error sending leaderboard category error message:', followUpError);
+        // Only try to send error message if interaction is still valid
+        if (interaction.deferred || interaction.replied) {
+            try {
+                await interaction.followUp({
+                    content: '❌ There was an error processing your category selection. Please try again.',
+                    ephemeral: true
+                });
+            } catch (followUpError) {
+                console.error('Error sending leaderboard category error message:', followUpError);
+            }
         }
     }
 }

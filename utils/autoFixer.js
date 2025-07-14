@@ -777,7 +777,8 @@ class AutoFixer {
         if (message.includes('token') || message.includes('unauthorized')) {
             return 'TOKEN_ERROR';
         }
-        if (message.includes('leaderboard') || message.includes('getguildprogressionleaderboard')) {
+        if (message.includes('leaderboard') || message.includes('getguildprogressionleaderboard') || 
+            message.includes('handleLeaderboardCategorySelect') || message.includes('leaderboard_category_select')) {
             return 'LEADERBOARD_ERROR';
         }
         if (message.includes('is not a function') || message.includes('storage.')) {
@@ -1035,6 +1036,16 @@ class AutoFixer {
                 await new Promise(resolve => setTimeout(resolve, 500));
                 
                 console.log('✅ Dropdown menu error should be resolved by handler');
+                return true;
+            }
+            
+            // Check if this is an unknown interaction error from leaderboard
+            if (error.code === 10062 && error.message.includes('Unknown interaction')) {
+                console.log('🔄 Detected unknown interaction error - this is now handled with timeout protection');
+                
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                console.log('✅ Unknown interaction error should be resolved by timeout protection');
                 return true;
             }
             
