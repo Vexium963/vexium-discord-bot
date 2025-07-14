@@ -88,12 +88,11 @@ async function checkUserAccess(userId, commandName) {
             'soundtest': 'marketplace_visit',
             'demo': 'marketplace_visit',
             'skeleton': 'marketplace_visit',
-            'purge': 'marketplace_visit',
             'reset-onboarding': 'marketplace_visit'
         };
         
         // Always allow wallet linking and profile commands (including deletion)
-        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile'];
+        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile', 'purge'];
         if (alwaysAllowedAfterProfile.includes(commandName)) {
             return { allowed: true };
         }
@@ -358,6 +357,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle profile form button
+        if (customId === 'open_profile_form') {
+            await handleOpenProfileForm(interaction);
+            return;
+        }
+        
         // Handle account deletion buttons
         if (customId === 'confirm_account_deletion' || customId === 'cancel_account_deletion') {
             await handleAccountDeletion(interaction);
@@ -422,6 +427,12 @@ async function handleModalSubmit(interaction) {
         // Handle verification modal
         if (customId === 'verification_modal') {
             await handleVerificationModal(interaction);
+            return;
+        }
+        
+        // Handle new simplified profile modal
+        if (customId === 'simple_profile_modal') {
+            await handleSimpleProfileModal(interaction);
             return;
         }
         
@@ -1004,8 +1015,8 @@ async function handleAccountDeletion(interaction) {
 
         if (customId === 'confirm_account_deletion') {
             // Verify session has userId
-            if (!session.userId) {
-                console.error('Session missing userId:', session);
+            if (!session || !session.userId) {
+                console.error('Session missing or invalid:', session);
                 return await interaction.reply({
                     content: '❌ Invalid session. Please start over with `,profile delete`.',
                     ephemeral: true
@@ -1047,16 +1058,17 @@ async function handleAccountDeletion(interaction) {
     }
 }
 
-async function handleStartVerification(interaction) {
+// New simplified profile form handler
+async function handleOpenProfileForm(interaction) {
     const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
     
     const modal = new ModalBuilder()
-        .setCustomId('verification_modal')
-        .setTitle('🔒 Account Verification');
+        .setCustomId('simple_profile_modal')
+        .setTitle('🚀 Create Your Profile');
 
     const fullNameInput = new TextInputBuilder()
         .setCustomId('full_name')
-        .setLabel('Full Name (First & Last)')
+        .setLabel('Full Name')
         .setStyle(TextInputStyle.Short)
         .setPlaceholder('Enter your full name')
         .setRequired(true);
@@ -1068,36 +1080,99 @@ async function handleStartVerification(interaction) {
         .setPlaceholder('Enter your age')
         .setRequired(true);
 
-    const genderInput = new TextInputBuilder()
-        .setCustomId('gender')
-        .setLabel('Gender')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your gender')
-        .setRequired(true);
-
-    const raceInput = new TextInputBuilder()
-        .setCustomId('race')
-        .setLabel('Race/Ethnicity')
-        .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your race/ethnicity')
-        .setRequired(true);
-
     const locationInput = new TextInputBuilder()
         .setCustomId('location')
-        .setLabel('Location (City, State/Country)')
+        .setLabel('Location')
         .setStyle(TextInputStyle.Short)
-        .setPlaceholder('Enter your location')
+        .setPlaceholder('City, State/Country')
         .setRequired(true);
 
     const firstActionRow = new ActionRowBuilder().addComponents(fullNameInput);
     const secondActionRow = new ActionRowBuilder().addComponents(ageInput);
-    const thirdActionRow = new ActionRowBuilder().addComponents(genderInput);
-    const fourthActionRow = new ActionRowBuilder().addComponents(raceInput);
-    const fifthActionRow = new ActionRowBuilder().addComponents(locationInput);
+    const thirdActionRow = new ActionRowBuilder().addComponents(locationInput);
 
-    modal.addComponents(firstActionRow, secondActionRow, thirdActionRow, fourthActionRow, fifthActionRow);
+    modal.addComponents(firstActionRow, secondActionRow, thirdActionRow);
 
     await interaction.showModal(modal);
+}
+
+// Handle the simplified profile modal submission
+async function handleSimpleProfileModal(interaction) {
+    try {
+        const fullName = interaction.fields.getTextInputValue('full_name');
+        const age = interaction.fields.getTextInputValue('age');
+        const location = interaction.fields.getTextInputValue('location');
+
+        // Validate age is a number
+        const ageNum = parseInt(age);
+        if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
+            return await interaction.reply({
+                content: '❌ Please enter a valid age between 1 and 120.',
+                ephemeral: true
+            });
+        }
+
+        // Get user
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found. Please try again.',
+                ephemeral: true
+            });
+        }
+
+        // Create profile with simplified data
+        await storage.createProfile({
+            userId: user.id,
+            fullName,
+            age: ageNum,
+            gender: 'Not specified', // Default value
+            race: 'Not specified', // Default value
+            location,
+            isVerified: false
+        });
+
+        const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Profile Created Successfully!')
+            .setDescription('Your Vexium profile has been created. Let\'s get you set up with a wallet.')
+            .addFields(
+                { name: '👤 Name', value: fullName, inline: true },
+                { name: '🎂 Age', value: age, inline: true },
+                { name: '📍 Location', value: location, inline: true },
+                { name: '🚀 Next Step', value: 'Link your Phantom wallet or skip to continue', inline: false }
+            )
+            .setColor('#5865F2')
+            .setThumbnail(interaction.user.displayAvatarURL())
+            .setTimestamp();
+
+        const walletRow = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('enter_phantom_address')
+                    .setLabel('Link Phantom Wallet')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('👛'),
+                new ButtonBuilder()
+                    .setCustomId('skip_wallet')
+                    .setLabel('Skip Wallet Linking')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('⏭️')
+            );
+
+        await interaction.reply({ 
+            embeds: [successEmbed], 
+            components: [walletRow]
+        });
+
+    } catch (error) {
+        console.error('Error handling simplified profile modal:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while creating your profile.',
+            ephemeral: true
+        });
+    }
 }
 
 async function handleCloseTicket(interaction) {
@@ -1296,75 +1371,32 @@ async function handleSkipWallet(interaction) {
 
 // Identity Creation Flow Handlers
 async function handleCreateIdentity(interaction) {
-    // Initialize user session
-    if (!interaction.client.userSessions.has(interaction.user.id)) {
-        interaction.client.userSessions.set(interaction.user.id, {
-            fullName: null,
-            age: null,
-            gender: null,
-            race: null
-        });
-    }
-
     const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
     
-    const session = interaction.client.userSessions.get(interaction.user.id);
-    
     const identityEmbed = new EmbedBuilder()
-        .setTitle('🆔 Identity Creation Categories')
-        .setDescription('Click on each category to add your information. All fields are required.')
+        .setTitle('🚀 Complete Your Profile')
+        .setDescription('Let\'s create your Vexium profile! This will only take a moment.')
         .addFields(
-            { name: '👤 Full Name', value: session.fullName ? `✅ ${session.fullName}` : '❌ Not set', inline: true },
-            { name: '🎂 Age', value: session.age ? `✅ ${session.age}` : '❌ Not set', inline: true },
-            { name: '👤 Gender', value: session.gender ? `✅ ${session.gender}` : '❌ Not set', inline: true },
-            { name: '🌍 Race/Ethnicity', value: session.race ? `✅ ${session.race}` : '❌ Not set', inline: true }
+            { name: '📝 What We Need', value: 'Just your basic info to get started', inline: false },
+            { name: '🔒 Privacy First', value: 'Your information is stored securely', inline: false },
+            { name: '⚡ Quick Setup', value: 'Takes less than 30 seconds', inline: false }
         )
-        .setColor('#9945ff')
+        .setColor('#5865F2')
+        .setThumbnail(interaction.user.displayAvatarURL())
         .setTimestamp();
 
-    const { StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require('discord.js');
-    
-    const selectMenu = new StringSelectMenuBuilder()
-        .setCustomId('identity_category_select')
-        .setPlaceholder('Select a category to fill out')
-        .addOptions(
-            new StringSelectMenuOptionBuilder()
-                .setLabel('Full Name')
-                .setDescription(session.fullName ? `✅ ${session.fullName}` : '❌ Not set')
-                .setValue('fullname')
-                .setEmoji('👤'),
-            new StringSelectMenuOptionBuilder()
-                .setLabel('Age')
-                .setDescription(session.age ? `✅ ${session.age}` : '❌ Not set')
-                .setValue('age')
-                .setEmoji('🎂'),
-            new StringSelectMenuOptionBuilder()
-                .setLabel('Gender')
-                .setDescription(session.gender ? `✅ ${session.gender}` : '❌ Not set')
-                .setValue('gender')
-                .setEmoji('👤'),
-            new StringSelectMenuOptionBuilder()
-                .setLabel('Race/Ethnicity')
-                .setDescription(session.race ? `✅ ${session.race}` : '❌ Not set')
-                .setValue('race')
-                .setEmoji('🌍')
-        );
-
-    const actionRow1 = new ActionRowBuilder().addComponents(selectMenu);
-
-    const actionRow2 = new ActionRowBuilder()
+    const actionRow = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('complete_identity')
-                .setLabel('Complete Identity')
-                .setStyle(ButtonStyle.Success)
-                .setEmoji('🎉')
-                .setDisabled(!(session.fullName && session.age && session.gender && session.race))
+                .setCustomId('open_profile_form')
+                .setLabel('Fill Out Profile')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('📋')
         );
 
     await interaction.reply({ 
         embeds: [identityEmbed], 
-        components: [actionRow1, actionRow2] 
+        components: [actionRow] 
     });
 }
 

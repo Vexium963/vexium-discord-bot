@@ -88,12 +88,11 @@ async function checkUserAccess(userId, commandName) {
             'soundtest': 'marketplace_visit',
             'demo': 'marketplace_visit',
             'skeleton': 'marketplace_visit',
-            'purge': 'marketplace_visit',
             'reset-onboarding': 'marketplace_visit'
         };
         
         // Always allow wallet linking and profile commands (including deletion)
-        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile'];
+        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile', 'purge'];
         if (alwaysAllowedAfterProfile.includes(commandName)) {
             return { allowed: true };
         }
