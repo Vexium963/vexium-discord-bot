@@ -717,12 +717,8 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        // Handle account deletion buttons
-        if (customId === 'confirm_account_deletion' || customId === 'cancel_account_deletion') {
-            console.log('Account deletion button clicked:', customId);
-            await handleAccountDeletion(interaction);
-            return;
-        }
+        // Handle account deletion buttons - moved to the direct handler below for better flow
+        // This is handled by the direct handler code around lines 592-632
 
         // Handle profile customization buttons
         if (customId.startsWith('customize_') || customId.startsWith('badge_') || customId.startsWith('settings_')) {
@@ -2782,131 +2778,7 @@ async function handleWalletAddressModal(interaction) {
     }
 }
 
-async function handleAccountDeletion(interaction) {
-    const customId = interaction.customId;
-    const { EmbedBuilder } = require('discord.js');
-    
-    console.log('handleAccountDeletion called with customId:', customId);
-    
-    try {
-        // Initialize deletion sessions map if it doesn't exist
-        if (!interaction.client.deletionSessions) {
-            interaction.client.deletionSessions = new Map();
-        }
-        
-        const session = interaction.client.deletionSessions.get(interaction.user.id);
-        console.log('Deletion session check:', { userId: interaction.user.id, session: session });
-        
-        if (!session) {
-            return await interaction.reply({
-                content: '❌ Session expired. Please start over with `,profile delete`.',
-                ephemeral: true
-            });
-        }
-
-        if (customId === 'cancel_account_deletion') {
-            console.log('Account deletion cancelled by user');
-            interaction.client.deletionSessions.delete(interaction.user.id);
-            return await interaction.reply({
-                content: '✅ Account deletion cancelled.',
-                ephemeral: true
-            });
-        }
-
-        if (customId === 'confirm_account_deletion') {
-            console.log('Account deletion confirmed by user');
-            // Verify session has userId
-            if (!session || !session.userId) {
-                console.error('Session missing or invalid:', session);
-                return await safeInteractionReply(interaction, {
-                    content: '❌ Invalid session. Please start over with `,profile delete`.',
-                    ephemeral: true
-                });
-            }
-            
-            // Defer the reply to avoid timeout
-            if (!interaction.deferred && !interaction.replied) {
-                await interaction.deferReply({ ephemeral: true });
-            }
-            
-            try {
-                // Delete all user data
-                const userId = session.userId;
-                console.log('Deleting user data for userId:', userId);
-                
-                // Delete in proper order to avoid foreign key constraints
-                await storage.deleteUserData(userId);
-                console.log('User data deleted successfully for userId:', userId);
-                
-                // Clear session
-                interaction.client.deletionSessions.delete(interaction.user.id);
-                
-                const successEmbed = new EmbedBuilder()
-                    .setTitle('✅ Account Deleted Successfully')
-                    .setDescription('Your economy account and all associated data have been permanently deleted.')
-                    .addFields(
-                        { name: '🗑️ Data Removed', value: 'Profile, wallet, banking, loans, investments, and transactions', inline: false },
-                        { name: '🔄 Starting Fresh', value: 'You can create a new account anytime using `,start`', inline: false }
-                    )
-                    .setColor('#ff0000')
-                    .setTimestamp();
-
-                await safeInteractionUpdate(interaction, {
-                    embeds: [successEmbed]
-                });
-            } catch (deletionError) {
-                console.error('Error during account deletion:', deletionError);
-                
-                // Clear session even on error
-                interaction.client.deletionSessions.delete(interaction.user.id);
-                
-                const errorEmbed = new EmbedBuilder()
-                    .setTitle('❌ Account Deletion Error')
-                    .setDescription('There was an error deleting your account. Please try again or contact support.')
-                    .addFields(
-                        { name: '🔄 What to do?', value: 'Try using `,profile delete` again or contact bot administrator', inline: false }
-                    )
-                    .setColor('#ff0000')
-                    .setTimestamp();
-
-                await safeInteractionUpdate(interaction, {
-                    embeds: [errorEmbed]
-                });
-            }
-        }
-
-    } catch (error) {
-        console.error('Error handling account deletion:', error);
-        
-        // Auto-fixer integration - immediately attempt to fix the error
-        if (interaction.client.autoFixer) {
-            const fixResult = await interaction.client.autoFixer.attemptImmediateFix(error, {
-                command: 'account_deletion',
-                userId: interaction.user.id,
-                guildId: interaction.guild?.id || 'DM',
-                customId: interaction.customId
-            });
-            
-            if (fixResult.success) {
-                console.log(`✅ AUTO-FIXER: Resolved account deletion error - ${fixResult.fixApplied}`);
-                // Try the operation again after fix
-                try {
-                    await handleAccountDeletion(interaction);
-                    return;
-                } catch (retryError) {
-                    console.log(`❌ AUTO-FIXER: Retry failed after fix attempt`);
-                }
-            }
-        }
-        
-        // Enhanced error handling with safe interaction response
-        const SafeInteractionHandler = require('../utils/safeInteraction');
-        await SafeInteractionHandler.safeReply(interaction, {
-            content: '❌ An error occurred while processing account deletion.',
-            ephemeral: true
-        });
-    }
-}
+// Removed duplicate handleAccountDeletion function - using direct handler above for cleaner code
 
 // New simplified profile form handler
 async function handleOpenProfileForm(interaction) {
