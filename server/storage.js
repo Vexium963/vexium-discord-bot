@@ -56,6 +56,36 @@ class DatabaseStorage {
         }
     }
 
+    // Auto deposit operations
+    async getUserAutoDepositSettings(userId) {
+        const { sql } = require('drizzle-orm');
+        const result = await db.execute(sql`
+            SELECT * FROM auto_deposits WHERE user_id = ${userId}
+        `);
+        return result.rows[0] || undefined;
+    }
+
+    async createUserAutoDepositSettings(userId, percentage, isActive) {
+        const { sql } = require('drizzle-orm');
+        const result = await db.execute(sql`
+            INSERT INTO auto_deposits (user_id, percentage, is_active, created_at, updated_at)
+            VALUES (${userId}, ${percentage}, ${isActive}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            RETURNING *
+        `);
+        return result.rows[0];
+    }
+
+    async updateUserAutoDepositSettings(userId, percentage, isActive) {
+        const { sql } = require('drizzle-orm');
+        const result = await db.execute(sql`
+            UPDATE auto_deposits 
+            SET percentage = ${percentage}, is_active = ${isActive}, updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = ${userId}
+            RETURNING *
+        `);
+        return result.rows[0];
+    }
+
     // Profile operations
     async getProfile(userId) {
         const { sql } = require('drizzle-orm');

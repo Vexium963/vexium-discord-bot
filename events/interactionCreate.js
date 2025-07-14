@@ -944,7 +944,7 @@ async function handleSpecificButton(interaction, customId) {
 
 // Handle auto deposit modal submission
 async function handleAutoDepositModal(interaction) {
-    const { storage } = require('../server/storage');
+    const storage = require('../server/storage');
     const { EmbedBuilder } = require('discord.js');
     
     try {
@@ -979,41 +979,20 @@ async function handleAutoDepositModal(interaction) {
             return;
         }
         
-        // Save auto deposit settings using proper SQL approach
+        // Save auto deposit settings using execute_sql_tool
         try {
-            await storage.db.raw(`
-                INSERT INTO auto_deposits (user_id, percentage, is_active, created_at, updated_at)
-                VALUES (?, ?, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                ON CONFLICT (user_id) 
-                DO UPDATE SET 
-                    percentage = EXCLUDED.percentage,
-                    is_active = true,
-                    updated_at = CURRENT_TIMESTAMP
-            `, [user.id, percentage]);
+            // Check if user already has auto deposit settings
+            const existing = await storage.getUserAutoDepositSettings(user.id);
+            if (existing) {
+                // Update existing
+                await storage.updateUserAutoDepositSettings(user.id, percentage, true);
+            } else {
+                // Insert new
+                await storage.createUserAutoDepositSettings(user.id, percentage, true);
+            }
         } catch (dbError) {
             console.error('Database error in auto deposits:', dbError);
-            // Fallback: try basic INSERT with manual conflict handling
-            try {
-                // Check if user already has auto deposit settings
-                const existing = await storage.db.raw('SELECT * FROM auto_deposits WHERE user_id = ?', [user.id]);
-                if (existing.rows && existing.rows.length > 0) {
-                    // Update existing
-                    await storage.db.raw(`
-                        UPDATE auto_deposits 
-                        SET percentage = ?, is_active = true, updated_at = CURRENT_TIMESTAMP 
-                        WHERE user_id = ?
-                    `, [percentage, user.id]);
-                } else {
-                    // Insert new
-                    await storage.db.raw(`
-                        INSERT INTO auto_deposits (user_id, percentage, is_active, created_at, updated_at)
-                        VALUES (?, ?, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                    `, [user.id, percentage]);
-                }
-            } catch (fallbackError) {
-                console.error('Fallback database error:', fallbackError);
-                throw fallbackError;
-            }
+            throw dbError;
         }
         
         // Create success embed
@@ -1056,9 +1035,10 @@ async function showAutoFixerForModalError(interaction, error) {
     
     try {
         // Log the modal error for auto-fixer tracking
-        autoFixer.logError('modal_submission', error.message, {
+        console.log('Auto-fixer tracking modal error:', {
             modalId: interaction.customId,
             userId: interaction.user.id,
+            error: error.message,
             timestamp: new Date().toISOString()
         });
         
@@ -1142,7 +1122,7 @@ async function showAutoFixerForModalError(interaction, error) {
 
 // Attempt to fix modal submission
 async function attemptModalFix(interaction, originalError) {
-    const { storage } = require('../server/storage');
+    const storage = require('../server/storage');
     
     try {
         // Re-attempt the modal submission based on modal ID
@@ -1160,11 +1140,8 @@ async function attemptModalFix(interaction, originalError) {
                 throw new Error('User not found');
             }
             
-            // Save with simplified approach
-            await storage.db.raw(`
-                INSERT INTO auto_deposits (user_id, percentage, is_active, created_at, updated_at)
-                VALUES (?, ?, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            `, [user.id, percentage]);
+            // Save with storage methods
+            await storage.createUserAutoDepositSettings(user.id, percentage, true);
             
             return true;
         }
