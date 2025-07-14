@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 module.exports = {
     data: new SlashCommandBuilder()
