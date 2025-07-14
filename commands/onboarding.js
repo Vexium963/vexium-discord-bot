@@ -59,6 +59,7 @@ module.exports = {
 
 async function handleStartOnboarding(interaction, onboardingService) {
     const { storage } = require('../server/storage');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
     
     // Check if user exists
     const user = await storage.getUserByDiscordId(interaction.user.id);

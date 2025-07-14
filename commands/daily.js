@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
-const VisualDesignSystem = require('../utils/visualDesign');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -10,6 +10,8 @@ module.exports = {
 
     async execute(interaction) {
         try {
+            const design = new UnifiedDesignSystem();
+            
             // Get user from database
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
@@ -24,20 +26,16 @@ module.exports = {
             // Check if user has a linked wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
-                const cashEmoji = interaction.client.emojiManager?.get('Cash') || '💰';
-                const diamondEmoji = interaction.client.emojiManager?.get('diamond') || '💎';
-                const sparkleEmoji = interaction.client.emojiManager?.get('SparkleStars') || '🔥';
+                const noWalletEmbed = design.createWarningEmbed(
+                    'Wallet Required',
+                    'Link your Phantom wallet to claim daily rewards!'
+                );
                 
-                const noWalletEmbed = new EmbedBuilder()
-                    .setTitle('🔗 Wallet Required')
-                    .setDescription('Link your Phantom wallet to claim daily rewards!')
-                    .addFields(
-                        { name: `${diamondEmoji} Daily Rewards`, value: `${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.50), false)} base + streak bonus`, inline: true },
-                        { name: `${sparkleEmoji} Streak Bonus`, value: `+${NumberFormatter.formatVexium(tokenManager.usdToTokens(0.05), false)} per day (max ${NumberFormatter.formatVexium(tokenManager.usdToTokens(2.50), false)})`, inline: true },
-                        { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
-                    )
-                    .setColor('#ff6b6b')
-                    .setTimestamp();
+                noWalletEmbed.addFields(
+                    { name: `${design.emojis.token} Daily Rewards`, value: '500 base + streak bonus', inline: true },
+                    { name: `${design.emojis.streak} Streak Bonus`, value: '+50 per day (max 2,500)', inline: true },
+                    { name: `${design.emojis.link} How to link`, value: 'Type `,linkwallet` to get started', inline: false }
+                );
                 
                 return await interaction.reply({
                     embeds: [noWalletEmbed],
@@ -138,30 +136,24 @@ module.exports = {
                 });
             }
             
-            // Create success embed
+            // Create success embed using unified design system
             const tomorrow = new Date(today);
             tomorrow.setDate(tomorrow.getDate() + 1);
             
-            const celebrationEmoji = interaction.client.emojiManager?.get('Tada_Purple') || '🎉';
-            const coinEmoji = interaction.client.emojiManager?.get('GD_SecretCoinSpin') || '💰';
-            const streakEmoji = interaction.client.emojiManager?.get('red_fire') || '🔥';
-            const sparkleEmoji = interaction.client.emojiManager?.get('Tada_Purple') || '✨';
-            const walletEmoji = interaction.client.emojiManager?.get('moneybag') || '💼';
-            
-            // Initialize enhanced visual design system
-            const design = new VisualDesignSystem(interaction.client.emojiManager);
-            
-            // Create premium daily reward card with enhanced visuals
-            const rewardData = {
-                baseReward: tokenManager.usdToTokens(baseUsdReward),
-                streakBonus: tokenManager.usdToTokens(streakBonusUsd),
-                totalEarned: distribution.netAmount,
-                streak: newStreak,
-                newBalance: distribution.newBalance,
-                nextClaim: tomorrow.getTime()
-            };
+            const embed = design.createSuccessEmbed(
+                'Daily Reward Claimed',
+                'Your daily Vexium tokens have been successfully claimed!'
+            );
 
-            const embed = design.createDailyRewardCard(interaction.user, rewardData);
+            // Add reward details
+            embed.addFields(
+                { name: `${design.emojis.token} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
+                { name: `${design.emojis.streak} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
+                { name: `${design.emojis.money} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
+                { name: `${design.emojis.streak} Current Streak`, value: `${newStreak} days`, inline: true },
+                { name: `${design.emojis.wallet} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
+                { name: `${design.emojis.level} Status`, value: design.getTierIndicator(distribution.newBalance), inline: true }
+            );
 
             // Add transaction info if real distribution occurred
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {
@@ -174,7 +166,7 @@ module.exports = {
             
             // Add next command guidance
             embed.addFields({
-                name: '🎯 Next Command', 
+                name: `${design.emojis.next} Next Command`, 
                 value: 'Use `,work` to claim work rewards!',
                 inline: false
             });

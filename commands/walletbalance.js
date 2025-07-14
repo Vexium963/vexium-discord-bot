@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const { Connection, PublicKey, LAMPORTS_PER_SOL } = require('@solana/web3.js');
 const axios = require('axios');
 

@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const VisualDesignSystem = require('../utils/visualDesign');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,11 +40,23 @@ module.exports = {
 async function showMainHelp(interaction) {
     console.log('showMainHelp called for user:', interaction.user.tag);
     
-    // Initialize enhanced visual design system
-    const design = new VisualDesignSystem(interaction.client.emojiManager);
+    // Initialize unified design system
+    const design = new UnifiedDesignSystem();
     
-    // Create premium help menu with banners and enhanced visuals
-    const helpEmbed = design.createHelpMenu(interaction.user);
+    // Create help menu embed
+    const helpEmbed = design.createInfoEmbed(
+        'Vexium Command Center',
+        'Select a category below to explore available commands'
+    );
+    
+    helpEmbed.addFields(
+        { name: `${design.emojis.token} Economy`, value: 'Daily, work, rob, steal commands', inline: true },
+        { name: `${design.emojis.bank} Banking`, value: 'Account, deposit, withdraw, loans', inline: true },
+        { name: `${design.emojis.marketplace} Marketplace`, value: 'Buy, sell, auction items', inline: true },
+        { name: `${design.emojis.profile} Profile`, value: 'View, edit, customize profiles', inline: true },
+        { name: `${design.emojis.nft} NFT`, value: 'Create, mint, trade NFTs', inline: true },
+        { name: `${design.emojis.settings} Utility`, value: 'Help, configure, admin tools', inline: true }
+    );
 
     // Create category buttons with normal emojis
     const row1 = new ActionRowBuilder()

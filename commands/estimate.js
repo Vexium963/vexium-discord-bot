@@ -1,4 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()

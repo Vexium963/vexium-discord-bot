@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 // XP Progress Bar Generator
 function generateProgressBar(currentXP, level) {

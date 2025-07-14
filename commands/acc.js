@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
-const VisualDesignSystem = require('../utils/visualDesign');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,17 +40,23 @@ module.exports = {
         const tokenBalance = await tokenManager.getBalance(interaction.user.id);
         const walletBalance = tokenBalance.success ? tokenBalance.balance : 0;
 
-        // Initialize enhanced visual design system
-        const design = new VisualDesignSystem(interaction.client.emojiManager);
+        // Initialize unified design system
+        const design = new UnifiedDesignSystem();
         
-        // Create user data object for premium banking card
-        const userData = {
-            balance: walletBalance,
-            bankBalance: parseFloat(bankAccount.balance),
-            creditScore: bankAccount.creditScore,
-            accountNumber: bankAccount.accountNumber,
-            interestRate: parseFloat(bankAccount.interestRate)
-        };
+        // Create banking account embed
+        const accountEmbed = design.createBankingEmbed(
+            'Banking Account Overview',
+            `Account #${bankAccount.accountNumber}`,
+            parseFloat(bankAccount.balance),
+            parseFloat(bankAccount.interestRate) * 100
+        );
+
+        // Add account details
+        accountEmbed.addFields(
+            { name: `${design.emojis.wallet} Wallet Balance`, value: `${design.formatNumber(walletBalance)} Vexium`, inline: true },
+            { name: `${design.emojis.chart} Credit Score`, value: module.exports.getCreditRating(bankAccount.creditScore), inline: true },
+            { name: `${design.emojis.level} Account Status`, value: design.getTierIndicator(walletBalance), inline: true }
+        );
 
         // Update onboarding progress to step 4 (unlock advanced banking)
         const onboardingProgress = await storage.getOnboardingProgress(user.id);
@@ -60,12 +66,9 @@ module.exports = {
             });
         }
 
-        // Create premium banking card with banners and enhanced visuals
-        const accountEmbed = design.createBankingCard(interaction.user, userData);
-        
         // Add next command guidance
         accountEmbed.addFields({
-            name: '🎯 Next Command', 
+            name: `${design.emojis.next} Next Command`, 
             value: 'Use `,dep` to make bank deposits!',
             inline: false
         });

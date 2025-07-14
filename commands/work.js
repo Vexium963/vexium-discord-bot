@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { storage } = require('../server/storage');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 // Work activities with USD-based rewards and cooldowns
 const getWorkActivities = (tokenManager, emojiManager) => [
@@ -81,13 +82,15 @@ module.exports = {
             // Check if user has a linked wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
-                const noWalletEmbed = new EmbedBuilder()
-                    .setTitle('🔗 Wallet Required')
-                    .setDescription('You need to link your Phantom wallet to start working!')
-                    .addFields(
-                        { name: '💡 How to link', value: 'Type `,linkwallet` to get started', inline: false }
-                    )
-                    .setColor('#ff6b6b');
+                const design = new UnifiedDesignSystem();
+                const noWalletEmbed = design.createWarningEmbed(
+                    'Wallet Required',
+                    'You need to link your Phantom wallet to start working!'
+                );
+                
+                noWalletEmbed.addFields(
+                    { name: `${design.emojis.link} How to link`, value: 'Type `,linkwallet` to get started', inline: false }
+                );
                 
                 return await interaction.reply({
                     embeds: [noWalletEmbed],
