@@ -116,7 +116,10 @@ module.exports = {
         const designSystem = new UnifiedDesignSystem();
         
         try {
-            await interaction.deferReply();
+            // Only defer if not already deferred
+            if (!interaction.deferred && !interaction.replied) {
+                await interaction.deferReply();
+            }
             
             // Get user data
             const storage = interaction.client.storage || require('../server/storage').storage;
@@ -145,10 +148,17 @@ module.exports = {
             }
         } catch (error) {
             console.error('Error in investment simulator:', error);
-            await interaction.editReply({
-                content: '❌ An error occurred while running the simulation. Please try again.',
-                ephemeral: true
-            });
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({
+                    content: '❌ An error occurred while running the simulation. Please try again.',
+                    ephemeral: true
+                });
+            } else {
+                await interaction.editReply({
+                    content: '❌ An error occurred while running the simulation. Please try again.',
+                    ephemeral: true
+                });
+            }
         }
     },
 

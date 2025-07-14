@@ -933,6 +933,124 @@ async function handleSpecificButton(interaction, customId) {
             await interaction.showModal(modal);
             return true;
         }
+
+        // Investment simulator buttons
+        if (customId.startsWith('sim_')) {
+            const user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                await safeInteractionUpdate(interaction, {
+                    content: '❌ You need to create an account first. Use `/start` to begin.',
+                    embeds: [],
+                    components: []
+                });
+                return true;
+            }
+
+            const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+            
+            // Handle different investment simulator buttons
+            if (customId === 'sim_rebalance') {
+                const embed = new EmbedBuilder()
+                    .setTitle('⚖️ Portfolio Rebalancing')
+                    .setDescription('**Optimize your portfolio allocation for maximum returns**')
+                    .setColor('#5865F2')
+                    .addFields(
+                        { name: '🎯 Current Strategy', value: 'Balanced Growth Portfolio', inline: true },
+                        { name: '📊 Recommended Action', value: 'Rebalance to 60% stocks, 40% bonds', inline: true },
+                        { name: '💡 Benefits', value: '• Improved risk-adjusted returns\n• Better diversification\n• Lower portfolio volatility', inline: false }
+                    )
+                    .setFooter({ text: 'Use /invest and /portfolio for actual trading' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_optimize')
+                            .setLabel('🚀 Optimize Further')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId('sim_compare')
+                            .setLabel('📊 Compare Strategies')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+            
+            if (customId === 'sim_risk_adjust') {
+                const embed = new EmbedBuilder()
+                    .setTitle('⚡ Risk Adjustment')
+                    .setDescription('**Modify your portfolio risk profile**')
+                    .setColor('#FEE75C')
+                    .addFields(
+                        { name: '📈 Current Risk Level', value: 'Moderate (5/10)', inline: true },
+                        { name: '🎯 Suggested Level', value: 'Conservative (3/10)', inline: true },
+                        { name: '💰 Impact', value: '• Lower volatility\n• Steady returns\n• Capital preservation', inline: false }
+                    )
+                    .setFooter({ text: 'Adjust risk tolerance based on your goals' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_scenarios')
+                            .setLabel('📊 Test Scenarios')
+                            .setStyle(ButtonStyle.Primary),
+                        new ButtonBuilder()
+                            .setCustomId('sim_strategy')
+                            .setLabel('🎯 Change Strategy')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+            
+            if (customId === 'sim_compare') {
+                const embed = new EmbedBuilder()
+                    .setTitle('📊 Strategy Comparison')
+                    .setDescription('**Compare different investment strategies**')
+                    .setColor('#57F287')
+                    .addFields(
+                        { name: '🏆 Conservative', value: 'Expected Return: 4-6%\nRisk Level: Low', inline: true },
+                        { name: '⚖️ Balanced', value: 'Expected Return: 6-8%\nRisk Level: Moderate', inline: true },
+                        { name: '🚀 Aggressive', value: 'Expected Return: 8-12%\nRisk Level: High', inline: true }
+                    )
+                    .setFooter({ text: 'Choose strategy based on your risk tolerance' })
+                    .setTimestamp();
+
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('sim_optimize')
+                            .setLabel('🎯 Optimize Selection')
+                            .setStyle(ButtonStyle.Success),
+                        new ButtonBuilder()
+                            .setCustomId('sim_market')
+                            .setLabel('📈 Market Analysis')
+                            .setStyle(ButtonStyle.Secondary)
+                    );
+
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+
+            // Default fallback for other sim buttons
+            const embed = new EmbedBuilder()
+                .setTitle('📈 Investment Simulation')
+                .setDescription('**Advanced portfolio analysis and optimization**')
+                .setColor('#5865F2')
+                .addFields(
+                    { name: '💡 Available Tools', value: '• Portfolio rebalancing\n• Risk adjustment\n• Strategy comparison\n• Market scenario testing', inline: false },
+                    { name: '🎯 Next Steps', value: 'Use `/investsim` command for full simulation features', inline: false }
+                )
+                .setFooter({ text: 'Professional investment simulation tools' })
+                .setTimestamp();
+
+            await safeInteractionUpdate(interaction, { embeds: [embed], components: [] });
+            return true;
+        }
         
         return false; // Not handled
         
