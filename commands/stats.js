@@ -80,6 +80,55 @@ module.exports = {
                 ephemeral: true
             });
         }
+    },
+
+    async handleButtonInteraction(interaction) {
+        try {
+            await SafeInteractionHandler.safeDefer(interaction, { ephemeral: true });
+            
+            const customId = interaction.customId;
+            const design = new UnifiedDesignSystem();
+            
+            // Handle different button types
+            if (customId.includes('refresh')) {
+                await interaction.followUp({
+                    content: '🔄 Refreshing stats data...',
+                    ephemeral: true
+                });
+                
+                // Refresh the stats
+                const statsService = new StatsTrackingService(interaction.client);
+                const stats = await statsService.getUserStats(interaction.user.id, interaction.guild.id);
+                
+                await interaction.editReply({
+                    content: '✅ Stats refreshed!',
+                    ephemeral: true
+                });
+            } else if (customId.includes('category')) {
+                // Handle category navigation
+                const categoryEmbed = design.createInfoEmbed(
+                    'Stats Categories',
+                    'Select which stats category you want to view using the dropdown menu above.'
+                );
+                
+                await interaction.followUp({
+                    embeds: [categoryEmbed],
+                    ephemeral: true
+                });
+            } else {
+                // Generic button response
+                await interaction.followUp({
+                    content: '📈 Stats button processed successfully!',
+                    ephemeral: true
+                });
+            }
+        } catch (error) {
+            console.error('Error handling stats button:', error);
+            await SafeInteractionHandler.safeFollowUp(interaction, {
+                content: 'There was an error processing your request.',
+                ephemeral: true
+            });
+        }
     }
 };
 

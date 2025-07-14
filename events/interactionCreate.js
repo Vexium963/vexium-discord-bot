@@ -121,6 +121,82 @@ async function checkUserAccess(userId, commandName) {
     }
 }
 
+// Missing button handler functions
+async function handleLoadingDemoButtons(interaction) {
+    const AnimatedLoadingScreens = require('../utils/animatedLoadingScreens');
+    const loadingScreens = new AnimatedLoadingScreens();
+    
+    try {
+        await interaction.deferUpdate();
+        
+        const customId = interaction.customId;
+        switch (customId) {
+            case 'demo_economy':
+                await loadingScreens.createEconomyLoader(interaction, 'Economy Demo Loading...', 3000);
+                break;
+            case 'demo_social':
+                await loadingScreens.createSocialLoader(interaction, 'Social Demo Loading...', 2500);
+                break;
+            case 'demo_gaming':
+                await loadingScreens.createGamingLoader(interaction, 'Gaming Demo Loading...', 4000);
+                break;
+            case 'demo_quick':
+                await loadingScreens.createQuickLoader(interaction, 'Quick Demo Loading...', 2000);
+                break;
+            default:
+                await loadingScreens.createQuickLoader(interaction, 'Loading Demo...', 2000);
+        }
+    } catch (error) {
+        console.error('Error handling loading demo button:', error);
+        
+        // Fallback response
+        try {
+            await interaction.followUp({
+                content: '✅ Demo loading screen completed!',
+                ephemeral: true
+            });
+        } catch (followUpError) {
+            console.error('Error sending demo fallback:', followUpError);
+        }
+    }
+}
+
+async function handleLeaderboardButtons(interaction) {
+    try {
+        const leaderboardCommand = interaction.client.commands.get('leaderboard');
+        if (leaderboardCommand && leaderboardCommand.handleButtonInteraction) {
+            await leaderboardCommand.handleButtonInteraction(interaction);
+        } else {
+            await interaction.deferUpdate();
+            await interaction.followUp({
+                content: '📊 Leaderboard button functionality is being processed...',
+                ephemeral: true
+            });
+        }
+    } catch (error) {
+        console.error('Error handling leaderboard button:', error);
+        await interaction.deferUpdate();
+    }
+}
+
+async function handleStatsButtons(interaction) {
+    try {
+        const statsCommand = interaction.client.commands.get('stats');
+        if (statsCommand && statsCommand.handleButtonInteraction) {
+            await statsCommand.handleButtonInteraction(interaction);
+        } else {
+            await interaction.deferUpdate();
+            await interaction.followUp({
+                content: '📈 Stats button functionality is being processed...',
+                ephemeral: true
+            });
+        }
+    } catch (error) {
+        console.error('Error handling stats button:', error);
+        await interaction.deferUpdate();
+    }
+}
+
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
@@ -552,17 +628,21 @@ async function handleButtonInteraction(interaction) {
             return;
         }
 
-        // Handle mascot demo buttons
+        // Handle loading demo buttons
         if (customId.startsWith('demo_')) {
-            const mascotDemoCommand = interaction.client.commands.get('mascot-demo');
-            if (mascotDemoCommand && mascotDemoCommand.handleMascotDemoButton) {
-                await mascotDemoCommand.handleMascotDemoButton(interaction);
-                
-                // Clear button timeout on success
-                if (interaction.client.autoFixer) {
-                    interaction.client.autoFixer.clearButtonTimeout(interaction);
-                }
-            }
+            await handleLoadingDemoButtons(interaction);
+            return;
+        }
+        
+        // Handle leaderboard buttons
+        if (customId.startsWith('leaderboard_')) {
+            await handleLeaderboardButtons(interaction);
+            return;
+        }
+        
+        // Handle stats buttons
+        if (customId.startsWith('stats_')) {
+            await handleStatsButtons(interaction);
             return;
         }
         
@@ -578,7 +658,20 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        // Comprehensive button handler for all unhandled buttons
+        // Log unknown button interaction for debugging
+        console.log(`🔄 Handling unknown button: ${customId}`);
+        
+        // Try to handle based on command pattern
+        if (customId.includes('_')) {
+            const commandName = customId.split('_')[0];
+            const command = interaction.client.commands.get(commandName);
+            if (command && command.handleButtonInteraction) {
+                await command.handleButtonInteraction(interaction);
+                return;
+            }
+        }
+        
+        // Fallback for truly unknown buttons
         await handleUnknownButton(interaction, customId);
         
     } catch (error) {

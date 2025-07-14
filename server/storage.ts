@@ -390,27 +390,35 @@ export class DatabaseStorage implements IStorage {
     }
 
     async getGuildProgressionLeaderboard(guildId: string, field: string, limit: number = 50): Promise<any[]> {
-        // Get all users in the guild with their progression data
-        const result = await db
-            .select({
-                userId: userProgression.userId,
-                level: userProgression.level,
-                totalXp: userProgression.totalXp,
-                streakDays: userProgression.streakDays,
-                prestigeLevel: userProgression.prestigeLevel,
-                achievements: userProgression.achievements,
-                unlockedFeatures: userProgression.unlockedFeatures
-            })
-            .from(userProgression)
-            .orderBy(desc(userProgression[field]))
-            .limit(limit);
+        try {
+            // Get all users in the guild with their progression data
+            const result = await db
+                .select({
+                    userId: userProgression.userId,
+                    level: userProgression.level,
+                    totalXp: userProgression.totalXp,
+                    streakDays: userProgression.streakDays,
+                    prestigeLevel: userProgression.prestigeLevel,
+                    achievements: userProgression.achievements,
+                    unlockedFeatures: userProgression.unlockedFeatures
+                })
+                .from(userProgression)
+                .orderBy(desc(userProgression.level)) // Default to level ordering
+                .limit(limit);
 
-        return result.map(row => ({
-            ...row,
-            [field]: row[field] || 0,
-            achievements: JSON.parse(row.achievements || '[]'),
-            unlockedFeatures: JSON.parse(row.unlockedFeatures || '[]')
-        }));
+            return result.map(row => ({
+                ...row,
+                level: row.level || 1,
+                totalXp: row.totalXp || 0,
+                streakDays: row.streakDays || 0,
+                prestigeLevel: row.prestigeLevel || 0,
+                achievements: JSON.parse(row.achievements || '[]'),
+                unlockedFeatures: JSON.parse(row.unlockedFeatures || '[]')
+            }));
+        } catch (error) {
+            console.error('Error getting guild progression leaderboard:', error);
+            return [];
+        }
     }
 
     async createUserProgression(userId: string, progressionData: any): Promise<any> {

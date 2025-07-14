@@ -141,5 +141,60 @@ module.exports = {
                 ephemeral: true
             });
         }
+    },
+
+    async handleButtonInteraction(interaction) {
+        try {
+            await SafeInteractionHandler.safeDefer(interaction, { ephemeral: true });
+            
+            const customId = interaction.customId;
+            const design = new UnifiedDesignSystem();
+            
+            // Handle different button types
+            if (customId.includes('refresh')) {
+                await interaction.followUp({
+                    content: '🔄 Refreshing leaderboard data...',
+                    ephemeral: true
+                });
+                
+                // Refresh the leaderboard
+                const leaderboardService = new AdvancedLeaderboardService(interaction.client);
+                const embed = await leaderboardService.createLeaderboardEmbed(
+                    interaction.guild.id,
+                    'level',
+                    'allTime',
+                    1
+                );
+                
+                await interaction.editReply({
+                    content: '✅ Leaderboard refreshed!',
+                    embeds: [embed],
+                    ephemeral: true
+                });
+            } else if (customId.includes('category')) {
+                // Handle category navigation
+                const categoryEmbed = design.createInfoEmbed(
+                    'Leaderboard Categories',
+                    'Select which leaderboard category you want to view using the dropdown menu above.'
+                );
+                
+                await interaction.followUp({
+                    embeds: [categoryEmbed],
+                    ephemeral: true
+                });
+            } else {
+                // Generic button response
+                await interaction.followUp({
+                    content: '📊 Leaderboard button processed successfully!',
+                    ephemeral: true
+                });
+            }
+        } catch (error) {
+            console.error('Error handling leaderboard button:', error);
+            await SafeInteractionHandler.safeFollowUp(interaction, {
+                content: 'There was an error processing your request.',
+                ephemeral: true
+            });
+        }
     }
 };
