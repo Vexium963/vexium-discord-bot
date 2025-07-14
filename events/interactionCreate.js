@@ -30,8 +30,16 @@ async function checkUserAccess(userId, commandName) {
         
         // Check onboarding progress for progressive unlocking
         const onboardingProgress = await storage.getOnboardingProgress(user.id);
-        const completedSteps = onboardingProgress ? (onboardingProgress.completedSteps || []) : [];
-        const isOnboardingComplete = onboardingProgress && onboardingProgress.completed;
+        let completedSteps = [];
+        if (onboardingProgress && onboardingProgress.stepsCompleted) {
+            try {
+                completedSteps = JSON.parse(onboardingProgress.stepsCompleted);
+            } catch (e) {
+                console.error('Error parsing onboarding steps:', e);
+                completedSteps = [];
+            }
+        }
+        const isOnboardingComplete = onboardingProgress && onboardingProgress.isCompleted;
         
         // Allow onboarding commands if profile exists
         if (commandName === 'onboarding') {

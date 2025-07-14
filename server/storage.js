@@ -283,6 +283,9 @@ class DatabaseStorage {
                 eq(escrowTransactions.sellerId, userId)
             ));
             
+            // Delete confetti preferences
+            await db.delete(confettiPreferences).where(eq(confettiPreferences.userId, userId));
+            
             // Finally delete the user record
             await db.delete(users).where(eq(users.id, userId));
             
