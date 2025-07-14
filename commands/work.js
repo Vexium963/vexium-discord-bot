@@ -140,24 +140,27 @@ module.exports = {
                         .setDisabled(currentPage === workActivities.length - 1)
                 );
 
-            // Skip animation completely and send direct response
-            console.log('Sending work command response directly');
-            await interaction.reply({
-                embeds: [embed],
-                components: [buttons]
-            });
+            // Send response only if not already replied
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({
+                    embeds: [embed],
+                    components: [buttons]
+                });
+            }
 
         } catch (error) {
             console.error('Error in work command:', error);
-            const errorMessage = {
-                content: '❌ An error occurred while processing your work request.',
-                ephemeral: true
-            };
             
-            if (interaction.replied || interaction.deferred) {
-                await interaction.followUp(errorMessage);
-            } else {
-                await interaction.reply(errorMessage);
+            // Only send error response if interaction hasn't been handled
+            if (!interaction.replied && !interaction.deferred) {
+                try {
+                    await interaction.reply({
+                        content: '❌ An error occurred while processing your work request.',
+                        ephemeral: true
+                    });
+                } catch (replyError) {
+                    console.error('Failed to send error reply:', replyError);
+                }
             }
         }
     },
@@ -232,10 +235,13 @@ module.exports = {
                 const activity = workActivities.find(a => a.name.toLowerCase() === activityName);
                 
                 if (!activity) {
-                    return await interaction.reply({
-                        content: '❌ Invalid activity selected.',
-                        ephemeral: true
-                    });
+                    if (!interaction.replied && !interaction.deferred) {
+                        return await interaction.reply({
+                            content: '❌ Invalid activity selected.',
+                            ephemeral: true
+                        });
+                    }
+                    return;
                 }
 
                 // Check if user has a linked wallet
@@ -249,10 +255,13 @@ module.exports = {
                         )
                         .setColor('#ff6b6b');
                     
-                    return await interaction.reply({
-                        embeds: [noWalletEmbed],
-                        ephemeral: true
-                    });
+                    if (!interaction.replied && !interaction.deferred) {
+                        return await interaction.reply({
+                            embeds: [noWalletEmbed],
+                            ephemeral: true
+                        });
+                    }
+                    return;
                 }
 
                 // Check cooldown
@@ -274,10 +283,13 @@ module.exports = {
                         )
                         .setColor('#ffa500');
                     
-                    return await interaction.reply({
-                        embeds: [cooldownEmbed],
-                        ephemeral: true
-                    });
+                    if (!interaction.replied && !interaction.deferred) {
+                        return await interaction.reply({
+                            embeds: [cooldownEmbed],
+                            ephemeral: true
+                        });
+                    }
+                    return;
                 }
 
                 // Calculate reward
@@ -294,10 +306,13 @@ module.exports = {
                 );
                 
                 if (!distribution.success) {
-                    return await interaction.reply({
-                        content: `❌ Failed to distribute tokens: ${distribution.error}`,
-                        ephemeral: true
-                    });
+                    if (!interaction.replied && !interaction.deferred) {
+                        return await interaction.reply({
+                            content: `❌ Failed to distribute tokens: ${distribution.error}`,
+                            ephemeral: true
+                        });
+                    }
+                    return;
                 }
 
                 // Update work times
@@ -348,10 +363,17 @@ module.exports = {
                     .setFooter({ text: 'Keep grinding! 💪' })
                     .setTimestamp();
 
-                await interaction.update({
-                    embeds: [successEmbed],
-                    components: []
-                });
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({
+                        embeds: [successEmbed],
+                        components: []
+                    });
+                } else {
+                    await interaction.update({
+                        embeds: [successEmbed],
+                        components: []
+                    });
+                }
 
                 // Complete onboarding step if applicable
                 if (interaction.client.onboardingService) {
