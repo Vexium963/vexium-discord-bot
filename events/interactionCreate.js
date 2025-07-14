@@ -470,43 +470,114 @@ async function handleButtonInteraction(interaction) {
 async function handleUnknownButton(interaction, customId) {
     console.log(`🔄 Handling unknown button: ${customId}`);
     
-    // Track button interaction for auto-fixer
+    // Check for throttling
     if (interaction.client.autoFixer) {
-        interaction.client.autoFixer.trackButtonInteraction(interaction);
+        const canProcess = interaction.client.autoFixer.trackButtonInteraction(interaction);
+        if (!canProcess) {
+            return; // Throttled - don't respond
+        }
     }
     
     try {
-        // Create fallback response based on button type
-        const fallbackResponse = await createButtonFallbackResponse(interaction, customId);
+        // Try to handle the button with actual command functionality
+        const handled = await handleSpecificButton(interaction, customId);
         
-        if (fallbackResponse) {
-            await interaction.update(fallbackResponse);
-        } else {
-            // Use Error Mascot for unknown buttons
-            const ErrorMascot = require('../utils/errorMascot');
-            const mascot = new ErrorMascot();
+        if (!handled) {
+            // Create one-time response for unknown buttons
+            const fallbackResponse = await createButtonFallbackResponse(interaction, customId);
             
-            const errorEmbed = mascot.createErrorEmbed('INTERACTION_TIMEOUT', customId);
-            const helpButtons = mascot.createHelpButtons('INTERACTION_TIMEOUT');
-            
-            await interaction.update({
-                embeds: [errorEmbed],
-                components: [helpButtons]
-            });
-        }
-        
-        // Clear button timeout on success
-        if (interaction.client.autoFixer) {
-            interaction.client.autoFixer.clearButtonTimeout(interaction);
+            if (fallbackResponse) {
+                await interaction.update(fallbackResponse);
+            } else {
+                // Simple error response
+                await interaction.update({
+                    content: `⚠️ Button "${customId}" is not currently working. Please try using the relevant command directly.`,
+                    embeds: [],
+                    components: []
+                });
+            }
         }
         
     } catch (error) {
         console.error('Error in handleUnknownButton:', error);
         
-        // Let auto-fixer handle button errors
-        if (interaction.client.autoFixer) {
-            await interaction.client.autoFixer.handleButtonError(interaction, error);
+        // Simple error response
+        try {
+            await interaction.update({
+                content: `❌ Button error. Please try using the relevant command directly.`,
+                embeds: [],
+                components: []
+            });
+        } catch (updateError) {
+            console.error('Failed to update interaction:', updateError);
         }
+    }
+}
+
+// Try to handle specific button types with actual functionality
+async function handleSpecificButton(interaction, customId) {
+    const { storage } = require('../server/storage');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        // Banking buttons
+        if (customId === 'bank_optimize' || customId === 'bank_report') {
+            const user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                await interaction.update({
+                    content: '❌ You need to create an account first. Use `/start` to begin.',
+                    embeds: [],
+                    components: []
+                });
+                return true;
+            }
+            
+            const bankAccount = await storage.getBankingAccount(user.id);
+            if (!bankAccount) {
+                await interaction.update({
+                    content: '❌ You need to create a bank account first. Use `/acc` to get started.',
+                    embeds: [],
+                    components: []
+                });
+                return true;
+            }
+            
+            const embed = new EmbedBuilder()
+                .setTitle('🏦 Banking Report')
+                .setDescription(`Here's your banking summary, ${interaction.user.displayName}:`)
+                .setColor('#57f287')
+                .addFields([
+                    { name: '💰 Bank Balance', value: `${bankAccount.balance.toLocaleString()} Vexium`, inline: true },
+                    { name: '📊 Account Status', value: 'Active', inline: true },
+                    { name: '💡 Tip', value: 'Use `/dep` to deposit more funds', inline: false }
+                ])
+                .setTimestamp();
+            
+            await interaction.update({ embeds: [embed], components: [] });
+            return true;
+        }
+        
+        // Help buttons
+        if (customId.startsWith('help_')) {
+            const category = customId.replace('help_', '');
+            const embed = new EmbedBuilder()
+                .setTitle(`📚 ${category.charAt(0).toUpperCase() + category.slice(1)} Commands`)
+                .setDescription(`Here are the available ${category} commands:`)
+                .setColor('#5865F2')
+                .addFields([
+                    { name: '💡 Tip', value: `Use \`/help ${category}\` for detailed information`, inline: false }
+                ])
+                .setTimestamp();
+            
+            await interaction.update({ embeds: [embed], components: [] });
+            return true;
+        }
+        
+        return false; // Not handled
+        
+    } catch (error) {
+        console.error('Error handling specific button:', error);
+        return false;
     }
 }
 

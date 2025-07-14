@@ -92,18 +92,37 @@ class AutoFixer {
 
     trackButtonInteraction(interaction) {
         const customId = interaction.customId;
+        const userId = interaction.user.id;
+        const throttleKey = `${customId}_${userId}`;
         const startTime = Date.now();
         
-        // Set a timeout to detect hanging button interactions
-        const timeout = setTimeout(() => {
-            this.handleButtonTimeout(interaction, customId);
-        }, this.buttonTimeout || 10000); // 10 second timeout for buttons
+        // Prevent multiple responses for the same button
+        if (this.buttonInteractions && this.buttonInteractions.has(throttleKey)) {
+            const lastInteraction = this.buttonInteractions.get(throttleKey);
+            if (startTime - lastInteraction.timestamp < 3000) { // 3 second throttle
+                console.log(`🚫 Auto-Fixer: Button ${customId} throttled for user ${userId}`);
+                return false;
+            }
+        }
         
-        // Store timeout reference for clearing
-        interaction._autoFixerButtonTimeout = timeout;
-        interaction._autoFixerButtonStartTime = startTime;
+        // Initialize buttonInteractions if not exists
+        if (!this.buttonInteractions) {
+            this.buttonInteractions = new Map();
+        }
         
-        return { timeout, startTime };
+        // Store button interaction
+        this.buttonInteractions.set(throttleKey, {
+            timestamp: startTime,
+            userId: userId,
+            interaction: interaction
+        });
+        
+        // Clear throttle after 5 seconds
+        setTimeout(() => {
+            this.buttonInteractions.delete(throttleKey);
+        }, 5000);
+        
+        return true;
     }
 
     // Clear timeout and log success
@@ -128,32 +147,9 @@ class AutoFixer {
         
         this.logError(`Button timeout: ${customId}`, 'BUTTON_TIMEOUT');
         
-        // Send user notification about button timeout
-        const timeoutEmbed = new EmbedBuilder()
-            .setTitle('⏰ Button Timeout')
-            .setDescription(`The button \`${customId}\` took too long to respond.`)
-            .setColor('#ffa500')
-            .addFields({
-                name: '🔧 Status',
-                value: 'Auto-fixer is investigating...',
-                inline: true
-            })
-            .setFooter({ text: 'Please try clicking the button again.' })
-            .setTimestamp();
-
-        try {
-            if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({ embeds: [timeoutEmbed], ephemeral: true });
-            }
-        } catch (error) {
-            console.error('❌ Auto-Fixer: Failed to send button timeout message:', error);
-        }
-        
-        // Attempt to fix the button
-        await this.attemptButtonFix(customId, 'BUTTON_TIMEOUT');
-        
-        // Create fallback response for the original intended action
-        await this.createFallbackResponse(interaction, customId);
+        // Don't send timeout messages - just log the issue
+        // The actual button handler will provide the real response
+        return;
     }
 
     async handleCommandError(interaction, error) {
@@ -834,6 +830,25 @@ class AutoFixer {
         }
     }
 
+    // Missing method: handleButtonError
+    async handleButtonError(interaction, error) {
+        const customId = interaction.customId;
+        console.log(`🔧 Auto-Fixer: Handling button error for ${customId}:`, error.message);
+        
+        try {
+            // Try to fix the button interaction
+            const fixSuccess = await this.attemptButtonFix(customId, 'BUTTON_ERROR', error);
+            
+            if (fixSuccess) {
+                // Create fallback response
+                await this.createFallbackResponse(interaction, customId);
+            }
+            
+        } catch (fixError) {
+            console.error('❌ Auto-Fixer: Failed to handle button error:', fixError);
+        }
+    }
+
     getErrorTypeDescription(errorType) {
         const descriptions = {
             'TIMEOUT': '⏰ **Command Timeout**\nFixed hanging command execution',
@@ -843,7 +858,8 @@ class AutoFixer {
             'DATABASE_ERROR': '🗄️ **Database Error**\nRestored database connectivity',
             'DATABASE_REINIT': '🔄 **Database Reinit**\nReinitialized database connection',
             'TOKEN_ERROR': '🔑 **Token Error**\nFixed authentication issues',
-            'BUTTON_TIMEOUT': '🔘 **Button Timeout**\nFixed button interaction timeout'
+            'BUTTON_TIMEOUT': '🔘 **Button Timeout**\nFixed button interaction timeout',
+            'BUTTON_ERROR': '🔘 **Button Error**\nFixed button interaction failure'
         };
         
         return descriptions[errorType] || '🔧 **System Error**\nGeneral system repair completed';
