@@ -1,6 +1,6 @@
 const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences } = require('../shared/schema');
 const { db, pool } = require('./db');
-const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
+const { eq, desc, and, or, gte, lte, sql } = require('drizzle-orm');
 
 class DatabaseStorage {
     // User operations
@@ -284,9 +284,11 @@ class DatabaseStorage {
             await db.delete(profiles).where(eq(profiles.userId, userId));
             await db.delete(tickets).where(eq(tickets.userId, userId));
             
-            // Delete portfolio-related data (if tables exist)
+            // Delete portfolio-related data (if tables exist) - correct order for foreign keys
             try {
-                await db.delete(portfolioInvestments).where(eq(portfolioInvestments.userId, userId));
+                // First delete portfolio investments which reference portfolios
+                await db.delete(portfolioInvestments).where(sql`portfolio_id IN (SELECT id FROM portfolios WHERE user_id = ${userId})`);
+                // Then delete the portfolios themselves
                 await db.delete(portfolios).where(eq(portfolios.userId, userId));
             } catch (error) {
                 console.log('Portfolio tables not found, skipping...');

@@ -2268,37 +2268,61 @@ async function handleAccountDeletion(interaction) {
             // Verify session has userId
             if (!session || !session.userId) {
                 console.error('Session missing or invalid:', session);
-                return await interaction.reply({
+                return await safeInteractionReply(interaction, {
                     content: '❌ Invalid session. Please start over with `,profile delete`.',
                     ephemeral: true
                 });
             }
             
-            // Delete all user data
-            const userId = session.userId;
-            console.log('Deleting user data for userId:', userId);
+            // Defer the reply to avoid timeout
+            if (!interaction.deferred && !interaction.replied) {
+                await interaction.deferReply({ ephemeral: true });
+            }
             
-            // Delete in proper order to avoid foreign key constraints
-            await storage.deleteUserData(userId);
-            console.log('User data deleted successfully for userId:', userId);
-            
-            // Clear session
-            interaction.client.deletionSessions.delete(interaction.user.id);
-            
-            const successEmbed = new EmbedBuilder()
-                .setTitle('✅ Account Deleted Successfully')
-                .setDescription('Your economy account and all associated data have been permanently deleted.')
-                .addFields(
-                    { name: '🗑️ Data Removed', value: 'Profile, wallet, banking, loans, investments, and transactions', inline: false },
-                    { name: '🔄 Starting Fresh', value: 'You can create a new account anytime using `,start`', inline: false }
-                )
-                .setColor('#ff0000')
-                .setTimestamp();
+            try {
+                // Delete all user data
+                const userId = session.userId;
+                console.log('Deleting user data for userId:', userId);
+                
+                // Delete in proper order to avoid foreign key constraints
+                await storage.deleteUserData(userId);
+                console.log('User data deleted successfully for userId:', userId);
+                
+                // Clear session
+                interaction.client.deletionSessions.delete(interaction.user.id);
+                
+                const successEmbed = new EmbedBuilder()
+                    .setTitle('✅ Account Deleted Successfully')
+                    .setDescription('Your economy account and all associated data have been permanently deleted.')
+                    .addFields(
+                        { name: '🗑️ Data Removed', value: 'Profile, wallet, banking, loans, investments, and transactions', inline: false },
+                        { name: '🔄 Starting Fresh', value: 'You can create a new account anytime using `,start`', inline: false }
+                    )
+                    .setColor('#ff0000')
+                    .setTimestamp();
 
-            await interaction.reply({
-                embeds: [successEmbed],
-                ephemeral: true
-            });
+                await safeInteractionUpdate(interaction, {
+                    embeds: [successEmbed]
+                });
+            } catch (deletionError) {
+                console.error('Error during account deletion:', deletionError);
+                
+                // Clear session even on error
+                interaction.client.deletionSessions.delete(interaction.user.id);
+                
+                const errorEmbed = new EmbedBuilder()
+                    .setTitle('❌ Account Deletion Error')
+                    .setDescription('There was an error deleting your account. Please try again or contact support.')
+                    .addFields(
+                        { name: '🔄 What to do?', value: 'Try using `,profile delete` again or contact bot administrator', inline: false }
+                    )
+                    .setColor('#ff0000')
+                    .setTimestamp();
+
+                await safeInteractionUpdate(interaction, {
+                    embeds: [errorEmbed]
+                });
+            }
         }
 
     } catch (error) {
