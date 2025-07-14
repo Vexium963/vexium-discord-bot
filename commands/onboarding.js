@@ -1,5 +1,4 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const SafeInteractionHandler = require('../utils/safeInteraction');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -61,6 +60,7 @@ module.exports = {
 async function handleStartOnboarding(interaction, onboardingService) {
     const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
+const SafeInteractionHandler = require("../utils/safeInteraction");
     
     // Check if user exists
     const user = await storage.getUserByDiscordId(interaction.user.id);

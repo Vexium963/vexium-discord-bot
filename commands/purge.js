@@ -1,3 +1,4 @@
+const SafeInteractionHandler = require("../utils/safeInteraction");
 const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');

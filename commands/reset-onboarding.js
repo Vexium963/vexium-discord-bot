@@ -1,3 +1,4 @@
+const SafeInteractionHandler = require("../utils/safeInteraction");
 const { SlashCommandBuilder } = require('discord.js');
 
 module.exports = {

@@ -208,8 +208,43 @@ async function handleSlashCommand(interaction) {
     } catch (error) {
         console.error('Error executing command:', error);
         
-        // Show auto-fixer for any command that genuinely fails
-        await showAutoFixerForCommand(interaction, error);
+        // Enhanced error reporting to auto-fixer
+        if (interaction.client.autoFixer) {
+            try {
+                const errorContext = {
+                    command: interaction.commandName,
+                    userId: interaction.user.id,
+                    guildId: interaction.guild?.id || 'DM',
+                    attempted_fixes: 0,
+                    timestamp: Date.now()
+                };
+                
+                // Try auto-fix first
+                const fixSuccess = await interaction.client.autoFixer.attemptCommandFix(
+                    interaction.commandName, 
+                    error.name?.toUpperCase() + '_ERROR' || 'GENERIC_ERROR',
+                    error
+                );
+                
+                // If auto-fix fails, report to development
+                if (!fixSuccess) {
+                    await interaction.client.autoFixer.reportToDevelopment(error, errorContext);
+                }
+                
+                // Show auto-fixer status to user
+                await showAutoFixerForCommand(interaction, error);
+            } catch (autoFixError) {
+                console.error('Auto-fixer failed:', autoFixError);
+                
+                // Emergency fallback error reporting
+                console.error(`\n🚨 EMERGENCY ERROR REPORT 🚨`);
+                console.error(`Command: ${interaction.commandName}`);
+                console.error(`Original Error: ${error.message}`);
+                console.error(`Auto-Fixer Error: ${autoFixError.message}`);
+                console.error(`Status: CRITICAL - REQUIRES IMMEDIATE INTERVENTION`);
+                console.error(`═══════════════════════════════════════════════════════\n`);
+            }
+        }
     }
 }
 
@@ -427,6 +462,42 @@ async function handleButtonInteraction(interaction) {
         
     } catch (error) {
         console.error('Error handling button interaction:', error);
+        
+        // Enhanced error reporting for button interactions
+        if (interaction.client.autoFixer) {
+            try {
+                const errorContext = {
+                    command: 'button_interaction',
+                    customId: interaction.customId,
+                    userId: interaction.user.id,
+                    guildId: interaction.guild?.id || 'DM',
+                    attempted_fixes: 0,
+                    timestamp: Date.now()
+                };
+                
+                // Try auto-fix first
+                const fixSuccess = await interaction.client.autoFixer.attemptCommandFix(
+                    'button_interaction_' + interaction.customId, 
+                    'BUTTON_INTERACTION_ERROR',
+                    error
+                );
+                
+                // If auto-fix fails, report to development
+                if (!fixSuccess) {
+                    await interaction.client.autoFixer.reportToDevelopment(error, errorContext);
+                }
+            } catch (autoFixError) {
+                console.error('Auto-fixer failed for button interaction:', autoFixError);
+                
+                // Emergency fallback error reporting
+                console.error(`\n🚨 EMERGENCY BUTTON ERROR REPORT 🚨`);
+                console.error(`Button ID: ${interaction.customId}`);
+                console.error(`Original Error: ${error.message}`);
+                console.error(`Auto-Fixer Error: ${autoFixError.message}`);
+                console.error(`Status: CRITICAL - REQUIRES IMMEDIATE INTERVENTION`);
+                console.error(`═══════════════════════════════════════════════════════\n`);
+            }
+        }
         
         // Show the estimated time message that user expects
         try {

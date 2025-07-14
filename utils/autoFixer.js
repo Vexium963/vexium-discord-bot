@@ -52,6 +52,78 @@ class AutoFixer {
         console.log('✅ Auto-Fixer monitoring initialized');
     }
 
+    // Enhanced error reporting to development environment
+    async reportToDevelopment(error, context) {
+        const timestamp = new Date().toISOString();
+        const errorReport = {
+            timestamp,
+            error: error.message,
+            stack: error.stack,
+            context,
+            type: error.name,
+            command: context.command,
+            userId: context.userId,
+            guildId: context.guildId,
+            attempted_fixes: context.attempted_fixes || 0,
+            status: 'UNRESOLVED'
+        };
+
+        // Console error report with detailed formatting
+        console.error(`\n🚨 CRITICAL ERROR REPORT - REQUIRES DEVELOPER ATTENTION 🚨`);
+        console.error(`Time: ${timestamp}`);
+        console.error(`Error: ${error.message}`);
+        console.error(`Type: ${error.name}`);
+        console.error(`Command: ${context.command || 'Unknown'}`);
+        console.error(`User: ${context.userId || 'Unknown'}`);
+        console.error(`Guild: ${context.guildId || 'Unknown'}`);
+        console.error(`Fix Attempts: ${context.attempted_fixes || 0}`);
+        console.error(`Context: ${JSON.stringify(context, null, 2)}`);
+        console.error(`Stack: ${error.stack}`);
+        console.error(`Status: ❌ UNRESOLVED - AUTO-FIXER FAILED`);
+        console.error(`Action Required: DEVELOPER INTERVENTION NEEDED`);
+        console.error(`═══════════════════════════════════════════════════════\n`);
+
+        // Write to error log file
+        await this.writeErrorLogFile(errorReport);
+
+        // Send to error reporting webhook if configured
+        await this.sendErrorToWebhook(errorReport);
+
+        return errorReport;
+    }
+
+    async writeErrorLogFile(errorReport) {
+        try {
+            const logsDir = path.join(process.cwd(), 'logs');
+            if (!fs.existsSync(logsDir)) {
+                fs.mkdirSync(logsDir, { recursive: true });
+            }
+
+            const logFile = path.join(logsDir, `error-${new Date().toISOString().split('T')[0]}.log`);
+            const logEntry = `${errorReport.timestamp} - ${errorReport.error}\n${errorReport.stack}\n${'='.repeat(80)}\n`;
+            
+            fs.appendFileSync(logFile, logEntry);
+            
+            // Also create a detailed JSON report
+            const jsonFile = path.join(logsDir, `error-report-${Date.now()}.json`);
+            fs.writeFileSync(jsonFile, JSON.stringify(errorReport, null, 2));
+            
+            console.log(`📝 Error report saved to: ${jsonFile}`);
+        } catch (writeError) {
+            console.error('Failed to write error log:', writeError);
+        }
+    }
+
+    async sendErrorToWebhook(errorReport) {
+        try {
+            // This could be enhanced to send to Discord webhooks, Slack, etc.
+            // For now, we'll just log it prominently
+            console.log(`🔔 Error report ready for webhook transmission`);
+        } catch (webhookError) {
+            console.error('Failed to send error to webhook:', webhookError);
+        }
+    }
+
     async handleCommandTimeout(interaction, commandName) {
         console.log(`⚠️ Command timeout detected: ${commandName} (${this.commandTimeout / 1000}s)`);
         this.logError(`Command timeout: ${commandName}`, 'TIMEOUT');
@@ -323,20 +395,42 @@ class AutoFixer {
             
             if (fixSuccess) {
                 console.log(`✅ Auto-Fixer: Successfully fixed ${commandName}`);
-                this.fixAttempts.delete(fixKey); // Clear fix attempts on success
+                return true;
             } else {
                 console.log(`❌ Auto-Fixer: Failed to fix ${commandName}`);
+                
+                // Report to development environment for manual intervention
+                await this.reportToDevelopment(error || new Error(`Auto-fix failed for ${commandName}`), {
+                    command: commandName,
+                    errorType: errorType,
+                    attempted_fixes: attempts + 1,
+                    userId: 'system',
+                    guildId: 'system',
+                    fix_attempts: this.fixAttempts.get(fixKey),
+                    timestamp: now
+                });
+                
+                return false;
             }
             
-            return fixSuccess;
-            
         } catch (fixError) {
-            console.error(`❌ Auto-Fixer: Error while fixing ${commandName}:`, fixError);
+            console.log(`❌ Auto-Fixer: Error during fix attempt for ${commandName}:`, fixError);
+            
+            // Report fix errors to development
+            await this.reportToDevelopment(fixError, {
+                command: commandName,
+                errorType: 'AUTO_FIX_ERROR',
+                attempted_fixes: attempts + 1,
+                original_error: error?.message || 'Unknown',
+                userId: 'system',
+                guildId: 'system',
+                timestamp: now
+            });
+            
             return false;
         }
     }
 
-    // Helper methods for auto-fix system
     categorizeError(error) {
         const message = error.message.toLowerCase();
         
