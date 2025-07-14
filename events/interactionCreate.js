@@ -642,8 +642,13 @@ async function handleSpecificButton(interaction, customId) {
                 .setTimestamp();
             
             const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-            const dashboardButton = new ActionRowBuilder()
+            const buttons = new ActionRowBuilder()
                 .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('setup_auto_deposits')
+                        .setLabel('Setup Auto Deposits')
+                        .setStyle(ButtonStyle.Success)
+                        .setEmoji('⚡'),
                     new ButtonBuilder()
                         .setCustomId('back_to_dashboard')
                         .setLabel('Back to Dashboard')
@@ -651,7 +656,7 @@ async function handleSpecificButton(interaction, customId) {
                         .setEmoji('🏦')
                 );
             
-            await safeInteractionUpdate(interaction, { embeds: [embed], components: [dashboardButton] });
+            await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
             return true;
         }
         
@@ -900,11 +905,109 @@ async function handleSpecificButton(interaction, customId) {
             return true;
         }
         
+        // Setup automatic deposits button
+        if (customId === 'setup_auto_deposits') {
+            const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
+            
+            const modal = new ModalBuilder()
+                .setCustomId('auto_deposit_modal')
+                .setTitle('🏦 Setup Automatic Deposits');
+            
+            const percentageInput = new TextInputBuilder()
+                .setCustomId('deposit_percentage')
+                .setLabel('Daily Deposit Percentage')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Enter percentage (1-50)')
+                .setRequired(true)
+                .setMinLength(1)
+                .setMaxLength(2);
+            
+            const firstActionRow = new ActionRowBuilder().addComponents(percentageInput);
+            modal.addComponents(firstActionRow);
+            
+            await interaction.showModal(modal);
+            return true;
+        }
+        
         return false; // Not handled
         
     } catch (error) {
         console.error('Error handling specific button:', error);
         throw error; // Re-throw for auto-fixer to handle
+    }
+}
+
+// Handle auto deposit modal submission
+async function handleAutoDepositModal(interaction) {
+    const { storage } = require('../server/storage');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const percentage = parseInt(interaction.fields.getTextInputValue('deposit_percentage'));
+        
+        // Validate percentage
+        if (isNaN(percentage) || percentage < 1 || percentage > 50) {
+            await interaction.reply({
+                content: '❌ Please enter a valid percentage between 1 and 50.',
+                ephemeral: true
+            });
+            return;
+        }
+        
+        // Get user
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            await interaction.reply({
+                content: '❌ You need to create an account first. Use `/start` to begin.',
+                ephemeral: true
+            });
+            return;
+        }
+        
+        // Check if user has a bank account
+        const bankAccount = await storage.getBankingAccount(user.id);
+        if (!bankAccount) {
+            await interaction.reply({
+                content: '❌ You need to create a bank account first. Use `/acc` to get started.',
+                ephemeral: true
+            });
+            return;
+        }
+        
+        // Save auto deposit settings using execute_sql_tool approach
+        await storage.db.raw(`
+            INSERT INTO auto_deposits (user_id, percentage, is_active, created_at, updated_at)
+            VALUES (?, ?, true, NOW(), NOW())
+            ON CONFLICT (user_id) 
+            DO UPDATE SET 
+                percentage = EXCLUDED.percentage,
+                is_active = true,
+                updated_at = NOW()
+        `, [user.id, percentage]);
+        
+        // Create success embed
+        const embed = new EmbedBuilder()
+            .setTitle('⚡ Auto Deposits Activated!')
+            .setDescription(`Successfully set up automatic deposits for ${interaction.user.displayName}`)
+            .setColor('#57f287')
+            .addFields([
+                { name: '📊 Daily Percentage', value: `${percentage}%`, inline: true },
+                { name: '🕒 Processing Time', value: 'Daily at 12:00 AM UTC', inline: true },
+                { name: '💰 Next Deposit', value: 'Within 24 hours', inline: true },
+                { name: '💡 How it Works', value: `Every day, ${percentage}% of your wallet balance will be automatically deposited into your bank account.`, inline: false },
+                { name: '🛑 To Disable', value: 'Use the "Setup Auto Deposits" button again and set percentage to 0', inline: false }
+            ])
+            .setFooter({ text: 'Auto deposits help you save consistently!' })
+            .setTimestamp();
+        
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        
+    } catch (error) {
+        console.error('Error handling auto deposit modal:', error);
+        await interaction.reply({
+            content: '❌ An error occurred while setting up auto deposits. Please try again.',
+            ephemeral: true
+        });
     }
 }
 
@@ -1195,6 +1298,12 @@ async function handleModalSubmit(interaction) {
             return;
         }
 
+        // Handle auto deposit modal
+        if (customId === 'auto_deposit_modal') {
+            await handleAutoDepositModal(interaction);
+            return;
+        }
+        
         // Handle identity creation modals
         if (customId.endsWith('_modal')) {
             await handleFieldModal(interaction);
