@@ -56,8 +56,24 @@ client.on('interactionCreate', async interaction => {
     try {
         await command.execute(interaction);
     } catch (error) {
-        console.error(error);
-        await interaction.reply({ content: '❌ There was an error executing this command.', ephemeral: true });
+        console.error(`❌ Error in ${interaction.commandName}:`, error);
+        
+        // Auto-fixer will handle this error
+        if (client.autoFixer) {
+            client.autoFixer.handleCommandError(interaction, error);
+        } else {
+            // Fallback error handling
+            try {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ 
+                        content: '❌ There was an error executing this command. The issue has been logged.',
+                        ephemeral: true 
+                    });
+                }
+            } catch (replyError) {
+                console.error('Failed to send error reply:', replyError);
+            }
+        }
     }
 });
 
@@ -169,6 +185,10 @@ client.animationManager = new AnimationManager();
 // Initialize Sparkle Effects System
 const SparkleEffects = require('./utils/sparkleEffects');
 client.sparkleEffects = new SparkleEffects(client.emojiManager);
+
+// Initialize Auto-Fixer System
+const AutoFixer = require('./utils/autoFixer');
+client.autoFixer = new AutoFixer(client);
 
 // Initialize Interest Service
 const InterestService = require('./services/interestService');
