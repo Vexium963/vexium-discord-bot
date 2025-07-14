@@ -61,7 +61,7 @@ class ConfettiCannon {
             // Determine confetti style
             const style = options.style || 
                          this.achievementConfettiMap[achievement.id] || 
-                         preferences.preferredStyle || 
+                         preferences?.preferredStyle || 
                          'celebration';
             
             // Get rarity effects
@@ -72,7 +72,7 @@ class ConfettiCannon {
             const confetti = this.generateConfetti(style, effects, preferences);
             
             // Create achievement embed with confetti
-            const embed = await this.createAchievementEmbed(achievement, confetti, profile);
+            const embed = await this.createAchievementEmbed(achievement, confetti, profile, preferences);
             
             // Add interactive buttons for confetti customization
             const buttons = this.createConfettiButtons(achievement);
@@ -88,9 +88,57 @@ class ConfettiCannon {
         }
     }
 
+    async createConfettiEffect(title, description, style = 'celebration', intensity = 1.0, user = null, customEmoji = null) {
+        try {
+            // Get user preferences if user provided
+            let preferences = null;
+            if (user) {
+                const dbUser = await storage.getUserByDiscordId(user.id);
+                if (dbUser) {
+                    preferences = await this.getUserConfettiPreferences(dbUser.id);
+                }
+            }
+
+            // Apply user preferences or use provided values
+            const finalStyle = style || preferences?.preferredStyle || 'celebration';
+            const finalIntensity = intensity * (preferences?.intensity || 1.0);
+            const finalEmoji = customEmoji || preferences?.favoriteEmoji || '🎉';
+
+            // Generate confetti
+            const confetti = this.generateConfetti(finalStyle, { intensity: finalIntensity }, preferences);
+            
+            // Create enhanced confetti embed
+            const embed = new EmbedBuilder()
+                .setTitle(`🎊 ${confetti} 🎊`)
+                .setDescription(`**${title}**\n\n${description}`)
+                .setColor(this.getStyleColor(finalStyle))
+                .addFields(
+                    { name: '🎨 Style', value: finalStyle, inline: true },
+                    { name: '💥 Intensity', value: `${finalIntensity.toFixed(1)}x`, inline: true },
+                    { name: '🎭 Special Emoji', value: finalEmoji, inline: true }
+                )
+                .setFooter({ text: 'Personalized confetti effect • Use /confetti to customize' })
+                .setTimestamp();
+
+            // Add user avatar if available
+            if (user) {
+                embed.setThumbnail(user.displayAvatarURL({ dynamic: true }));
+            }
+
+            return embed;
+            
+        } catch (error) {
+            console.error('Error creating confetti effect:', error);
+            return new EmbedBuilder()
+                .setTitle('🎊 Achievement Unlocked! 🎊')
+                .setDescription(description)
+                .setColor('#FFD700');
+        }
+    }
+
     generateConfetti(style, effects, preferences) {
         const emojis = this.confettiStyles[style] || this.confettiStyles.celebration;
-        const intensity = Math.min(effects.intensity * (preferences.intensity || 1), 20);
+        const intensity = Math.min(effects.intensity * (preferences?.intensity || 1), 20);
         
         let confetti = '';
         
@@ -104,20 +152,29 @@ class ConfettiCannon {
         }
         
         // Add personalized touches
-        if (preferences.includeUserEmoji && preferences.favoriteEmoji) {
+        if (preferences?.includeUserEmoji && preferences?.favoriteEmoji) {
             const userEmojiCount = Math.floor(intensity / 5);
             for (let i = 0; i < userEmojiCount; i++) {
                 confetti += preferences.favoriteEmoji;
             }
         }
         
+        // Add custom emojis if user has them
+        if (preferences?.customEmojis && preferences.customEmojis.length > 0) {
+            const customEmojiCount = Math.floor(intensity / 8);
+            for (let i = 0; i < customEmojiCount; i++) {
+                const customEmoji = preferences.customEmojis[Math.floor(Math.random() * preferences.customEmojis.length)];
+                confetti += customEmoji;
+            }
+        }
+        
         return confetti;
     }
 
-    async createAchievementEmbed(achievement, confetti, profile) {
+    async createAchievementEmbed(achievement, confetti, profile, preferences) {
         const embed = new EmbedBuilder()
             .setTitle(`🎊 ${confetti} 🎊`)
-            .setDescription(`**${profile?.fullName || 'User'} unlocked a new achievement!**`)
+            .setDescription(`**${profile?.firstName || 'User'} unlocked a new achievement!**`)
             .addFields(
                 { name: '🏆 Achievement', value: `**${achievement.name}**`, inline: true },
                 { name: '🌟 Rarity', value: this.getRarityDisplay(achievement.rarity), inline: true },
@@ -125,15 +182,33 @@ class ConfettiCannon {
                 { name: '📝 Description', value: achievement.description || 'Amazing accomplishment!', inline: false }
             )
             .setColor(this.getRarityColor(achievement.rarity))
-            .setTimestamp()
-            .setFooter({ text: `🎉 ${confetti} 🎉` });
-
-        // Add achievement-specific GIF or image
-        if (achievement.imageUrl) {
-            embed.setThumbnail(achievement.imageUrl);
+            .setFooter({ text: 'Congratulations! • Use /confetti to customize effects' })
+            .setTimestamp();
+        
+        // Add personalization info
+        if (preferences?.preferredStyle) {
+            embed.addFields({
+                name: '🎨 Personalized Style',
+                value: `${preferences.preferredStyle} (${preferences.intensity}x intensity)`,
+                inline: true
+            });
         }
-
+        
         return embed;
+    }
+
+    getStyleColor(style) {
+        const colorMap = {
+            sparkles: '#FFD700',
+            hearts: '#FF69B4',
+            money: '#00FF00',
+            celebration: '#FF6B6B',
+            fire: '#FF4500',
+            nature: '#32CD32',
+            gems: '#9400D3',
+            food: '#FFB347'
+        };
+        return colorMap[style] || '#FFD700';
     }
 
     createConfettiButtons(achievement) {
