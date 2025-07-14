@@ -14,25 +14,25 @@ class OnboardingService {
         // Onboarding steps configuration
         this.onboardingSteps = [
             {
-                id: 'wallet_link',
-                title: '🔗 Link Your Wallet',
-                description: 'Use ,linkwallet to connect your Phantom wallet and unlock all features.',
-                reward: 120,
-                badge: 'blockchain_user'
-            },
-            {
                 id: 'welcome',
                 title: '🌟 Welcome to Vexium!',
                 description: 'Welcome to the most advanced Discord economy bot! Let\'s get you started.',
-                reward: 100,
+                reward: 0,
                 badge: 'early_adopter'
             },
             {
                 id: 'profile_setup',
                 title: '👤 Create Your Profile',
                 description: 'Set up your profile to personalize your experience.',
-                reward: 50,
+                reward: 0,
                 badge: 'profile_creator'
+            },
+            {
+                id: 'wallet_link',
+                title: '🔗 Link Your Wallet',
+                description: 'Use ,linkwallet to connect your Phantom wallet and unlock token rewards.',
+                reward: 120,
+                badge: 'blockchain_user'
             },
             {
                 id: 'daily_reward',

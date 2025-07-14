@@ -143,19 +143,31 @@ async function handleProgressCheck(interaction, onboardingService) {
         if (isCompleted) {
             progressText += `✅ **${stepNumber}. ${step.title}**\n`;
             progressText += `   ${step.description}\n`;
-            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            if (step.reward > 0) {
+                progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            } else {
+                progressText += `   *No reward - Prerequisites for token rewards*\n\n`;
+            }
         } else if (!nextStepFound) {
             // This is the next step to complete
             progressText += `🔄 **${stepNumber}. ${step.title}** ← *NEXT STEP*\n`;
             progressText += `   ${step.description}\n`;
-            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            if (step.reward > 0) {
+                progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            } else {
+                progressText += `   *No reward - Prerequisites for token rewards*\n\n`;
+            }
             nextStepFound = true;
             nextStepCommand = getCommandForStep(step.id);
         } else {
             // Future step
             progressText += `⏸️ **${stepNumber}. ${step.title}**\n`;
             progressText += `   ${step.description}\n`;
-            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            if (step.reward > 0) {
+                progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            } else {
+                progressText += `   *No reward - Prerequisites for token rewards*\n\n`;
+            }
         }
     }
     
@@ -184,9 +196,9 @@ async function handleProgressCheck(interaction, onboardingService) {
 // Helper function to get command for each step
 function getCommandForStep(stepId) {
     const commandMap = {
-        'wallet_link': '`,linkwallet` - Link your Phantom wallet',
         'welcome': '`/onboarding start` (Already done!)',
         'profile_setup': '`/profile create` - Set up your profile',
+        'wallet_link': '`,linkwallet` - Link your Phantom wallet',
         'daily_reward': '`/daily` - Claim your daily reward',
         'work_experience': '`/work` - Complete your first work',
         'bank_account': '`/acc` - Open your bank account',
