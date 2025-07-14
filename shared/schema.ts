@@ -88,7 +88,7 @@ export const wallets = pgTable('wallets', {
 export const marketplaceListings = pgTable('marketplace_listings', {
     id: serial('id').primaryKey(),
     sellerId: integer('seller_id').references(() => users.id).notNull(),
-    itemName: varchar('item_name', { length: 100 }).notNull(),
+    title: varchar('title', { length: 100 }).notNull(),
     description: text('description'),
     price: decimal('price', { precision: 18, scale: 8 }).notNull(),
     category: varchar('category', { length: 50 }),
@@ -96,8 +96,12 @@ export const marketplaceListings = pgTable('marketplace_listings', {
     auctionEndTime: timestamp('auction_end_time'),
     highestBid: decimal('highest_bid', { precision: 18, scale: 8 }),
     highestBidderId: integer('highest_bidder_id').references(() => users.id),
+    currentBid: decimal('current_bid', { precision: 18, scale: 8 }),
+    buyerId: integer('buyer_id').references(() => users.id),
     status: varchar('status', { length: 20 }).default('active'),
+    type: varchar('type', { length: 20 }).default('buy_now'),
     imageUrl: text('image_url'),
+    expiresAt: timestamp('expires_at'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });

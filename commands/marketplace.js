@@ -167,12 +167,12 @@ module.exports = {
 
                 const listing = await storage.createMarketplaceListing({
                     sellerId: user.id,
-                    itemName,
-                    description,
+                    title: itemName,
+                    description: description,
                     price: price.toString(),
-                    category,
-                    isAuction,
-                    auctionEndTime,
+                    category: category,
+                    isAuction: isAuction,
+                    auctionEndTime: auctionEndTime,
                     status: 'active'
                 });
 
