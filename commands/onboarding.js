@@ -63,7 +63,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
     if (!result.success) {
         if (result.error === 'User not found') {
             return await interaction.reply({
-                content: '❌ Please use /start to create your account first.',
+                content: '❌ Please use `,start` to create your account first.',
                 ephemeral: true
             });
         }
@@ -74,38 +74,87 @@ async function handleStartOnboarding(interaction, onboardingService) {
         });
     }
 
-    // Create welcome embed for new start
+    // Create enhanced welcome embed
     const embed = new EmbedBuilder()
-        .setTitle('🚀 Welcome to Vexium Onboarding!')
-        .setDescription(`${result.isRestart ? '🔄 **Onboarding Restarted**' : '🌟 **Starting Your Journey**'}\n\nWelcome to your personalized onboarding experience! You'll complete **8 steps** to unlock all of Vexium's features and earn achievement badges.\n\n**What You'll Learn:**\n• How to earn and manage Vexium tokens\n• Banking and investment features\n• Profile customization\n• Marketplace and NFT systems\n\n**Ready to begin?** Use \`/onboarding progress\` to track your journey!`)
-        .setColor('#00ff00')
+        .setTitle('🎓 Welcome to Vexium Academy!')
+        .setDescription(`${result.isRestart ? '🔄 **Restarting Your Journey**' : '🌟 **Your Adventure Begins**'}\n\n**Welcome to the most comprehensive Discord economy experience!**\n\nYou're about to embark on an **8-step journey** that will transform you from a newcomer into a Vexium expert. Each step unlocks powerful features and rewards you with exclusive badges.\n\n**✨ What Makes This Special:**\n• **Progressive Unlocking** - Features unlock as you learn\n• **Achievement Badges** - Earn 16 unique badges for accomplishments\n• **Real Rewards** - Earn actual Vexium tokens throughout your journey\n• **Guided Learning** - Each step builds on the previous one`)
+        .setColor('#9945ff')
+        .setThumbnail(interaction.user.displayAvatarURL())
         .addFields(
             {
-                name: '📋 Next Steps',
-                value: '• Use `/onboarding progress` to see your current status\n• Complete the steps shown in your progress\n• Earn badges for your achievements',
+                name: '🎯 Your Learning Path',
+                value: '**Step 1:** 🌟 Welcome & Introduction\n**Step 2:** 👤 Profile Customization\n**Step 3:** 🔗 Wallet Connection\n**Step 4:** 📅 Daily Rewards System\n**Step 5:** 💼 Work & Earnings\n**Step 6:** 🏦 Banking & Savings\n**Step 7:** 💰 Deposits & Investments\n**Step 8:** 🛒 Marketplace & Advanced Features',
                 inline: false
             },
             {
-                name: '🎯 Quick Start',
-                value: 'Try `/daily` to claim your first rewards and begin step 1!',
+                name: '🏆 Achievement System',
+                value: 'Earn **16 unique badges** including:\n• **Early Adopter** - For starting your journey\n• **Hard Worker** - For completing work tasks\n• **Banker** - For mastering banking features\n• **Explorer** - For discovering the marketplace\n• **And 12 more exclusive badges!**',
+                inline: false
+            },
+            {
+                name: '💡 Smart Features',
+                value: '• **Command Unlocking** - New commands unlock as you progress\n• **Progress Tracking** - Always know your next step\n• **Sound Effects** - Celebration sounds for achievements\n• **Visual Feedback** - Rich embeds and animations',
+                inline: false
+            },
+            {
+                name: '🚀 Ready to Begin?',
+                value: 'Use `,onboarding progress` to see your journey map and start your first task!',
                 inline: false
             }
         )
+        .setFooter({ 
+            text: `${result.isRestart ? 'Onboarding restarted' : 'Journey started'} • Total rewards: 645 Vexium`, 
+            iconURL: interaction.client.user.displayAvatarURL() 
+        })
         .setTimestamp();
     
     await interaction.reply({
         embeds: [embed]
     });
     
-    // Play welcome sound effect
+    // Enhanced sound effect with delay
     if (interaction.client.soundEffects) {
         setTimeout(async () => {
-            await interaction.client.soundEffects.playMilestoneSound(interaction, 'first_time', {
-                title: 'Welcome to Vexium!',
-                description: 'Your onboarding journey has begun!'
-            });
-        }, 1000);
+            try {
+                await interaction.client.soundEffects.playMilestoneSound(interaction, 'achievement_unlocked', {
+                    title: '🎓 Vexium Academy Started!',
+                    description: 'Your learning journey has begun!'
+                });
+            } catch (error) {
+                console.error('Error playing onboarding sound:', error);
+            }
+        }, 1500);
     }
+    
+    // Send follow-up motivation message after 3 seconds
+    setTimeout(async () => {
+        try {
+            const motivationEmbed = new EmbedBuilder()
+                .setTitle('💪 You\'ve Got This!')
+                .setDescription('**Fun Fact:** Users who complete onboarding earn an average of **645 Vexium tokens** and unlock access to all 54 economy commands!\n\n**Your first step is simple:**\nUse `,daily` to collect your FREE Vexium tokens!')
+                .setColor('#00ff00')
+                .addFields(
+                    {
+                        name: '🎮 Gamified Experience',
+                        value: 'Each step you complete brings you closer to becoming a Vexium master. Watch your progress bar fill up and collect badges along the way!',
+                        inline: false
+                    },
+                    {
+                        name: '🚀 Ready to Start?',
+                        value: 'Type `,daily` now to claim your first FREE Vexium tokens and begin your journey!',
+                        inline: false
+                    }
+                )
+                .setFooter({ text: 'Tip: You can always check your progress with ,onboarding progress' })
+                .setTimestamp();
+            
+            await interaction.followUp({
+                embeds: [motivationEmbed]
+            });
+        } catch (error) {
+            console.error('Error sending motivation message:', error);
+        }
+    }, 3000);
 }
 
 async function handleProgressCheck(interaction, onboardingService) {

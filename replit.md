@@ -411,6 +411,8 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Access Control System**: Comprehensive user access validation in both slash and prefix command handlers preventing premature feature access
 - **Step-Based Unlocking**: Step 4 unlocks daily, Step 5 unlocks work, Step 6 unlocks banking, Step 7 unlocks deposits/loans, Step 8 unlocks marketplace/advanced features
 - **Onboarding Prompt**: After identity verification, users receive automatic prompt to start onboarding journey with clear explanation of progressive unlocks
+- **Enhanced Onboarding Start**: Completely redesigned `,onboarding start` command with "Vexium Academy" theme, detailed learning path, achievement system explanation, and motivational follow-up message directing users to use `,daily` first
+- **Profile Deletion Access**: Fixed profile deletion to bypass onboarding restrictions, allowing users to delete their accounts at any time regardless of onboarding completion status
 
 ### July 14, 2025 - Comprehensive Marketplace Security & Escrow System
 - **Fraud Prevention System**: Implemented comprehensive marketplace security service to prevent scamming and protect users

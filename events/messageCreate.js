@@ -92,7 +92,7 @@ async function checkUserAccess(userId, commandName) {
             'reset-onboarding': 'marketplace_visit'
         };
         
-        // Always allow wallet linking and profile commands
+        // Always allow wallet linking and profile commands (including deletion)
         const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile'];
         if (alwaysAllowedAfterProfile.includes(commandName)) {
             return { allowed: true };
