@@ -123,6 +123,36 @@ class AutoFixer {
         }
     }
 
+    async handleButtonTimeout(interaction, customId) {
+        console.log(`⏰ Auto-Fixer: Button timeout detected for ${customId}`);
+        
+        this.logError(`Button timeout: ${customId}`, 'BUTTON_TIMEOUT');
+        
+        // Send user notification about button timeout
+        const timeoutEmbed = new EmbedBuilder()
+            .setTitle('⏰ Button Timeout')
+            .setDescription(`The button \`${customId}\` took too long to respond.`)
+            .setColor('#ffa500')
+            .addFields({
+                name: '🔧 Status',
+                value: 'Auto-fixer is investigating...',
+                inline: true
+            })
+            .setFooter({ text: 'Please try clicking the button again.' })
+            .setTimestamp();
+
+        try {
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({ embeds: [timeoutEmbed], ephemeral: true });
+            }
+        } catch (error) {
+            console.error('❌ Auto-Fixer: Failed to send button timeout message:', error);
+        }
+        
+        // Attempt to fix the button
+        await this.attemptButtonFix(customId, 'BUTTON_TIMEOUT');
+    }
+
     async handleCommandError(interaction, error) {
         const commandName = interaction.commandName;
         const errorType = this.categorizeError(error);
