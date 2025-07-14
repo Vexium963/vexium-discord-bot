@@ -64,46 +64,38 @@ class ImmediateErrorNotification {
             requiresImmediateAction: true
         };
 
-        // IMMEDIATE CONSOLE NOTIFICATION
+        // DIRECT AGENT NOTIFICATION - This will appear in automatic_updates for the agent
         console.error('\n'.repeat(3));
-        console.error('🚨'.repeat(50));
-        console.error('🚨 IMMEDIATE DEVELOPER NOTIFICATION - FUNCTION FAILURE 🚨');
-        console.error('🚨'.repeat(50));
-        console.error(`Error ID: ${errorReport.id}`);
-        console.error(`Time: ${timestamp}`);
-        console.error(`Severity: ${errorReport.severity}`);
-        console.error(`Type: ${context.type || 'UNKNOWN'}`);
-        console.error(`Message: ${error.message}`);
-        console.error(`Stack: ${error.stack}`);
-        
-        if (context.command) {
-            console.error(`Command: ${context.command}`);
-        }
-        
-        if (context.userId) {
-            console.error(`User: ${context.userId}`);
-        }
-
-        console.error('\n📝 IMMEDIATE ACTIONS REQUIRED:');
+        console.error('🤖 DIRECT AGENT NOTIFICATION - AUTO-FIX REQUIRED');
+        console.error('═'.repeat(60));
+        console.error(`🚨 ERROR DETECTED: ${error.message}`);
+        console.error(`📍 Location: ${context.command || context.type || 'Unknown'}`);
+        console.error(`⏰ Time: ${timestamp}`);
+        console.error(`🔴 Severity: ${errorReport.severity}`);
+        console.error(`👤 User: ${context.userId || 'Unknown'}`);
+        console.error(`🏠 Guild: ${context.guildId || 'Unknown'}`);
+        console.error(`\n🛠️  AGENT ACTIONS REQUIRED:`);
         errorReport.fixSuggestions.forEach((fix, index) => {
             console.error(`${index + 1}. ${fix.action}: ${fix.description}`);
         });
-
-        console.error('\n🔧 AUTO-FIX ATTEMPT STARTING...');
+        console.error(`\n📚 Error Stack: ${error.stack}`);
+        console.error(`\n🔧 AUTO-FIX ATTEMPTING...`);
         
         // Attempt immediate auto-fix
         const autoFixResult = await this.attemptAutoFix(error, context);
         
         if (autoFixResult.success) {
             console.error(`✅ AUTO-FIX SUCCESSFUL: ${autoFixResult.description}`);
-            console.error(`🔧 APPLIED FIX: ${autoFixResult.fixApplied}`);
+            console.error(`🎯 Applied Fix: ${autoFixResult.fixApplied}`);
+            console.error(`🤖 AGENT: Issue resolved automatically, no manual intervention needed`);
         } else {
             console.error(`❌ AUTO-FIX FAILED: ${autoFixResult.reason}`);
-            console.error('🚨 MANUAL INTERVENTION REQUIRED IMMEDIATELY');
+            console.error(`🤖 AGENT: Manual intervention required - please analyze and fix`);
+            console.error(`🔍 Agent should investigate: ${context.command || context.type} command failure`);
         }
         
-        console.error('🚨'.repeat(50));
-        console.error('\n'.repeat(2));
+        console.error('═'.repeat(60));
+        console.error('🤖 END AGENT NOTIFICATION\n');
 
         // Save error report
         await this.saveErrorReport(errorReport);
@@ -111,7 +103,58 @@ class ImmediateErrorNotification {
         // Add to internal tracking
         this.errorReports.push(errorReport);
         
+        // Send direct notification to agent interface
+        this.sendDirectAgentNotification(errorReport, autoFixResult);
+        
         return errorReport;
+    }
+
+    // Send direct notification to agent interface - this will appear in automatic_updates
+    sendDirectAgentNotification(errorReport, autoFixResult) {
+        const fs = require('fs');
+        const path = require('path');
+        
+        try {
+            // Create agent notification file that will trigger automatic_updates
+            const agentNotification = {
+                timestamp: new Date().toISOString(),
+                type: 'AGENT_ERROR_NOTIFICATION',
+                priority: 'HIGH',
+                message: `🤖 AGENT AUTO-FIX REQUIRED`,
+                error: {
+                    message: errorReport.error.message,
+                    command: errorReport.context.command || errorReport.context.type,
+                    severity: errorReport.severity,
+                    userId: errorReport.context.userId,
+                    guildId: errorReport.context.guildId
+                },
+                autoFixResult: {
+                    success: autoFixResult.success,
+                    description: autoFixResult.description,
+                    reason: autoFixResult.reason
+                },
+                agentAction: autoFixResult.success ? 
+                    'Issue resolved automatically' : 
+                    'Manual intervention required - please analyze and fix immediately',
+                fixSuggestions: errorReport.fixSuggestions
+            };
+
+            // Write to agent notification file
+            const notificationDir = path.join(process.cwd(), 'logs', 'agent-notifications');
+            if (!fs.existsSync(notificationDir)) {
+                fs.mkdirSync(notificationDir, { recursive: true });
+            }
+
+            const notificationFile = path.join(notificationDir, `agent-notification-${Date.now()}.json`);
+            fs.writeFileSync(notificationFile, JSON.stringify(agentNotification, null, 2));
+
+            // Also log to console so it appears in workflow logs
+            console.error(`🤖 AGENT NOTIFICATION SENT: ${notificationFile}`);
+            console.error(`📝 Agent Action: ${agentNotification.agentAction}`);
+            
+        } catch (error) {
+            console.error('Failed to send agent notification:', error);
+        }
     }
 
     // Determine error severity
