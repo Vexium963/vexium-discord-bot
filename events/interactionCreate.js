@@ -2443,6 +2443,27 @@ async function handleAccountDeletion(interaction) {
     } catch (error) {
         console.error('Error handling account deletion:', error);
         
+        // Auto-fixer integration - immediately attempt to fix the error
+        if (interaction.client.autoFixer) {
+            const fixResult = await interaction.client.autoFixer.attemptImmediateFix(error, {
+                command: 'account_deletion',
+                userId: interaction.user.id,
+                guildId: interaction.guild?.id || 'DM',
+                customId: interaction.customId
+            });
+            
+            if (fixResult.success) {
+                console.log(`✅ AUTO-FIXER: Resolved account deletion error - ${fixResult.fixApplied}`);
+                // Try the operation again after fix
+                try {
+                    await handleAccountDeletion(interaction);
+                    return;
+                } catch (retryError) {
+                    console.log(`❌ AUTO-FIXER: Retry failed after fix attempt`);
+                }
+            }
+        }
+        
         // Enhanced error handling with safe interaction response
         const SafeInteractionHandler = require('../utils/safeInteraction');
         await SafeInteractionHandler.safeReply(interaction, {

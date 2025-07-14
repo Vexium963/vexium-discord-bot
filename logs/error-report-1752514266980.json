@@ -1,0 +1,20 @@
+{
+  "timestamp": "2025-07-14T17:31:06.980Z",
+  "error": "this.fixGenericError is not a function",
+  "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:430:45)\n    at handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:523:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:136:13)",
+  "context": {
+    "command": "button_interaction_confirm_account_deletion",
+    "errorType": "AUTO_FIX_ERROR",
+    "attempted_fixes": 1,
+    "original_error": "Interaction has already been acknowledged.",
+    "userId": "system",
+    "guildId": "system",
+    "timestamp": 1752514266979
+  },
+  "type": "TypeError",
+  "command": "button_interaction_confirm_account_deletion",
+  "userId": "system",
+  "guildId": "system",
+  "attempted_fixes": 1,
+  "status": "UNRESOLVED"
+}
