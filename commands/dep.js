@@ -1,5 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
+const VisualDesignSystem = require('../utils/visualDesign');
+const NumberFormatter = require('../utils/numberFormatter');
 
 module.exports = {
     data: new SlashCommandBuilder()
