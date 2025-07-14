@@ -443,6 +443,8 @@ async function handleGuildMessage(message) {
         if (commandName === 'work') {
             const workCommand = message.client.commands.get('work');
             if (workCommand) {
+                console.log(`Work command requested by ${message.author.username} in channel ${message.channel.name}`);
+                
                 // Create mock interaction with work activity parameter
                 const workMockInteraction = {
                     user: message.author,
@@ -451,6 +453,10 @@ async function handleGuildMessage(message) {
                     channel: message.channel,
                     client: message.client,
                     reply: async (content) => {
+                        console.log(`Work command replying with: ${typeof content}`);
+                        if (content.embeds) console.log(`- Embeds: ${content.embeds.length}`);
+                        if (content.components) console.log(`- Components: ${content.components.length}`);
+                        
                         if (typeof content === 'string') {
                             return await message.reply(content);
                         } else if (content.embeds && content.components) {
@@ -472,7 +478,13 @@ async function handleGuildMessage(message) {
                     }
                 };
                 
-                await workCommand.execute(workMockInteraction);
+                try {
+                    await workCommand.execute(workMockInteraction);
+                    console.log('Work command executed successfully');
+                } catch (error) {
+                    console.error('Work command failed:', error);
+                    await message.reply('❌ Work command failed. Please try again.');
+                }
                 return;
             }
         }
