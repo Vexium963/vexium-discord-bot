@@ -136,8 +136,7 @@ module.exports = {
                 .setDescription(`Successfully deposited all your Vexium tokens!`)
                 .addFields(
                     { name: `${coinsEmoji} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
-                    { name: `${bankEmoji} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true },
-                    { name: '🎯 Next Command', value: 'Try `,marketplace` to explore the marketplace!', inline: false }
+                    { name: `${bankEmoji} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
                 )
                 .setColor(successColor)
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
@@ -239,8 +238,7 @@ module.exports = {
                 .setDescription(`Successfully deposited ${NumberFormatter.formatVexium(depositAmount)} to your bank account!`)
                 .addFields(
                     { name: `${coinsEmoji} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
-                    { name: `${bankEmoji} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true },
-                    { name: '🎯 Tip', value: 'Bank deposits earn 5% interest every 6 months!', inline: false }
+                    { name: `${bankEmoji} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
                 )
                 .setColor(successColor)
                 .setFooter({ text: 'Your tokens are safely stored in your bank account and earning interest.' })

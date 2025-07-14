@@ -165,10 +165,7 @@ module.exports = {
                 });
             }
             
-            // Add footer with work tip
-            embed.setFooter({
-                text: 'To earn more vexium use command /work'
-            });
+            // Clean embed without tips
 
             // Send the daily reward success message directly
             await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });

@@ -357,11 +357,9 @@ module.exports = {
                     .setDescription(randomMessage)
                     .addFields(
                         { name: '💰 Earned', value: `${tokenAmount.toFixed(2)} Vexium`, inline: true },
-                        { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
-                        { name: '🎯 Next Command', value: 'Use `,acc` to open bank account!', inline: true }
+                        { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true }
                     )
                     .setColor('#00ff00')
-                    .setFooter({ text: 'Keep grinding! 💪' })
                     .setTimestamp();
 
                 if (!interaction.replied && !interaction.deferred) {
