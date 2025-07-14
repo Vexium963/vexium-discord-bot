@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-07-14T19:57:38.811Z",
+  "error": {
+    "command": "test-command",
+    "message": "Interaction timeout error - test scenario",
+    "userId": "test-user-123",
+    "guildId": "test-guild-456",
+    "stack": "Test error stack trace..."
+  },
+  "fix": {
+    "success": true,
+    "description": "Interaction timeout prevention system reinitialized",
+    "fixApplied": "processedInteractions.clear()"
+  },
+  "agentAction": "AUTONOMOUS_FIX_SUCCESS"
+}

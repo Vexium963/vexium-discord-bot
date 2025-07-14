@@ -1,0 +1,33 @@
+{
+  "timestamp": "2025-07-14T19:56:14.239Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Command execution failed: Database connection timeout",
+    "command": "daily",
+    "severity": "HIGH",
+    "userId": "123456789",
+    "guildId": "987654321"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Could not automatically resolve database connection issue",
+    "reason": "Database connection pool exhausted"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Restart Database Connection",
+      "description": "Check storage.js and reinitialize database connection"
+    },
+    {
+      "action": "Check Database Status",
+      "description": "Verify database is running and accessible"
+    },
+    {
+      "action": "Review Connection Pool",
+      "description": "Check if connection pool is properly configured"
+    }
+  ]
+}

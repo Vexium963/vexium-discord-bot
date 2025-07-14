@@ -110,6 +110,10 @@ client.autoFixer = new AutoFixer(client);
 const ImmediateErrorNotification = require('./utils/immediateErrorNotification');
 client.immediateErrorNotifier = new ImmediateErrorNotification(client);
 
+// Initialize Autonomous Agent Fixer - AI automatically fixes errors
+const AutonomousAgentFixer = require('./utils/autonomousAgentFixer');
+client.autonomousAgentFixer = new AutonomousAgentFixer(client);
+
 // Initialize Interaction Deduplication System
 const InteractionDeduplication = require('./utils/interactionDeduplication');
 client.interactionDeduplication = new InteractionDeduplication(client);
