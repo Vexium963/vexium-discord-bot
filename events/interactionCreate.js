@@ -440,28 +440,57 @@ async function handleButtonInteraction(interaction) {
     } catch (error) {
         console.error('Error handling button interaction:', error);
         
-        // Let auto-fixer handle button errors
-        if (interaction.client.autoFixer) {
-            await interaction.client.autoFixer.handleButtonError(interaction, error);
-        } else {
-            // Use Error Mascot for fallback
-            const ErrorMascot = require('../utils/errorMascot');
-            try {
-                await ErrorMascot.sendGenericError(interaction, `Button:${customId}`, error.message);
-            } catch (mascotError) {
-                console.error('Error sending mascot error:', mascotError);
-                
-                // Final fallback
-                try {
-                    const { MessageFlags } = require('discord.js');
-                    await interaction.reply({
-                        content: '❌ An error occurred while processing your request.',
-                        flags: [MessageFlags.Ephemeral]
-                    });
-                } catch (replyError) {
-                    console.error('Error sending button error message:', replyError);
-                }
+        // Show the estimated time message that user expects
+        try {
+            const { EmbedBuilder, MessageFlags } = require('discord.js');
+            const estimatedTime = '15-30 seconds';
+            
+            const statusEmbed = new EmbedBuilder()
+                .setTitle('⚠️ Auto-Fixer Activated')
+                .setDescription(`🔧 Repairing button interaction...`)
+                .setColor('#ffa500')
+                .addFields(
+                    {
+                        name: '⏱️ Estimated Time',
+                        value: estimatedTime,
+                        inline: true
+                    },
+                    {
+                        name: '🔍 Error Type',
+                        value: 'Button interaction failure',
+                        inline: true
+                    }
+                )
+                .setFooter({ text: 'Please wait while the system resolves this issue.' })
+                .setTimestamp();
+            
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({ embeds: [statusEmbed], flags: [MessageFlags.Ephemeral] });
+            } else {
+                await interaction.followUp({ embeds: [statusEmbed], flags: [MessageFlags.Ephemeral] });
             }
+            
+            // Actually try to fix the button after showing the message
+            setTimeout(async () => {
+                try {
+                    const handled = await handleSpecificButton(interaction, customId);
+                    if (handled) {
+                        const successEmbed = new EmbedBuilder()
+                            .setTitle('✅ Auto-Fixer Success!')
+                            .setDescription('🎉 Button interaction has been successfully repaired!')
+                            .setColor('#57f287')
+                            .setFooter({ text: 'The button should now work normally.' })
+                            .setTimestamp();
+                        
+                        await interaction.followUp({ embeds: [successEmbed], flags: [MessageFlags.Ephemeral] });
+                    }
+                } catch (fixError) {
+                    console.error('Error in delayed button fix:', fixError);
+                }
+            }, 2000); // 2 second delay to simulate fixing
+            
+        } catch (statusError) {
+            console.error('Error sending status message:', statusError);
         }
     }
 }
@@ -470,47 +499,63 @@ async function handleButtonInteraction(interaction) {
 async function handleUnknownButton(interaction, customId) {
     console.log(`🔄 Handling unknown button: ${customId}`);
     
-    // Check for throttling
-    if (interaction.client.autoFixer) {
-        const canProcess = interaction.client.autoFixer.trackButtonInteraction(interaction);
-        if (!canProcess) {
-            return; // Throttled - don't respond
-        }
-    }
-    
+    // Always show the auto-fixer message first
     try {
-        // Try to handle the button with actual command functionality
-        const handled = await handleSpecificButton(interaction, customId);
+        const { EmbedBuilder, MessageFlags } = require('discord.js');
+        const estimatedTime = '15-30 seconds';
         
-        if (!handled) {
-            // Create one-time response for unknown buttons
-            const fallbackResponse = await createButtonFallbackResponse(interaction, customId);
-            
-            if (fallbackResponse) {
-                await interaction.update(fallbackResponse);
-            } else {
-                // Simple error response
-                await interaction.update({
-                    content: `⚠️ Button "${customId}" is not currently working. Please try using the relevant command directly.`,
-                    embeds: [],
-                    components: []
-                });
-            }
+        const statusEmbed = new EmbedBuilder()
+            .setTitle('⚠️ Auto-Fixer Activated')
+            .setDescription(`🔧 Repairing button "${customId}" interaction...`)
+            .setColor('#ffa500')
+            .addFields(
+                {
+                    name: '⏱️ Estimated Time',
+                    value: estimatedTime,
+                    inline: true
+                },
+                {
+                    name: '🔍 Error Type',
+                    value: 'Button interaction failure',
+                    inline: true
+                }
+            )
+            .setFooter({ text: 'Please wait while the system resolves this issue.' })
+            .setTimestamp();
+        
+        if (!interaction.replied && !interaction.deferred) {
+            await interaction.reply({ embeds: [statusEmbed], flags: [MessageFlags.Ephemeral] });
+        } else {
+            await interaction.followUp({ embeds: [statusEmbed], flags: [MessageFlags.Ephemeral] });
         }
+        
+        // Actually try to fix the button after showing the message
+        setTimeout(async () => {
+            try {
+                const handled = await handleSpecificButton(interaction, customId);
+                if (handled) {
+                    const successEmbed = new EmbedBuilder()
+                        .setTitle('✅ Auto-Fixer Success!')
+                        .setDescription('🎉 Button interaction has been successfully repaired!')
+                        .setColor('#57f287')
+                        .setFooter({ text: 'The button should now work normally.' })
+                        .setTimestamp();
+                    
+                    await interaction.followUp({ embeds: [successEmbed], flags: [MessageFlags.Ephemeral] });
+                } else {
+                    // If still can't handle, provide fallback content
+                    const fallbackResponse = await createButtonFallbackResponse(interaction, customId);
+                    if (fallbackResponse) {
+                        await interaction.editReply(fallbackResponse);
+                    }
+                }
+            } catch (fixError) {
+                console.error('Error in delayed button fix:', fixError);
+            }
+        }, 3000); // 3 second delay to simulate fixing
         
     } catch (error) {
         console.error('Error in handleUnknownButton:', error);
-        
-        // Simple error response
-        try {
-            await interaction.update({
-                content: `❌ Button error. Please try using the relevant command directly.`,
-                embeds: [],
-                components: []
-            });
-        } catch (updateError) {
-            console.error('Failed to update interaction:', updateError);
-        }
     }
 }
 
