@@ -50,7 +50,7 @@ class SafeInteractionHandler {
             return await interaction.followUp(options);
         } catch (error) {
             console.error('Safe interaction followUp failed:', error);
-            if (interaction.client.autoFixer) {
+            if (interaction.client && interaction.client.autoFixer) {
                 interaction.client.autoFixer.logError(
                     `Safe followUp failed: ${error.message}`,
                     'SAFE_FOLLOWUP_ERROR'
@@ -69,7 +69,7 @@ class SafeInteractionHandler {
             return;
         } catch (error) {
             console.error('Safe interaction defer failed:', error);
-            if (interaction.client.autoFixer) {
+            if (interaction.client && interaction.client.autoFixer) {
                 interaction.client.autoFixer.logError(
                     `Safe defer failed: ${error.message}`,
                     'SAFE_DEFER_ERROR'
@@ -88,7 +88,7 @@ class SafeInteractionHandler {
             }
         } catch (error) {
             console.error('Safe interaction editReply failed:', error);
-            if (interaction.client.autoFixer) {
+            if (interaction.client && interaction.client.autoFixer) {
                 interaction.client.autoFixer.logError(
                     `Safe editReply failed: ${error.message}`,
                     'SAFE_EDITREPLY_ERROR'

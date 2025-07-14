@@ -827,13 +827,22 @@ async function handleSpecificButton(interaction, customId) {
                 ...interaction,
                 options: {
                     getSubcommand: () => 'dashboard'
+                },
+                client: {
+                    ...interaction.client,
+                    storage: interaction.client.storage || require('../server/storage').storage
                 }
             };
             
             const bankVisCommand = interaction.client.commands.get('bankvisualization');
             if (bankVisCommand) {
-                await bankVisCommand.execute(mockInteraction);
-                return true;
+                try {
+                    await bankVisCommand.execute(mockInteraction);
+                    return true;
+                } catch (error) {
+                    console.error('Error executing bankvisualization from button:', error);
+                    // Fall through to fallback
+                }
             }
             
             // Fallback - show basic dashboard
