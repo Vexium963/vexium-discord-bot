@@ -109,10 +109,6 @@ async function handleStartOnboarding(interaction, onboardingService) {
         ephemeral: true
     });
     
-    await interaction.reply({
-        embeds: [embed]
-    });
-    
     // Enhanced sound effect with delay
     if (interaction.client.soundEffects) {
         setTimeout(async () => {

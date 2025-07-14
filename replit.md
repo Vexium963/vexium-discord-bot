@@ -463,6 +463,9 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Step Requirements**: Step 1 (daily), Step 2 (work), Step 3 (banking), Step 4 (advanced banking), Step 5 (marketplace)
 - **Always Available Commands**: help, admin, configure, testmode, wallet, profile, purge, start, onboarding remain accessible
 - **Clean Implementation**: Simplified access control logic without complex JSON parsing or badge systems
+- **Fixed Onboarding Command**: Removed duplicate interaction reply causing "interaction already acknowledged" errors
+- **Unified Access Control**: Both slash commands and prefix commands now use the same access control system
+- **Profile Deletion Debug**: Added comprehensive debug logging to track profile deletion button interactions
 
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts

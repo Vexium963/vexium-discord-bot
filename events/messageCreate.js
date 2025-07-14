@@ -30,62 +30,62 @@ async function checkUserAccess(userId, commandName) {
         
         // Check onboarding progress for progressive unlocking
         const onboardingProgress = await storage.getOnboardingProgress(user.id);
-        const completedSteps = onboardingProgress ? (onboardingProgress.completedSteps || []) : [];
-        const isOnboardingComplete = onboardingProgress && onboardingProgress.completed;
+        const currentStep = onboardingProgress ? onboardingProgress.currentStep : 0;
+        const isOnboardingComplete = onboardingProgress && onboardingProgress.isCompleted;
         
         // Allow onboarding commands if profile exists
         if (commandName === 'onboarding') {
             return { allowed: true };
         }
         
-        // Progressive command unlocking based on onboarding steps
-        const commandUnlockMap = {
-            // Step 4: Daily rewards unlock
-            'daily': 'daily_reward',
-            // Step 5: Work commands unlock
-            'work': 'work_experience',
-            // Step 6: Banking commands unlock
-            'acc': 'bank_account',
-            'deposit': 'bank_account',
-            'withdraw': 'bank_account',
-            'bankvisualization': 'bank_account',
-            'interest': 'bank_account',
-            // Step 7: Deposit-related commands unlock
-            'dep': 'first_deposit',
-            'depall': 'first_deposit',
-            'loan': 'first_deposit',
-            'repay': 'first_deposit',
-            'invest': 'first_deposit',
-            'stake': 'first_deposit',
-            'investmentsell': 'first_deposit',
-            'stakesell': 'first_deposit',
-            // Step 8: Marketplace and advanced features unlock
-            'marketplace': 'marketplace_visit',
-            'rob': 'marketplace_visit',
-            'launder': 'marketplace_visit',
-            'slut': 'marketplace_visit',
-            'heist': 'marketplace_visit',
-            'steal': 'marketplace_visit',
-            'jail': 'marketplace_visit',
-            'leaderboard': 'marketplace_visit',
-            'leaderboards': 'marketplace_visit',
-            'market': 'marketplace_visit',
-            'realestate': 'marketplace_visit',
-            'portfolio': 'marketplace_visit',
-            'nft': 'marketplace_visit',
-            'nftmarketplace': 'marketplace_visit',
-            'treasury': 'marketplace_visit',
-            'economy': 'marketplace_visit',
-            'progression': 'marketplace_visit',
-            'badgeshowcase': 'marketplace_visit',
-            'badgedemo': 'marketplace_visit',
-            'estimate': 'marketplace_visit',
-            'hexcolor': 'marketplace_visit',
-            'createtoken': 'marketplace_visit',
-            'soundtest': 'marketplace_visit',
-            'demo': 'marketplace_visit',
-            'skeleton': 'marketplace_visit',
-            'reset-onboarding': 'marketplace_visit'
+        // Simplified step-based unlocking
+        const commandUnlockSteps = {
+            // Step 1: Daily unlocks after onboarding start
+            'daily': 1,
+            // Step 2: Work unlocks after daily
+            'work': 2,
+            // Step 3: Banking unlocks after work
+            'acc': 3,
+            'deposit': 3,
+            'withdraw': 3,
+            'bankvisualization': 3,
+            'interest': 3,
+            // Step 4: Advanced banking unlocks after acc
+            'dep': 4,
+            'depall': 4,
+            'loan': 4,
+            'repay': 4,
+            'invest': 4,
+            'stake': 4,
+            'investmentsell': 4,
+            'stakesell': 4,
+            // Step 5: Marketplace and advanced features unlock
+            'marketplace': 5,
+            'rob': 5,
+            'launder': 5,
+            'slut': 5,
+            'heist': 5,
+            'steal': 5,
+            'jail': 5,
+            'leaderboard': 5,
+            'leaderboards': 5,
+            'market': 5,
+            'realestate': 5,
+            'portfolio': 5,
+            'nft': 5,
+            'nftmarketplace': 5,
+            'treasury': 5,
+            'economy': 5,
+            'progression': 5,
+            'badgeshowcase': 5,
+            'badgedemo': 5,
+            'estimate': 5,
+            'hexcolor': 5,
+            'createtoken': 5,
+            'soundtest': 5,
+            'demo': 5,
+            'skeleton': 5,
+            'reset-onboarding': 5
         };
         
         // Always allow wallet linking and profile commands (including deletion)
@@ -95,15 +95,15 @@ async function checkUserAccess(userId, commandName) {
         }
         
         // Check if command requires specific onboarding step
-        const requiredStep = commandUnlockMap[commandName];
+        const requiredStep = commandUnlockSteps[commandName];
         if (requiredStep) {
-            if (!completedSteps.includes(requiredStep)) {
+            if (currentStep < requiredStep) {
                 const stepNames = {
-                    'daily_reward': 'daily rewards (Step 4)',
-                    'work_experience': 'work experience (Step 5)',
-                    'bank_account': 'bank account opening (Step 6)',
-                    'first_deposit': 'first deposit (Step 7)',
-                    'marketplace_visit': 'marketplace exploration (Step 8)'
+                    1: 'onboarding start (use `,onboarding start`)',
+                    2: 'daily command (use `,daily`)',
+                    3: 'work command (use `,work`)',
+                    4: 'bank account (use `,acc`)',
+                    5: 'all onboarding steps'
                 };
                 
                 return {
