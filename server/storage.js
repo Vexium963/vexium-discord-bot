@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
 
@@ -241,6 +241,7 @@ class DatabaseStorage {
     async deleteUserData(userId) {
         try {
             // Delete in proper order to avoid foreign key constraints
+            // First delete all dependent records
             await db.delete(transactions).where(or(
                 eq(transactions.fromUserId, userId),
                 eq(transactions.toUserId, userId)
@@ -252,6 +253,37 @@ class DatabaseStorage {
             await db.delete(wallets).where(eq(wallets.userId, userId));
             await db.delete(profiles).where(eq(profiles.userId, userId));
             await db.delete(tickets).where(eq(tickets.userId, userId));
+            
+            // Delete portfolio-related data
+            await db.delete(portfolioInvestments).where(eq(portfolioInvestments.userId, userId));
+            await db.delete(portfolios).where(eq(portfolios.userId, userId));
+            
+            // Delete progression and onboarding data
+            await db.delete(userProgression).where(eq(userProgression.userId, userId));
+            await db.delete(onboardingProgress).where(eq(onboardingProgress.userId, userId));
+            await db.delete(userAchievementBadges).where(eq(userAchievementBadges.userId, userId));
+            
+            // Delete profile customization data
+            await db.delete(profileCustomizations).where(eq(profileCustomizations.userId, userId));
+            await db.delete(userBadges).where(eq(userBadges.userId, userId));
+            
+            // Delete activity tracking data
+            await db.delete(userActivities).where(eq(userActivities.userId, userId));
+            await db.delete(securityLogs).where(eq(securityLogs.userId, userId));
+            
+            // Delete social trading data
+            await db.delete(tradingRelationships).where(or(
+                eq(tradingRelationships.followerId, userId),
+                eq(tradingRelationships.followingId, userId)
+            ));
+            
+            // Delete marketplace security data
+            await db.delete(escrowTransactions).where(or(
+                eq(escrowTransactions.buyerId, userId),
+                eq(escrowTransactions.sellerId, userId)
+            ));
+            
+            // Finally delete the user record
             await db.delete(users).where(eq(users.id, userId));
             
             return true;
