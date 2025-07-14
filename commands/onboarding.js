@@ -184,14 +184,14 @@ async function handleProgressCheck(interaction, onboardingService) {
 // Helper function to get command for each step
 function getCommandForStep(stepId) {
     const commandMap = {
+        'wallet_link': '`,linkwallet` - Link your Phantom wallet',
         'welcome': '`/onboarding start` (Already done!)',
         'profile_setup': '`/profile create` - Set up your profile',
         'daily_reward': '`/daily` - Claim your daily reward',
         'work_experience': '`/work` - Complete your first work',
         'bank_account': '`/acc` - Open your bank account',
         'first_deposit': '`/deposit <amount>` - Make your first deposit',
-        'marketplace_visit': '`/marketplace` - Explore the marketplace',
-        'wallet_link': '`,linkwallet` - Link your Phantom wallet'
+        'marketplace_visit': '`/marketplace` - Explore the marketplace'
     };
     return commandMap[stepId] || 'Unknown step';
 }
