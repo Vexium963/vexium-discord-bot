@@ -59,7 +59,44 @@ module.exports = {
 
         // Complete onboarding step if applicable
         if (interaction.client.onboardingService) {
-            await interaction.client.onboardingService.completeStep(interaction.user.id, 'bank_account');
+            const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'bank_account');
+            
+            // Show badge celebration if earned for first time
+            if (stepResult && stepResult.success && stepResult.badge) {
+                setTimeout(async () => {
+                    // Create confetti celebration for badge achievement
+                    if (interaction.client.confettiCannon) {
+                        const confettiEmbed = await interaction.client.confettiCannon.createConfettiEffect(
+                            '🎉 Badge Earned!',
+                            `**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`,
+                            'galaxy',
+                            1.5,
+                            interaction.user,
+                            stepResult.badge.emoji
+                        );
+                        
+                        confettiEmbed.addFields(
+                            { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
+                            { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
+                        );
+                        
+                        await interaction.followUp({ embeds: [confettiEmbed] });
+                    } else {
+                        // Fallback to regular badge embed
+                        const badgeEmbed = new EmbedBuilder()
+                            .setTitle('🎉 Badge Earned!')
+                            .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
+                            .addFields(
+                                { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
+                                { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
+                            )
+                            .setColor('#ffd700')
+                            .setTimestamp();
+                        
+                        await interaction.followUp({ embeds: [badgeEmbed] });
+                    }
+                }, 2000);
+            }
         }
     },
 

@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte } = require('drizzle-orm');
 
@@ -816,6 +816,110 @@ class DatabaseStorage {
             orderBy: { createdAt: 'desc' }
         });
         return purchases || [];
+    }
+
+    // Confetti Preferences Operations
+    async getConfettiPreferences(userId) {
+        try {
+            // Convert Discord ID to database user ID if needed
+            let dbUserId = userId;
+            if (typeof userId === 'string' && userId.length > 10) {
+                const user = await this.getUserByDiscordId(userId);
+                if (!user) return null;
+                dbUserId = user.id;
+            }
+
+            const [preferences] = await db.select().from(confettiPreferences).where(eq(confettiPreferences.userId, dbUserId));
+            
+            if (preferences) {
+                // Parse JSON fields
+                return {
+                    ...preferences,
+                    customEmojis: JSON.parse(preferences.customEmojis || '[]'),
+                    stylePreferences: JSON.parse(preferences.stylePreferences || '{}')
+                };
+            }
+            
+            return null;
+        } catch (error) {
+            console.error('Error getting confetti preferences:', error);
+            return null;
+        }
+    }
+
+    async createConfettiPreferences(userId, preferences) {
+        try {
+            // Convert Discord ID to database user ID if needed
+            let dbUserId = userId;
+            if (typeof userId === 'string' && userId.length > 10) {
+                const user = await this.getUserByDiscordId(userId);
+                if (!user) return null;
+                dbUserId = user.id;
+            }
+
+            const insertData = {
+                userId: dbUserId,
+                preferredStyle: preferences.preferredStyle || 'celebration',
+                intensity: preferences.intensity || 1.0,
+                includeUserEmoji: preferences.includeUserEmoji !== false,
+                favoriteEmoji: preferences.favoriteEmoji || '🎉',
+                soundEnabled: preferences.soundEnabled !== false,
+                animationSpeed: preferences.animationSpeed || 'normal',
+                customEmojis: JSON.stringify(preferences.customEmojis || []),
+                stylePreferences: JSON.stringify(preferences.stylePreferences || {})
+            };
+
+            const [newPreferences] = await db.insert(confettiPreferences).values(insertData).returning();
+            return newPreferences;
+        } catch (error) {
+            console.error('Error creating confetti preferences:', error);
+            return null;
+        }
+    }
+
+    async updateConfettiPreferences(userId, updates) {
+        try {
+            // Convert Discord ID to database user ID if needed
+            let dbUserId = userId;
+            if (typeof userId === 'string' && userId.length > 10) {
+                const user = await this.getUserByDiscordId(userId);
+                if (!user) return null;
+                dbUserId = user.id;
+            }
+
+            // Prepare update data
+            const updateData = { ...updates };
+            
+            // Convert arrays/objects to JSON strings
+            if (updates.customEmojis) {
+                updateData.customEmojis = JSON.stringify(updates.customEmojis);
+            }
+            if (updates.stylePreferences) {
+                updateData.stylePreferences = JSON.stringify(updates.stylePreferences);
+            }
+
+            updateData.updatedAt = new Date();
+
+            const [updatedPreferences] = await db.update(confettiPreferences)
+                .set(updateData)
+                .where(eq(confettiPreferences.userId, dbUserId))
+                .returning();
+
+            return updatedPreferences;
+        } catch (error) {
+            console.error('Error updating confetti preferences:', error);
+            return null;
+        }
+    }
+
+    async getAchievementById(achievementId) {
+        try {
+            const [achievement] = await db.select().from(achievementBadges).where(eq(achievementBadges.badgeId, achievementId));
+            return achievement || null;
+        } catch (error) {
+            console.error('Error getting achievement by ID:', error);
+            return null;
+        }
     }
 }
 

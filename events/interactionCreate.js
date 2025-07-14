@@ -372,6 +372,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
+        // Handle confetti cannon buttons
+        if (customId.startsWith('confetti_') || customId.startsWith('set_style_') || customId.startsWith('set_intensity_')) {
+            await interaction.client.confettiCannon.handleConfettiInteraction(interaction);
+            return;
+        }
+        
 
         
         if (customId.startsWith('confirm_')) {

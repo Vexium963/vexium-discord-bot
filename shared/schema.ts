@@ -613,8 +613,28 @@ export const userProgression = pgTable('user_progression', {
     updatedAt: timestamp('updated_at').defaultNow()
 });
 
+// Confetti Preferences for Achievement Celebrations
+export const confettiPreferences = pgTable('confetti_preferences', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull().unique(),
+    preferredStyle: varchar('preferred_style', { length: 20 }).default('celebration'),
+    intensity: real('intensity').default(1.0),
+    includeUserEmoji: boolean('include_user_emoji').default(true),
+    favoriteEmoji: varchar('favorite_emoji', { length: 10 }).default('🎉'),
+    soundEnabled: boolean('sound_enabled').default(true),
+    animationSpeed: varchar('animation_speed', { length: 20 }).default('normal'),
+    customEmojis: jsonb('custom_emojis').default([]),
+    stylePreferences: jsonb('style_preferences').default({}),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow()
+});
+
 export const userProgressionRelations = relations(userProgression, ({ one }) => ({
     user: one(users, { fields: [userProgression.userId], references: [users.id] })
+}));
+
+export const confettiPreferencesRelations = relations(confettiPreferences, ({ one }) => ({
+    user: one(users, { fields: [confettiPreferences.userId], references: [users.id] })
 }));
 
 // Types

@@ -73,6 +73,10 @@ client.skeletonLoader = new SkeletonLoader();
 const OnboardingService = require('./services/onboardingService');
 client.onboardingService = new OnboardingService(client);
 
+// Initialize Confetti Cannon
+const ConfettiCannon = require('./utils/confettiCannon');
+client.confettiCannon = new ConfettiCannon(client);
+
 // Initialize Progression Service
 const ProgressionService = require('./services/progressionService');
 client.progressionService = new ProgressionService(client);

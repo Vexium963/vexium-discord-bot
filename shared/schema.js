@@ -359,6 +359,21 @@ const leaderboardEntries = pgTable('leaderboard_entries', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+const confettiPreferences = pgTable('confetti_preferences', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  preferredStyle: text('preferred_style').default('celebration'),
+  intensity: decimal('intensity', { precision: 3, scale: 1 }).default('1.0'),
+  includeUserEmoji: boolean('include_user_emoji').default(true),
+  favoriteEmoji: text('favorite_emoji').default('🎉'),
+  soundEnabled: boolean('sound_enabled').default(true),
+  animationSpeed: text('animation_speed').default('normal'),
+  customEmojis: text('custom_emojis').default('[]'),
+  stylePreferences: text('style_preferences').default('{}'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
 module.exports = {
   users,
   profiles,
@@ -380,6 +395,7 @@ module.exports = {
   userActivities,
   leaderboardConfigs,
   leaderboardEntries,
+  confettiPreferences,
   usersRelations,
   profilesRelations,
   walletsRelations,
