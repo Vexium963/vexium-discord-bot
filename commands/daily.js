@@ -165,11 +165,9 @@ module.exports = {
                 });
             }
             
-            // Add next command guidance
-            embed.addFields({
-                name: `${design.emojis.next} Next Command`, 
-                value: 'Use `,work` to claim work rewards!',
-                inline: false
+            // Add footer with work tip
+            embed.setFooter({
+                text: 'To earn more vexium use command /work'
             });
 
             // Apply fade-in animation with fallback
