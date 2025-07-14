@@ -6,7 +6,7 @@ const { rateLimiter } = require('../utils/security');
 async function checkUserAccess(userId, commandName) {
     try {
         // Always allow help and admin commands
-        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode'];
+        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode', 'start'];
         if (alwaysAllowed.includes(commandName)) {
             return { allowed: true };
         }
@@ -22,9 +22,6 @@ async function checkUserAccess(userId, commandName) {
         
         const profile = await storage.getProfile(user.id);
         if (!profile) {
-            if (commandName === 'start') {
-                return { allowed: true };
-            }
             return {
                 allowed: false,
                 message: '🚫 You must first create your identity using `,start` before accessing Vexium features.'
