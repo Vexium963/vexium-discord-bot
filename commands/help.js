@@ -42,32 +42,32 @@ async function showMainHelp(interaction) {
         .addFields(
             {
                 name: '💰 **ECONOMY SUITE**',
-                value: '```yaml\nDaily Rewards: /daily\nWork Activities: /work\nBalance Check: /economy\nWallet Balance: /walletbalance```',
+                value: '**Daily Rewards:** /daily\n**Work Activities:** /work\n**Balance Check:** /economy\n**Wallet Balance:** /walletbalance',
                 inline: true
             },
             {
                 name: '🏦 **BANKING SUITE**',
-                value: '```yaml\nAccount View: /acc\nDeposits: /deposit\nWithdrawals: /withdraw\nInvestments: /invest```',
+                value: '**Account View:** /acc\n**Deposits:** /deposit\n**Withdrawals:** /withdraw\n**Investments:** /invest',
                 inline: true
             },
             {
                 name: '🛒 **MARKETPLACE**',
-                value: '```yaml\nItem Trading: /marketplace\nNFT Market: /nft\nReal Estate: /realestate\nAuctions: Available```',
+                value: '**Item Trading:** /marketplace\n**NFT Market:** /nft\n**Real Estate:** /realestate\n**Auctions:** Available',
                 inline: true
             },
             {
                 name: '👤 **PROFILE SYSTEM**',
-                value: '```yaml\nProfile View: /profile\nWallet Link: /linkwallet\nCustomization: Available\nBadges: Earned```',
+                value: '**Profile View:** /profile\n**Wallet Link:** /linkwallet\n**Customization:** Available\n**Badges:** Earned',
                 inline: true
             },
             {
                 name: '🎯 **RISK ACTIVITIES**',
-                value: '```yaml\nRob Users: /rob\nSteal Items: /steal\nMoney Laundering: /launder\nHeists: /heist```',
+                value: '**Rob Users:** /rob\n**Steal Items:** /steal\n**Money Laundering:** /launder\n**Heists:** /heist',
                 inline: true
             },
             {
                 name: '🔧 **UTILITIES**',
-                value: '```yaml\nHelp System: /help\nConfiguration: /configure\nGetting Started: /start\nAdmin Tools: Available```',
+                value: '**Help System:** /help\n**Configuration:** /configure\n**Getting Started:** /start\n**Admin Tools:** Available',
                 inline: true
             }
         )
