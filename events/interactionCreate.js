@@ -4064,7 +4064,7 @@ async function handlePropertySellButtons(interaction) {
 
 async function handleMarketplaceButtons(interaction) {
     const customId = interaction.customId;
-    const storage = interaction.client.storage;
+    const storage = interaction.client.storage || require('../server/storage').storage;
     
     try {
         // Handle marketplace browse buttons
@@ -4228,17 +4228,93 @@ async function handleMarketplaceButtons(interaction) {
             }
         }
         
-        // Handle other marketplace buttons
+        // Handle category selection
         if (customId === 'marketplace_categories') {
+            const categoryEmbed = new EmbedBuilder()
+                .setTitle('📂 Browse by Category')
+                .setDescription('Select a category to filter marketplace listings')
+                .setColor('#5865F2')
+                .addFields(
+                    { name: '📱 Electronics', value: 'Phones, computers, gadgets', inline: true },
+                    { name: '👕 Clothing', value: 'Fashion, accessories, shoes', inline: true },
+                    { name: '🏆 Collectibles', value: 'Rare items, memorabilia', inline: true },
+                    { name: '🛠️ Services', value: 'Professional services, help', inline: true },
+                    { name: '💻 Digital', value: 'Software, accounts, codes', inline: true },
+                    { name: '📦 Other', value: 'Miscellaneous items', inline: true }
+                )
+                .setTimestamp();
+
+            const categoryButtons = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_electronics')
+                        .setLabel('Electronics')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('📱'),
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_clothing')
+                        .setLabel('Clothing')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('👕'),
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_collectibles')
+                        .setLabel('Collectibles')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('🏆'),
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_services')
+                        .setLabel('Services')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('🛠️'),
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_digital')
+                        .setLabel('Digital')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('💻')
+                );
+
+            const categoryButtons2 = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_other')
+                        .setLabel('Other')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('📦'),
+                    new ButtonBuilder()
+                        .setCustomId('marketplace_filter_all')
+                        .setLabel('Show All')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🔄')
+                );
+
             await interaction.reply({
-                content: '📂 Use `/marketplace browse` with category options to filter by specific categories.',
+                embeds: [categoryEmbed],
+                components: [categoryButtons, categoryButtons2],
                 ephemeral: true
             });
         }
         
+        // Handle category filtering
+        if (customId.startsWith('marketplace_filter_')) {
+            const category = customId.split('_')[2];
+            await handleMarketplaceFilter(interaction, category);
+        }
+        
+        // Handle search functionality
         if (customId === 'marketplace_search') {
+            const searchEmbed = new EmbedBuilder()
+                .setTitle('🔍 Search Marketplace')
+                .setDescription('Search functionality will be implemented soon!\n\nFor now, you can:')
+                .setColor('#5865F2')
+                .addFields(
+                    { name: '📋 Browse All', value: 'Use the refresh button to see all listings', inline: true },
+                    { name: '📂 Filter by Category', value: 'Use the categories button to filter by type', inline: true },
+                    { name: '🔍 View Specific Item', value: 'Use `/marketplace view [id]` to see details', inline: true }
+                )
+                .setTimestamp();
+
             await interaction.reply({
-                content: '🔍 Search functionality coming soon! For now, use `/marketplace view [id]` to view specific listings.',
+                embeds: [searchEmbed],
                 ephemeral: true
             });
         }
@@ -4251,5 +4327,170 @@ async function handleMarketplaceButtons(interaction) {
                 ephemeral: true
             });
         }
+    }
+}
+
+async function handleMarketplaceFilter(interaction, category) {
+    const storage = interaction.client.storage || require('../server/storage').storage;
+    
+    try {
+        await interaction.deferUpdate();
+        
+        const user = await storage.getUser(interaction.user.id);
+        if (!user) {
+            return await interaction.followUp({
+                content: '❌ Please create an account first using `/start`.',
+                ephemeral: true
+            });
+        }
+        
+        // Get filtered listings
+        let listings;
+        if (category === 'all') {
+            listings = await storage.getMarketplaceListings(20, 0);
+        } else {
+            listings = await storage.getMarketplaceListings(20, 0, category);
+        }
+        
+        if (listings.length === 0) {
+            const noListingsEmbed = new EmbedBuilder()
+                .setTitle(`🛒 ${category === 'all' ? 'All' : category.charAt(0).toUpperCase() + category.slice(1)} Marketplace`)
+                .setDescription(`No ${category === 'all' ? '' : category} listings available at the moment.`)
+                .addFields({
+                    name: '💡 Get Started',
+                    value: `• List your first item: \`/marketplace list\`\n• Browse all categories: \`/marketplace browse\`\n• Check back later for new listings`,
+                    inline: false
+                })
+                .setColor('#FFA500')
+                .setTimestamp();
+
+            return await interaction.editReply({ embeds: [noListingsEmbed], components: [] });
+        }
+
+        // Create category-specific embed
+        const categoryEmojis = {
+            'electronics': '📱',
+            'clothing': '👕',
+            'collectibles': '🏆',
+            'services': '🛠️',
+            'digital': '💻',
+            'other': '📦',
+            'all': '🛒'
+        };
+
+        const browseEmbed = new EmbedBuilder()
+            .setTitle(`${categoryEmojis[category]} ${category === 'all' ? 'All' : category.charAt(0).toUpperCase() + category.slice(1)} Marketplace`)
+            .setDescription(`Browse ${category === 'all' ? 'all' : category} items and auctions`)
+            .setColor('#5865F2')
+            .setTimestamp();
+
+        // Group listings by type
+        const buyNowListings = listings.filter(l => !l.isAuction && l.status === 'active');
+        const auctionListings = listings.filter(l => l.isAuction && l.status === 'active');
+
+        // Display Buy Now items
+        if (buyNowListings.length > 0) {
+            let buyNowText = '';
+            for (const listing of buyNowListings.slice(0, 10)) {
+                const seller = await storage.getUser(listing.sellerId);
+                const priceFormatted = parseFloat(listing.price).toLocaleString();
+                const categoryEmoji = categoryEmojis[listing.category] || '📦';
+                
+                buyNowText += `${categoryEmoji} **${listing.title || listing.itemName}** (ID: ${listing.id})\n`;
+                buyNowText += `💰 ${priceFormatted} Vexium\n`;
+                if (listing.description) {
+                    buyNowText += `📝 ${listing.description.substring(0, 60)}${listing.description.length > 60 ? '...' : ''}\n`;
+                }
+                buyNowText += `👤 Seller: ${seller?.username || 'Unknown User'}\n`;
+                buyNowText += `🕒 Listed: <t:${Math.floor(new Date(listing.createdAt).getTime() / 1000)}:R>\n\n`;
+            }
+            
+            browseEmbed.addFields({
+                name: '🛍️ Buy Now Items',
+                value: buyNowText || 'No buy now items available',
+                inline: false
+            });
+        }
+
+        // Display Auction items
+        if (auctionListings.length > 0) {
+            let auctionText = '';
+            for (const listing of auctionListings.slice(0, 5)) {
+                const seller = await storage.getUser(listing.sellerId);
+                const currentBid = parseFloat(listing.highestBid || listing.price).toLocaleString();
+                const endTime = Math.floor(new Date(listing.auctionEndTime).getTime() / 1000);
+                const categoryEmoji = categoryEmojis[listing.category] || '📦';
+                
+                auctionText += `${categoryEmoji} **${listing.title || listing.itemName}** (ID: ${listing.id})\n`;
+                auctionText += `🔨 Current Bid: ${currentBid} Vexium\n`;
+                auctionText += `⏰ Ends: <t:${endTime}:R>\n`;
+                if (listing.description) {
+                    auctionText += `📝 ${listing.description.substring(0, 50)}${listing.description.length > 50 ? '...' : ''}\n`;
+                }
+                auctionText += `👤 Seller: ${seller?.username || 'Unknown User'}\n\n`;
+            }
+            
+            browseEmbed.addFields({
+                name: '🔨 Active Auctions',
+                value: auctionText || 'No active auctions',
+                inline: false
+            });
+        }
+
+        // Add marketplace statistics
+        const stats = `📊 **${category === 'all' ? 'All' : category.charAt(0).toUpperCase() + category.slice(1)} Stats**\n` +
+            `• Total Active Listings: ${buyNowListings.length + auctionListings.length}\n` +
+            `• Buy Now Items: ${buyNowListings.length}\n` +
+            `• Active Auctions: ${auctionListings.length}\n` +
+            `• Category: ${category === 'all' ? 'All Categories' : category.charAt(0).toUpperCase() + category.slice(1)}`;
+        
+        browseEmbed.addFields({
+            name: '📈 Category Overview',
+            value: stats,
+            inline: false
+        });
+
+        // Add action buttons
+        const actionRow = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('marketplace_refresh')
+                    .setLabel('Refresh Listings')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🔄'),
+                new ButtonBuilder()
+                    .setCustomId('marketplace_categories')
+                    .setLabel('Browse Categories')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('📂'),
+                new ButtonBuilder()
+                    .setCustomId('marketplace_search')
+                    .setLabel('Search Items')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('🔍')
+            );
+
+        if (listings.length > 15) {
+            browseEmbed.setFooter({ 
+                text: `Showing ${Math.min(15, listings.length)} of ${listings.length} ${category === 'all' ? '' : category} listings • Use /marketplace view [id] for details` 
+            });
+        } else {
+            browseEmbed.setFooter({ 
+                text: `${listings.length} ${category === 'all' ? '' : category} listings available • Use /marketplace view [id] for details` 
+            });
+        }
+
+        await interaction.editReply({ 
+            embeds: [browseEmbed], 
+            components: [actionRow] 
+        });
+        
+    } catch (error) {
+        console.error('Error handling marketplace filter:', error);
+        await interaction.editReply({
+            content: '❌ An error occurred while filtering listings.',
+            embeds: [],
+            components: []
+        });
     }
 }

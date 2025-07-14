@@ -110,7 +110,7 @@ module.exports = {
 
     async execute(interaction) {
         const subcommand = interaction.options.getSubcommand();
-        const storage = interaction.client.storage;
+        const storage = interaction.client.storage || require('../server/storage').storage;
         const user = await storage.getUser(interaction.user.id);
         const tatsuDesign = new TatsuDesign();
 
@@ -140,7 +140,7 @@ module.exports = {
     async handleInvestSimButton(interaction) {
         const customId = interaction.customId;
         const scenario = customId.split('_')[1];
-        const storage = interaction.client.storage;
+        const storage = interaction.client.storage || require('../server/storage').storage;
         const user = await storage.getUser(interaction.user.id);
         const tatsuDesign = new TatsuDesign();
 
