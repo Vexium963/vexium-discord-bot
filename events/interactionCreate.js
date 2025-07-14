@@ -1083,7 +1083,7 @@ async function handleSpecificButton(interaction, customId) {
                         new ButtonBuilder()
                             .setCustomId('sim_risk_adjust')
                             .setLabel('⚡ Adjust Risk')
-                            .setStyle(ButtonStyle.Warning),
+                            .setStyle(ButtonStyle.Danger),
                         new ButtonBuilder()
                             .setCustomId('sim_strategy')
                             .setLabel('🎯 Change Strategy')
