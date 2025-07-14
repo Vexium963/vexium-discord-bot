@@ -244,61 +244,59 @@ module.exports = {
 
     async handleInterestTracker(interaction, user, bankAccount, designSystem) {
         const currentBalance = parseFloat(bankAccount.balance) || 0;
-        const interestData = this.generateInterestAnalysis(bankAccount);
+        const accountCreated = bankAccount.createdAt || new Date();
+        const daysHeld = Math.floor((Date.now() - accountCreated.getTime()) / (1000 * 60 * 60 * 24));
+        const bonusEligible = daysHeld >= 180;
+        const daysRemaining = Math.max(0, 180 - daysHeld);
+        const bonusAmount = Math.floor(currentBalance * 0.05);
+        
+        const progressBar = this.generateProgressBar(Math.min(100, (daysHeld / 180) * 100));
         
         const embed = new EmbedBuilder()
-            .setTitle('💰 INTEREST TRACKER & BONUS ELIGIBILITY')
-            .setDescription('**Comprehensive Interest Analysis & Bonus Optimization**')
-            .setColor(designSystem.colors.warning)
+            .setTitle('💰 INTEREST TRACKER')
+            .setDescription('**5% Interest Bonus • 180-Day Hold Period**')
+            .setColor(bonusEligible ? '#57F287' : '#FEE75C')
             .addFields(
                 {
-                    name: '⏰ Interest Timeline',
-                    value: this.generateInterestTimeline(interestData),
+                    name: '📊 Current Status',
+                    value: `**Account Balance:** ${currentBalance.toLocaleString()} Vexium\n` +
+                           `**Days Held:** ${daysHeld} days\n` +
+                           `**Bonus Status:** ${bonusEligible ? '✅ **ELIGIBLE**' : `⏳ ${daysRemaining} days remaining`}\n` +
+                           `**Bonus Amount:** ${bonusAmount.toLocaleString()} Vexium`,
                     inline: false
                 },
                 {
-                    name: '🎁 Bonus Status',
-                    value: `**Current Balance:** ${currentBalance.toLocaleString()} Vexium\n` +
-                           `**Days Held:** ${interestData.daysHeld}\n` +
-                           `**Bonus Eligible:** ${interestData.bonusEligible ? '✅ Ready!' : `❌ ${interestData.daysRemaining} days left`}\n` +
-                           `**Bonus Amount:** ${interestData.bonusAmount.toLocaleString()} Vexium`,
-                    inline: true
-                },
-                {
-                    name: '📊 Interest Metrics',
-                    value: `**Interest Rate:** ${interestData.interestRate}%\n` +
-                           `**Compounding:** ${interestData.compoundingPeriod}\n` +
-                           `**Effective Rate:** ${interestData.effectiveRate}%\n` +
-                           `**Annual Yield:** ${interestData.annualYield.toLocaleString()}`,
-                    inline: true
-                },
-                {
-                    name: '🎯 Optimization Strategy',
-                    value: `**Hold Period:** ${interestData.optimalHoldPeriod}\n` +
-                           `**Max Bonus:** ${interestData.maxBonus.toLocaleString()}\n` +
-                           `**Efficiency:** ${interestData.efficiency}%\n` +
-                           `**Next Milestone:** ${interestData.nextMilestone}`,
+                    name: '📈 Progress to Bonus',
+                    value: progressBar + `\n**${Math.min(100, Math.floor((daysHeld / 180) * 100))}% Complete**`,
                     inline: false
                 },
                 {
-                    name: '📈 Projected Earnings',
-                    value: `**Next 30 Days:** ${interestData.projections.thirtyDays.toLocaleString()}\n` +
-                           `**Next 90 Days:** ${interestData.projections.ninetyDays.toLocaleString()}\n` +
-                           `**Next 180 Days:** ${interestData.projections.oneEighty.toLocaleString()}\n` +
-                           `**Next 365 Days:** ${interestData.projections.oneYear.toLocaleString()}`,
-                    inline: true
-                },
-                {
-                    name: '💡 Interest Insights',
-                    value: interestData.insights.map(insight => `• ${insight}`).join('\n'),
+                    name: '💡 How It Works',
+                    value: `• Hold funds for **180+ days** to qualify\n` +
+                           `• Earn **5% bonus** on your balance\n` +
+                           `• Bonus calculated on balance at 180-day mark\n` +
+                           `• Automatic bonus payment when eligible`,
                     inline: false
                 }
             )
-            .setFooter({ text: 'Vexium Interest Tracker • Professional Banking Analytics' })
+            .setFooter({ text: 'Vexium Private Banking • Interest Tracker' })
             .setTimestamp();
 
-        await interaction.editReply({
-            embeds: [embed]
+        const buttons = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('back_to_dashboard')
+                    .setLabel('← Back to Dashboard')
+                    .setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder()
+                    .setCustomId('setup_auto_deposits')
+                    .setLabel('🚀 Setup Auto Deposits')
+                    .setStyle(ButtonStyle.Success)
+            );
+
+        await SafeInteractionHandler.safeEditReply(interaction, {
+            embeds: [embed],
+            components: [buttons]
         });
     },
 
