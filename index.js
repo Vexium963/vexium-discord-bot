@@ -93,11 +93,166 @@ client.sparkleEffects = new SparkleEffects(client.emojiManager);
 const InterestService = require('./services/interestService');
 client.interestService = new InterestService(client);
 
-// Start interest processing after bot is ready
+// Initialize Market Dynamics Service
+const MarketDynamicsService = require('./services/marketDynamicsService');
+client.marketDynamics = new MarketDynamicsService();
+
+// Initialize Social Trading Service
+const SocialTradingService = require('./services/socialTradingService');
+client.socialTrading = new SocialTradingService();
+
+// Initialize Gamification Service  
+const GamificationService = require('./services/gamificationService');
+client.gamification = new GamificationService();
+
+// Start services after bot is ready
 client.once('ready', () => {
     // Start automatic interest processing
     client.interestService.startInterestProcessing();
+    
+    // Initialize advanced services
+    client.marketDynamics.initialize();
+    client.socialTrading.initialize();
+    client.gamification.initialize();
+    
+    // Set up real-time notifications
+    setupRealTimeNotifications();
 });
+
+// Setup real-time notifications
+function setupRealTimeNotifications() {
+    // Market event notifications
+    client.marketDynamics.on('marketEvent', (event) => {
+        broadcastMarketEvent(event);
+    });
+    
+    // Price alerts
+    client.marketDynamics.on('priceAlert', (alert) => {
+        sendPriceAlert(alert);
+    });
+    
+    // Gamification notifications
+    client.gamification.on('milestoneAchieved', (milestone) => {
+        broadcastMilestone(milestone);
+    });
+    
+    client.gamification.on('eventStarted', (event) => {
+        broadcastGameEvent(event);
+    });
+    
+    // Social trading notifications
+    client.socialTrading.on('competitionEnded', (competition) => {
+        broadcastCompetitionResults(competition);
+    });
+}
+
+// Broadcast functions for real-time notifications
+async function broadcastMarketEvent(event) {
+    const guilds = client.guilds.cache;
+    for (const guild of guilds.values()) {
+        const channel = guild.channels.cache.find(ch => ch.name === 'market-alerts' || ch.name === 'general');
+        if (channel) {
+            const embed = {
+                title: `📢 ${event.title}`,
+                description: event.description,
+                color: 0x5865F2,
+                timestamp: new Date().toISOString(),
+                footer: { text: 'Market Alert' }
+            };
+            
+            try {
+                await channel.send({ embeds: [embed] });
+            } catch (error) {
+                console.error('Failed to send market event notification:', error);
+            }
+        }
+    }
+}
+
+async function sendPriceAlert(alert) {
+    try {
+        const user = await client.users.fetch(alert.userId);
+        if (user) {
+            const embed = {
+                title: '🔔 Price Alert',
+                description: `${alert.alert.category} has reached your target of ${alert.alert.threshold}!\nCurrent value: ${alert.currentValue.toFixed(4)}`,
+                color: 0xFEE75C,
+                timestamp: new Date().toISOString()
+            };
+            
+            await user.send({ embeds: [embed] });
+        }
+    } catch (error) {
+        console.error('Failed to send price alert:', error);
+    }
+}
+
+async function broadcastMilestone(milestone) {
+    try {
+        const user = await client.users.fetch(milestone.userId);
+        if (user) {
+            const embed = {
+                title: `🏆 Milestone Achievement!`,
+                description: `Congratulations! You've achieved **${milestone.milestone.title}**!\n\n${milestone.milestone.emoji} Reward: ${milestone.reward.toLocaleString()} Vexium`,
+                color: 0xFFD700,
+                timestamp: new Date().toISOString()
+            };
+            
+            await user.send({ embeds: [embed] });
+        }
+    } catch (error) {
+        console.error('Failed to send milestone notification:', error);
+    }
+}
+
+async function broadcastGameEvent(event) {
+    const guilds = client.guilds.cache;
+    for (const guild of guilds.values()) {
+        const channel = guild.channels.cache.find(ch => ch.name === 'events' || ch.name === 'general');
+        if (channel) {
+            const embed = {
+                title: `🎉 ${event.name}`,
+                description: event.description,
+                color: 0x9945FF,
+                timestamp: new Date().toISOString(),
+                footer: { text: 'Limited Time Event' }
+            };
+            
+            try {
+                await channel.send({ embeds: [embed] });
+            } catch (error) {
+                console.error('Failed to send game event notification:', error);
+            }
+        }
+    }
+}
+
+async function broadcastCompetitionResults(competition) {
+    const guilds = client.guilds.cache;
+    for (const guild of guilds.values()) {
+        const channel = guild.channels.cache.find(ch => ch.name === 'competitions' || ch.name === 'general');
+        if (channel) {
+            const topThree = competition.standings.slice(0, 3);
+            const resultsText = topThree.map((trader, index) => {
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉';
+                return `${medal} ${trader.userId} - ${trader.percentage}% return`;
+            }).join('\n');
+            
+            const embed = {
+                title: `🏆 Competition Results: ${competition.competitionId}`,
+                description: `Competition has ended!\n\n${resultsText}`,
+                color: 0x57F287,
+                timestamp: new Date().toISOString()
+            };
+            
+            try {
+                await channel.send({ embeds: [embed] });
+            } catch (error) {
+                console.error('Failed to send competition results:', error);
+            }
+        }
+    }
+}
 
 // Enhanced error handling for bot stability
 process.on('unhandledRejection', error => {

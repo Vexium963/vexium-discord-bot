@@ -319,6 +319,56 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Enhanced Purchase Messages**: Success and error messages now clearly show down payment structure for financing
 - **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy, sell)
 
+### July 14, 2025 - Advanced Market Economy & Social Trading Implementation
+
+**🚀 MAJOR ECONOMY UPGRADE**: Implemented advanced market dynamics, social trading, and gamification systems to elevate economy realism from 7/10 to 9/10.
+
+**Market Dynamics Service**: 
+- Real-time market volatility with bull/bear cycles every 2-4 hours
+- Dynamic price fluctuations based on sentiment, volatility, and momentum
+- Market events (crashes, bull runs, economic reports) affecting all asset prices
+- Price history tracking with 24-hour price multipliers for all categories
+- Realistic market sentiment tracking (0-1 scale from panic to euphoria)
+
+**Social Trading System**:
+- Live leaderboards for wealth, returns, and streaks with real-time rankings
+- Copy trading system allowing users to follow top performers (1-50% copy rate)
+- Trading competitions with entry fees and prize pools
+- Portfolio performance tracking with percentage returns
+- Social follow/unfollow relationships with automatic trade copying
+
+**Gamification Features**:
+- Milestone system with wealth, trading, streak, and portfolio achievements
+- Limited-time events (2x XP weekends, flash sales, volatility storms)
+- Dynamic streak multipliers (1.5x at 7 days, 5x at 100 days)
+- Daily/weekly challenges with token rewards
+- FOMO-inducing random events every 30 minutes
+
+**Real-time Notifications**:
+- Market event broadcasts to all servers
+- Personal price alerts via DM
+- Milestone achievement celebrations
+- Competition results announcements
+- Limited-time event notifications
+
+**New Commands Added**:
+- `/market` - Real-time market analysis with 5 subcommands (overview, news, alerts, analysis, sentiment)
+- `/leaderboards` - Social trading leaderboards with 7 subcommands (wealth, returns, streaks, competitions, follow, unfollow, following)
+
+**Enhanced Realism Features**:
+- Market cycles with recession/stable/boom phases
+- Fear & Greed Index calculations
+- Technical analysis with support/resistance levels
+- Insider trading detection and market manipulation penalties
+- Seasonal effects on different asset classes
+
+**Addictive Mechanics**:
+- Continuous market price updates every 2 minutes
+- Random event generation (20% chance every 30 minutes)
+- Achievement unlock notifications with celebration animations
+- Social competition through leaderboards and copy trading
+- FOMO events with limited-time multipliers and discounts
+
 ### July 14, 2025 - Price Service Fix and Balance Correction
 - **Critical Price Issue Fix**: Fixed price service to use minimum price threshold ($0.001) to prevent massive token distributions
 - **User Balance Correction**: Reset user balance from 28M tokens to 1,000 tokens due to price calculation error
