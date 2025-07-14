@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const { TatsuDesign } = require('../utils/tatsuDesign');
+const TatsuDesign = require('../utils/tatsuDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
