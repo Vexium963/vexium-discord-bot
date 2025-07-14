@@ -215,7 +215,7 @@ module.exports = {
                 const detailsEmbed = new EmbedBuilder()
                     .setTitle('📊 Investment Simulation Details')
                     .setDescription('**Understanding Your Investment Results**')
-                    .setColor(tatsuDesign.embed.colors.primary)
+                    .setColor('#5865F2')
                     .addFields(
                         {
                             name: '📈 Key Metrics Explained',
@@ -295,7 +295,7 @@ async function handleQuickSimulation(interaction, user, tatsuDesign) {
         const scenarioEmbed = new EmbedBuilder()
             .setTitle('📊 Investment Simulation - Quick Mode')
             .setDescription('Choose from preset investment scenarios to simulate potential returns')
-            .setColor(tatsuDesign.embed.colors.primary)
+            .setColor('#5865F2')
             .addFields(
                 {
                     name: '🛡️ Conservative Growth',
@@ -709,7 +709,7 @@ function calculateSharpeRatio(monthlyReturns) {
 
 function createSimulationEmbed(simulation, tatsuDesign) {
     const profitLoss = simulation.finalAmount - simulation.initialAmount;
-    const profitColor = profitLoss > 0 ? tatsuDesign.embed.colors.success : tatsuDesign.embed.colors.error;
+    const profitColor = profitLoss > 0 ? '#57F287' : '#ED4245'; // Use Discord colors directly
     const profitEmoji = profitLoss > 0 ? '📈' : '📉';
     
     const embed = new EmbedBuilder()
@@ -771,7 +771,7 @@ function createSimulationEmbed(simulation, tatsuDesign) {
 
 function createCustomSimulationEmbed(simulation, tatsuDesign) {
     const profitLoss = simulation.finalAmount - simulation.initialAmount;
-    const profitColor = profitLoss > 0 ? tatsuDesign.embed.colors.success : tatsuDesign.embed.colors.error;
+    const profitColor = profitLoss > 0 ? '#57F287' : '#ED4245'; // Use Discord colors directly
     const profitEmoji = profitLoss > 0 ? '📈' : '📉';
     
     const embed = new EmbedBuilder()
@@ -805,7 +805,7 @@ function createComparisonEmbed(comparisons, amount, tatsuDesign) {
     const embed = new EmbedBuilder()
         .setTitle('📊 Investment Strategy Comparison')
         .setDescription(`**Investment Amount:** ${amount.toLocaleString()} Vexium`)
-        .setColor(tatsuDesign.embed.colors.primary)
+        .setColor('#5865F2')
         .setTimestamp();
 
     let comparisonText = '';
@@ -842,7 +842,7 @@ function createComparisonEmbed(comparisons, amount, tatsuDesign) {
 
 function createMarketSimulationEmbed(simulation, tatsuDesign) {
     const profitLoss = simulation.finalAmount - simulation.initialAmount;
-    const profitColor = profitLoss > 0 ? tatsuDesign.embed.colors.success : tatsuDesign.embed.colors.error;
+    const profitColor = profitLoss > 0 ? '#57F287' : '#ED4245';
     const profitEmoji = profitLoss > 0 ? '📈' : '📉';
     
     const marketEmojis = {
