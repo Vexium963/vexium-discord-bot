@@ -359,8 +359,23 @@ module.exports = {
             .setFooter({ text: 'Vexium Savings Optimizer • Professional Financial Planning' })
             .setTimestamp();
 
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('setup_auto_deposits')
+                    .setLabel('Setup Auto Deposits')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('⚡'),
+                new ButtonBuilder()
+                    .setCustomId('back_to_dashboard')
+                    .setLabel('Back to Dashboard')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('🏠')
+            );
+
         await interaction.editReply({
-            embeds: [embed]
+            embeds: [embed],
+            components: [row]
         });
     },
 
@@ -425,8 +440,23 @@ module.exports = {
             .setFooter({ text: 'Vexium Goal Tracker • Professional Financial Planning' })
             .setTimestamp();
 
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('setup_auto_deposits')
+                    .setLabel('Setup Auto Deposits')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('⚡'),
+                new ButtonBuilder()
+                    .setCustomId('back_to_dashboard')
+                    .setLabel('Back to Dashboard')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('🏠')
+            );
+
         await interaction.editReply({
-            embeds: [embed]
+            embeds: [embed],
+            components: [row]
         });
     },
 
