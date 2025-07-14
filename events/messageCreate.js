@@ -1001,6 +1001,19 @@ async function handleGuildMessage(message) {
         // Execute command
         await command.execute(mockInteraction);
         
+        // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward prefix command usage
+        if (message.client.microInteractionRewardSystem) {
+            try {
+                await message.client.microInteractionRewardSystem.processReward(
+                    { ...mockInteraction, user: message.author }, 
+                    'COMMAND_COMPLETION', 
+                    0.03 // Base reward for prefix command completion
+                );
+            } catch (rewardError) {
+                console.error('Error processing prefix command reward:', rewardError);
+            }
+        }
+        
     } catch (error) {
         console.error('Error executing prefix command:', error);
         

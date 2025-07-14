@@ -210,12 +210,38 @@ module.exports = {
         // Handle slash commands
         if (interaction.isChatInputCommand()) {
             await handleSlashCommand(interaction);
+            
+            // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward slash command usage
+            if (interaction.client.microInteractionRewardSystem) {
+                try {
+                    await interaction.client.microInteractionRewardSystem.processReward(
+                        interaction, 
+                        'COMMAND_COMPLETION', 
+                        0.03 // Base reward for command completion
+                    );
+                } catch (rewardError) {
+                    console.error('Error processing command reward:', rewardError);
+                }
+            }
         }
         
         // Handle button interactions
         if (interaction.isButton()) {
             try {
                 await handleButtonInteraction(interaction);
+                
+                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward button interactions
+                if (interaction.client.microInteractionRewardSystem) {
+                    try {
+                        await interaction.client.microInteractionRewardSystem.processReward(
+                            interaction, 
+                            'BUTTON_CLICK', 
+                            0.02 // Base reward for button clicks
+                        );
+                    } catch (rewardError) {
+                        console.error('Error processing button reward:', rewardError);
+                    }
+                }
             } catch (error) {
                 console.error('Button interaction error:', error);
                 
@@ -252,6 +278,19 @@ module.exports = {
         if (interaction.isModalSubmit()) {
             try {
                 await handleModalSubmit(interaction);
+                
+                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward modal submissions
+                if (interaction.client.microInteractionRewardSystem) {
+                    try {
+                        await interaction.client.microInteractionRewardSystem.processReward(
+                            interaction, 
+                            'ENGAGEMENT', 
+                            0.04 // Higher reward for modal engagement
+                        );
+                    } catch (rewardError) {
+                        console.error('Error processing modal reward:', rewardError);
+                    }
+                }
             } catch (error) {
                 console.error('Modal submission error:', error);
                 
@@ -278,6 +317,19 @@ module.exports = {
         if (interaction.isStringSelectMenu()) {
             try {
                 await handleSelectMenu(interaction);
+                
+                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward select menu interactions
+                if (interaction.client.microInteractionRewardSystem) {
+                    try {
+                        await interaction.client.microInteractionRewardSystem.processReward(
+                            interaction, 
+                            'ENGAGEMENT', 
+                            0.03 // Reward for select menu engagement
+                        );
+                    } catch (rewardError) {
+                        console.error('Error processing select menu reward:', rewardError);
+                    }
+                }
             } catch (error) {
                 console.error('Select menu interaction error:', error);
                 
@@ -1573,6 +1625,70 @@ async function handleSpecificButton(interaction, customId) {
                 .setTimestamp();
 
             await safeInteractionUpdate(interaction, { embeds: [embed], components: [] });
+            return true;
+        }
+        
+        // Microrewards button handlers
+        if (customId.startsWith('microrewards_') || customId.startsWith('test_reward_')) {
+            const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+            
+            if (customId === 'microrewards_refresh') {
+                const microrewardsCommand = interaction.client.commands.get('microrewards');
+                if (microrewardsCommand) {
+                    await microrewardsCommand.showStats(interaction, { colors: { success: '#57F287', primary: '#5865F2', warning: '#FEE75C' } });
+                }
+                return true;
+            }
+            
+            if (customId === 'microrewards_test') {
+                const microrewardsCommand = interaction.client.commands.get('microrewards');
+                if (microrewardsCommand) {
+                    await microrewardsCommand.showTest(interaction, { colors: { primary: '#5865F2' } });
+                }
+                return true;
+            }
+            
+            if (customId === 'microrewards_leaderboard') {
+                const microrewardsCommand = interaction.client.commands.get('microrewards');
+                if (microrewardsCommand) {
+                    await microrewardsCommand.showLeaderboard(interaction, { colors: { warning: '#FEE75C' } });
+                }
+                return true;
+            }
+            
+            // Test reward buttons
+            if (customId.startsWith('test_reward_button')) {
+                const embed = new EmbedBuilder()
+                    .setTitle('🎯 Test Reward Activated!')
+                    .setDescription('You clicked a test reward button and earned rewards!')
+                    .setColor('#57F287')
+                    .addFields(
+                        { name: '🎁 Reward Type', value: 'Button Interaction', inline: true },
+                        { name: '💰 Base Amount', value: '$0.02', inline: true },
+                        { name: '🔥 Multiplier', value: '1.2x (Quick Response)', inline: true },
+                        { name: '🎯 Final Reward', value: '$0.024', inline: true }
+                    )
+                    .setFooter({ text: 'Micro-rewards help you earn while you explore!' })
+                    .setTimestamp();
+                
+                const buttons = new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('test_reward_button1')
+                            .setLabel('Test Again')
+                            .setStyle(ButtonStyle.Primary)
+                            .setEmoji('🎯'),
+                        new ButtonBuilder()
+                            .setCustomId('microrewards_refresh')
+                            .setLabel('View Stats')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('📊')
+                    );
+                
+                await safeInteractionUpdate(interaction, { embeds: [embed], components: [buttons] });
+                return true;
+            }
+            
             return true;
         }
         

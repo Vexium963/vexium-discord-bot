@@ -1,0 +1,28 @@
+{
+  "timestamp": "2025-07-14T21:31:35.378Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "storage.getUserByDiscordId is not a function",
+    "command": "leaderboards",
+    "severity": "HIGH",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139"
+  },
+  "autoFixResult": {
+    "success": false,
+    "reason": "Failed to fix database connection: storage.testConnection is not a function"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Restart Database Connection",
+      "description": "Check storage.js and reinitialize database connection"
+    },
+    {
+      "action": "Fix leaderboards Command",
+      "description": "Check commands/leaderboards.js for execution errors"
+    }
+  ]
+}

@@ -161,6 +161,10 @@ async function initializeServices() {
     const MicroInteractionManager = require('./utils/microInteractions');
     client.microInteractionManager = await safeInit('Micro-Interaction Manager', () => new MicroInteractionManager(client));
     
+    // Initialize Micro-Interaction Reward System
+    const MicroInteractionRewardSystem = require('./utils/microInteractionRewardSystem');
+    client.microInteractionRewardSystem = await safeInit('Micro-Interaction Reward System', () => new MicroInteractionRewardSystem(client));
+    
     // Initialize Skeleton Loader
     const SkeletonLoader = require('./utils/skeletonLoader');
     client.skeletonLoader = await safeInit('Skeleton Loader', () => new SkeletonLoader());
