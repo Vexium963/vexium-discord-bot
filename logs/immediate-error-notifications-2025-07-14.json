@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ERR_1752526714391",
+    "timestamp": "2025-07-14T20:58:34.391Z",
+    "error": {
+      "message": "storage.getUserByDiscordId is not a function",
+      "name": "TypeError",
+      "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:302:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:207:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1752526714391
+    },
+    "severity": "HIGH",
+    "fixSuggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Check storage.js and reinitialize database connection"
+      },
+      {
+        "action": "Fix leaderboards Command",
+        "description": "Check commands/leaderboards.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]

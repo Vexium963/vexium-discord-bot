@@ -1,0 +1,68 @@
+[
+  {
+    "timestamp": "2025-07-14T20:58:34.394Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:342:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:207:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 1,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752526714394
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 1,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T20:58:34.395Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:302:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:207:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752526714393
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  }
+]

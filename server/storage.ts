@@ -66,12 +66,20 @@ export interface IStorage {
     getTicket(channelId: string): Promise<Ticket | undefined>;
     createTicket(insertTicket: InsertTicket): Promise<Ticket>;
     updateTicket(channelId: string, updates: Partial<InsertTicket>): Promise<Ticket | undefined>;
+    
+    // Database health operations
+    testConnection(): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
     // User operations
     async getUser(id: number): Promise<User | undefined> {
         const [user] = await db.select().from(users).where(eq(users.id, id));
+        return user || undefined;
+    }
+
+    async getUserByDiscordId(discordId: string): Promise<User | undefined> {
+        const [user] = await db.select().from(users).where(eq(users.discordId, discordId));
         return user || undefined;
     }
 
@@ -608,6 +616,17 @@ export class DatabaseStorage implements IStorage {
         } catch (error) {
             console.error('Error recording milestone:', error);
             return { success: false, error: error.message };
+        }
+    }
+
+    // Database health operations
+    async testConnection(): Promise<boolean> {
+        try {
+            await db.select().from(users).limit(1);
+            return true;
+        } catch (error) {
+            console.error('Database connection test failed:', error);
+            return false;
         }
     }
 }
