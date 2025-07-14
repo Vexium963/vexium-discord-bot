@@ -1,5 +1,8 @@
 const SafeInteractionHandler = require("../utils/safeInteraction");
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
+const ProgressionService = require('../services/progressionService');
+const AdvancedLeaderboardService = require('../services/advancedLeaderboardService');
+const UnifiedDesignSystem = require('../utils/unifiedDesign');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -24,28 +27,32 @@ module.exports = {
 
     async execute(interaction) {
         const subcommand = interaction.options.getSubcommand();
-        const progressionService = interaction.client.progressionService;
+        const progressionService = new ProgressionService(interaction.client);
+        const leaderboardService = new AdvancedLeaderboardService(interaction.client);
 
-        if (!progressionService) {
-            return await SafeInteractionHandler.safeReply(interaction, {
-                content: '❌ Progression system is not available.',
+        try {
+            await SafeInteractionHandler.safeDefer(interaction);
+
+            switch (subcommand) {
+                case 'view':
+                    await handleViewProgression(interaction, progressionService);
+                    break;
+                case 'features':
+                    await handleViewFeatures(interaction, progressionService);
+                    break;
+                case 'leaderboard':
+                    await handleProgressionLeaderboard(interaction, leaderboardService);
+                    break;
+                case 'achievements':
+                    await handleViewAchievements(interaction, progressionService);
+                    break;
+            }
+        } catch (error) {
+            console.error('Error in progression command:', error);
+            await SafeInteractionHandler.safeFollowUp(interaction, {
+                content: 'There was an error processing your request. Please try again later.',
                 ephemeral: true
             });
-        }
-
-        switch (subcommand) {
-            case 'view':
-                await handleViewProgression(interaction, progressionService);
-                break;
-            case 'features':
-                await handleViewFeatures(interaction, progressionService);
-                break;
-            case 'leaderboard':
-                await handleProgressionLeaderboard(interaction, progressionService);
-                break;
-            case 'achievements':
-                await handleViewAchievements(interaction, progressionService);
-                break;
         }
     }
 };
@@ -148,23 +155,81 @@ async function handleViewFeatures(interaction, progressionService) {
     }
 }
 
-async function handleProgressionLeaderboard(interaction, progressionService) {
+async function handleProgressionLeaderboard(interaction, leaderboardService) {
     try {
-        // This would need to be implemented to get top users by level/XP
-        const embed = new EmbedBuilder()
-            .setTitle('📊 Progression Leaderboard')
-            .setDescription('Top users by level and experience points')
-            .addFields(
-                { name: '🥇 Coming Soon', value: 'Leaderboard feature is being developed', inline: false }
-            )
-            .setColor('#f39c12')
-            .setTimestamp();
+        // Create comprehensive progression leaderboard view
+        const levelEmbed = await leaderboardService.createLeaderboardEmbed(
+            interaction.guild.id,
+            'level',
+            'allTime',
+            1
+        );
 
-        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+        // Get user's ranks across multiple categories
+        const userRanks = await Promise.all([
+            leaderboardService.getUserRank(interaction.user.id, interaction.guild.id, 'level'),
+            leaderboardService.getUserRank(interaction.user.id, interaction.guild.id, 'totalXp'),
+            leaderboardService.getUserRank(interaction.user.id, interaction.guild.id, 'streak')
+        ]);
+
+        // Add comprehensive user stats
+        if (userRanks.some(rank => rank !== null)) {
+            const userStatsText = userRanks.map((rank, index) => {
+                const categories = ['Level', 'Total XP', 'Streak'];
+                if (rank) {
+                    return `**${categories[index]}**: #${rank.rank} (${rank.percentile}%)`;
+                }
+                return `**${categories[index]}**: Not ranked`;
+            }).join('\n');
+
+            levelEmbed.addFields({
+                name: '📊 Your Rankings',
+                value: userStatsText,
+                inline: false
+            });
+        }
+
+        // Create category selection menu
+        const categoryMenu = new StringSelectMenuBuilder()
+            .setCustomId('progression_leaderboard_category')
+            .setPlaceholder('Select leaderboard category')
+            .addOptions([
+                {
+                    label: 'Level Rankings',
+                    description: 'Users ranked by progression level',
+                    value: 'level',
+                    emoji: '📊'
+                },
+                {
+                    label: 'Total XP',
+                    description: 'Users ranked by total experience',
+                    value: 'totalXp',
+                    emoji: '⚡'
+                },
+                {
+                    label: 'Daily Streaks',
+                    description: 'Users ranked by daily activity streak',
+                    value: 'streak',
+                    emoji: '🔥'
+                },
+                {
+                    label: 'Achievements',
+                    description: 'Users ranked by achievement count',
+                    value: 'achievements',
+                    emoji: '🏆'
+                }
+            ]);
+
+        const actionRow = new ActionRowBuilder().addComponents(categoryMenu);
+
+        await SafeInteractionHandler.safeFollowUp(interaction, {
+            embeds: [levelEmbed],
+            components: [actionRow]
+        });
     } catch (error) {
-        console.error('Error viewing leaderboard:', error);
-        await SafeInteractionHandler.safeReply(interaction, {
-            content: '❌ An error occurred while viewing the leaderboard.',
+        console.error('Error in progression leaderboard:', error);
+        await SafeInteractionHandler.safeFollowUp(interaction, {
+            content: 'There was an error fetching the leaderboard.',
             ephemeral: true
         });
     }
