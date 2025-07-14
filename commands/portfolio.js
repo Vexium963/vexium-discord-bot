@@ -115,7 +115,7 @@ module.exports = {
                     .setColor('#ff6b6b')
                     .setTimestamp();
                 
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
                     ephemeral: true
                 });
@@ -138,7 +138,7 @@ module.exports = {
                     await this.handlePerformanceAnalysis(interaction, user);
                     break;
                 default:
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Unknown subcommand.',
                         ephemeral: true
                     });
@@ -146,7 +146,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in portfolio command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your portfolio request.',
                 ephemeral: true
             });
@@ -160,7 +160,7 @@ module.exports = {
         // Check if portfolio name already exists
         const existingPortfolios = await storage.getUserPortfolios(user.id);
         if (existingPortfolios && existingPortfolios.some(p => p.name && p.name.toLowerCase() === name.toLowerCase())) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ A portfolio with this name already exists.',
                 ephemeral: true
             });
@@ -168,7 +168,7 @@ module.exports = {
 
         // Check portfolio limit (max 5 portfolios)
         if (existingPortfolios && existingPortfolios.length >= 5) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Maximum portfolio limit reached (5 portfolios). Delete one to create a new one.',
                 ephemeral: true
             });
@@ -251,7 +251,7 @@ module.exports = {
             .setColor('#00ff88')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handleViewPortfolio(interaction, user) {
@@ -269,14 +269,14 @@ module.exports = {
                 .setColor('#ffa500')
                 .setTimestamp();
             
-            return await interaction.reply({ embeds: [noPortfolioEmbed] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [noPortfolioEmbed] });
         }
 
         if (portfolioName) {
             // Show specific portfolio
             const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
             if (!portfolio) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Portfolio not found.',
                     ephemeral: true
                 });
@@ -339,7 +339,7 @@ module.exports = {
                 )
         ];
 
-        await interaction.reply({ embeds: [embed], components });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components });
     },
 
     async displayPortfolioDetails(interaction, portfolio) {
@@ -399,7 +399,7 @@ module.exports = {
                 )
         ];
 
-        await interaction.reply({ embeds: [embed], components });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components });
     },
 
     async handleInvestInPortfolio(interaction, user) {
@@ -411,7 +411,7 @@ module.exports = {
         const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
         
         if (!portfolio) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Portfolio not found.',
                 ephemeral: true
             });
@@ -420,7 +420,7 @@ module.exports = {
         // Check if user has enough balance
         const wallet = await storage.getWallet(user.id);
         if (!wallet || parseFloat(wallet.balance) < amount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${amount} Vexium.`,
                 ephemeral: true
             });
@@ -433,7 +433,7 @@ module.exports = {
                 balance: newBalance.toString()
             });
         } catch (error) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Investment failed: ${error.message}`,
                 ephemeral: true
             });
@@ -493,7 +493,7 @@ module.exports = {
             .setColor('#00ff88')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handleRebalancePortfolio(interaction, user) {
@@ -502,7 +502,7 @@ module.exports = {
         const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
         
         if (!portfolio) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Portfolio not found.',
                 ephemeral: true
             });
@@ -513,7 +513,7 @@ module.exports = {
         const totalValue = parseFloat(portfolio.totalValue || 0);
 
         if (totalValue === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Cannot rebalance empty portfolio. Add investments first.',
                 ephemeral: true
             });
@@ -550,7 +550,7 @@ module.exports = {
                 .setColor('#00ff88')
                 .setTimestamp();
 
-            return await interaction.reply({ embeds: [embed] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         }
 
         // Perform rebalancing (simulate market transactions)
@@ -583,7 +583,7 @@ module.exports = {
             .setColor('#00ff88')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handlePerformanceAnalysis(interaction, user) {
@@ -593,7 +593,7 @@ module.exports = {
         const portfolios = await storage.getUserPortfolios(user.id);
         
         if (portfolios.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ No portfolios found.',
                 ephemeral: true
             });
@@ -603,7 +603,7 @@ module.exports = {
         if (portfolioName) {
             const portfolio = portfolios.find(p => p.name && p.name.toLowerCase() === portfolioName.toLowerCase());
             if (!portfolio) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Portfolio not found.',
                     ephemeral: true
                 });
@@ -673,7 +673,7 @@ module.exports = {
             );
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handlePortfolioButton(interaction) {
@@ -683,7 +683,7 @@ module.exports = {
             // Get user from database
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ User not found in database.',
                     ephemeral: true
                 });
@@ -752,7 +752,7 @@ module.exports = {
                 const portfolio = await storage.getPortfolio(portfolioId);
                 
                 if (!portfolio) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
                         ephemeral: true
                     });
@@ -777,7 +777,7 @@ module.exports = {
                 const portfolio = await storage.getPortfolio(portfolioId);
                 
                 if (!portfolio) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
                         ephemeral: true
                     });
@@ -823,7 +823,7 @@ module.exports = {
                 const portfolio = await storage.getPortfolio(portfolioId);
                 
                 if (!portfolio) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
                         ephemeral: true
                     });
@@ -834,7 +834,7 @@ module.exports = {
             
         } catch (error) {
             console.error('Error handling portfolio button:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your request.',
                 ephemeral: true
             });

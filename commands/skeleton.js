@@ -62,7 +62,7 @@ module.exports = {
             };
             
             if (interaction.reply) {
-                await interaction.reply(errorMessage);
+                await SafeInteractionHandler.safeReply(interaction, errorMessage);
             } else if (interaction.channel) {
                 await interaction.channel.send(errorMessage);
             }
@@ -103,7 +103,7 @@ async function showMainSkeleton(interaction, skeletonLoader) {
         );
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [buttons]
         });
@@ -120,7 +120,7 @@ async function showEconomySkeleton(interaction, skeletonLoader) {
     
     // Show skeleton first
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;
@@ -152,7 +152,7 @@ async function showProfileSkeleton(interaction, skeletonLoader) {
     const skeletonEmbed = skeletonLoader.createProfileSkeleton();
     
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;
@@ -182,7 +182,7 @@ async function showBankingSkeleton(interaction, skeletonLoader) {
     const skeletonEmbed = skeletonLoader.createBankingSkeleton();
     
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;
@@ -213,7 +213,7 @@ async function showMarketplaceSkeleton(interaction, skeletonLoader) {
     const skeletonEmbed = skeletonLoader.createMarketplaceSkeleton();
     
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;
@@ -243,7 +243,7 @@ async function showNFTSkeleton(interaction, skeletonLoader) {
     const skeletonEmbed = skeletonLoader.createNFTSkeleton();
     
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;
@@ -273,7 +273,7 @@ async function showLeaderboardSkeleton(interaction, skeletonLoader) {
     const skeletonEmbed = skeletonLoader.createLeaderboardSkeleton();
     
     if (interaction.reply) {
-        await interaction.reply({ embeds: [skeletonEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [skeletonEmbed] });
     } else if (interaction.channel) {
         const message = await interaction.channel.send({ embeds: [skeletonEmbed] });
         interaction.lastMessage = message;

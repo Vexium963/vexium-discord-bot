@@ -61,7 +61,7 @@ module.exports = {
             );
 
             if (confettiResult) {
-                await interaction.reply(confettiResult);
+                await SafeInteractionHandler.safeReply(interaction, confettiResult);
             } else {
                 // Fallback confetti effect
                 const fallbackEmbed = await interaction.client.confettiCannon.createConfettiEffect(
@@ -72,7 +72,7 @@ module.exports = {
                     interaction.user
                 );
 
-                await interaction.reply({ embeds: [fallbackEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [fallbackEmbed] });
             }
 
             // Show confetti customization options
@@ -116,7 +116,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in confetti demo:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to create confetti demo. Please try again.',
                 ephemeral: true
             });

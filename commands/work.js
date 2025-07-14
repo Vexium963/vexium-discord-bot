@@ -92,7 +92,7 @@ module.exports = {
                     { name: `${design.emojis.link} How to link`, value: 'Type `,linkwallet` to get started', inline: false }
                 );
                 
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
                     ephemeral: true
                 });
@@ -142,7 +142,7 @@ module.exports = {
 
             // Send response only if not already replied
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [embed],
                     components: [buttons]
                 });
@@ -154,7 +154,7 @@ module.exports = {
             // Only send error response if interaction hasn't been handled
             if (!interaction.replied && !interaction.deferred) {
                 try {
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while processing your work request.',
                         ephemeral: true
                     });
@@ -236,7 +236,7 @@ module.exports = {
                 
                 if (!activity) {
                     if (!interaction.replied && !interaction.deferred) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ Invalid activity selected.',
                             ephemeral: true
                         });
@@ -256,7 +256,7 @@ module.exports = {
                         .setColor('#ff6b6b');
                     
                     if (!interaction.replied && !interaction.deferred) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             embeds: [noWalletEmbed],
                             ephemeral: true
                         });
@@ -284,7 +284,7 @@ module.exports = {
                         .setColor('#ffa500');
                     
                     if (!interaction.replied && !interaction.deferred) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             embeds: [cooldownEmbed],
                             ephemeral: true
                         });
@@ -307,7 +307,7 @@ module.exports = {
                 
                 if (!distribution.success) {
                     if (!interaction.replied && !interaction.deferred) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: `❌ Failed to distribute tokens: ${distribution.error}`,
                             ephemeral: true
                         });
@@ -364,7 +364,7 @@ module.exports = {
                     .setTimestamp();
 
                 if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         embeds: [successEmbed],
                         components: []
                     });
@@ -426,7 +426,7 @@ module.exports = {
                         ephemeral: true
                     });
                 } else {
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while processing your work.',
                         ephemeral: true
                     });

@@ -35,7 +35,7 @@ module.exports = {
         // Check if user has enough balance
         const balanceCheck = await tokenManager.hasBalance(interaction.user.id, depositAmount);
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${depositAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                 ephemeral: true
             });
@@ -62,7 +62,7 @@ module.exports = {
         );
 
         if (!removal.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Deposit failed: ${removal.error}`,
                 ephemeral: true
             });
@@ -87,7 +87,7 @@ module.exports = {
             .setColor('#57F287')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [depositEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [depositEmbed] });
         
         // Trigger sparkle effects for first-time milestones
         if (interaction.client.sparkleEffects) {
@@ -116,7 +116,7 @@ module.exports = {
             console.error('[DEPOSIT] Stack trace:', error.stack);
             
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your deposit. Please try again.',
                     ephemeral: true
                 });

@@ -23,7 +23,7 @@ module.exports = {
         
         let bankAccount = await storage.getBankingAccount(user.id);
         if (!bankAccount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a bank account first. Use `/account` to get started.',
                 ephemeral: true
             });
@@ -69,6 +69,6 @@ module.exports = {
             });
         }
 
-        await interaction.reply({ embeds: [interestEmbed], ephemeral: true });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [interestEmbed], ephemeral: true });
     }
 };

@@ -497,7 +497,7 @@ module.exports = {
             
             // Check if we can still respond to the interaction
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your profile command. Please try again.',
                     ephemeral: true
                 });
@@ -519,7 +519,7 @@ module.exports = {
             // 🛡️ Stability: Schema Guardrails
             if (!profile || typeof profile !== 'object') {
                 console.log(`[PROFILE] No profile found for customization user ${user.id}`);
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create a profile first. Use `/profile create`.',
                     ephemeral: true
                 });
@@ -578,7 +578,7 @@ module.exports = {
                     .setEmoji('💬')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -589,7 +589,7 @@ module.exports = {
             console.error(`[PROFILE] Error in handleCustomizeProfile:`, error);
             
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Unable to display profile customization. Please try again.',
                     ephemeral: true
                 });
@@ -601,7 +601,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -667,7 +667,7 @@ module.exports = {
                     )
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -678,7 +678,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -739,7 +739,7 @@ module.exports = {
                     .setEmoji('📊')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -750,7 +750,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -797,7 +797,7 @@ module.exports = {
                     .setEmoji('👥')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true

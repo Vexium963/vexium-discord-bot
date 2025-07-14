@@ -27,7 +27,7 @@ module.exports = {
             // Get user's wallet
             const wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a linked wallet. Use `,linkwallet` to link your Phantom wallet first.',
                     ephemeral: true
                 });
@@ -71,7 +71,7 @@ module.exports = {
                     content: '❌ An error occurred while fetching wallet balance. Please try again later.'
                 });
             } else {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while fetching wallet balance. Please try again later.',
                     ephemeral: true
                 });

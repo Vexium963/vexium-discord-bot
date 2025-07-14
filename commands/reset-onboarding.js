@@ -9,7 +9,7 @@ module.exports = {
         try {
             // Check if user is bot owner or admin
             if (interaction.user.id !== '540958816863518750') {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ This command is only available to bot administrators.',
                     ephemeral: true
                 });
@@ -35,14 +35,14 @@ module.exports = {
                 stepsCompleted: JSON.stringify([])
             });
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '✅ Your onboarding progress has been reset. Use `/onboarding start` to begin fresh.',
                 ephemeral: true
             });
 
         } catch (error) {
             console.error('Error in reset-onboarding command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while resetting your onboarding progress.',
                 ephemeral: true
             });

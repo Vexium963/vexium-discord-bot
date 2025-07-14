@@ -71,7 +71,7 @@ module.exports = {
 
         const marketDynamics = interaction.client.marketDynamics;
         if (!marketDynamics) {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Market analysis is currently unavailable. Please try again later.',
                 ephemeral: true
             });
@@ -195,7 +195,7 @@ async function handleMarketOverview(interaction, marketDynamics, tatsuDesign) {
                 .setEmoji('📊')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
@@ -257,7 +257,7 @@ async function handleMarketNews(interaction, marketDynamics, tatsuDesign) {
                 .setEmoji('📊')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
@@ -294,7 +294,7 @@ async function handlePriceAlerts(interaction, user, marketDynamics, tatsuDesign)
                     .setEmoji('📋')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [buttons]
         });
@@ -336,7 +336,7 @@ async function handleMarketAnalysis(interaction, marketDynamics, tatsuDesign) {
         inline: false
     });
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 }
@@ -374,7 +374,7 @@ async function handleSentimentAnalysis(interaction, marketDynamics, tatsuDesign)
         inline: false
     });
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 }

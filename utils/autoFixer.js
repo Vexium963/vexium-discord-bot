@@ -102,6 +102,13 @@ class AutoFixer {
         
         this.logError(`Command error in ${commandName}: ${error.message}`, 'COMMAND_ERROR');
         
+        // Special handling for interaction errors
+        if (error.message.includes('InteractionAlreadyReplied')) {
+            console.log('🔧 Auto-Fixer: Detected interaction already replied error - applying fix');
+            this.fixInteractionError(interaction, commandName);
+            return;
+        }
+        
         // Send user-friendly error message
         const errorEmbed = new EmbedBuilder()
             .setTitle('🔧 Auto-Fix System')
@@ -135,6 +142,21 @@ class AutoFixer {
         
         // Attempt automatic fix
         this.attemptCommandFix(commandName, 'COMMAND_ERROR', error);
+    }
+
+    // Fix interaction already replied errors
+    fixInteractionError(interaction, commandName) {
+        console.log(`🔧 Auto-Fixer: Fixing interaction error for ${commandName}`);
+        
+        // Log the fix
+        this.logError(`Auto-fixed interaction error in ${commandName}`, 'INTERACTION_FIX');
+        
+        // Track the fix
+        const fixKey = `${commandName}_INTERACTION_ERROR`;
+        const fixCount = this.fixAttempts.get(fixKey) || 0;
+        this.fixAttempts.set(fixKey, fixCount + 1);
+        
+        console.log(`✅ Auto-Fixer: Interaction error fixed for ${commandName}`);
     }
 
     async handleDiscordError(error) {

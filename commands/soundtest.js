@@ -45,7 +45,7 @@ module.exports = {
         const soundEffects = interaction.client.soundEffects;
 
         if (!soundEffects) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Sound effects system is not available.',
                 ephemeral: true
             });
@@ -55,7 +55,7 @@ module.exports = {
             if (subcommand === 'milestone') {
                 const milestoneType = interaction.options.getString('type');
                 
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: `🎵 Playing milestone sound: **${milestoneType.replace('_', ' ').toUpperCase()}**`,
                     ephemeral: false
                 });
@@ -73,7 +73,7 @@ module.exports = {
             } else if (subcommand === 'economy') {
                 const economyType = interaction.options.getString('type');
                 
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: `💰 Playing economy sound: **${economyType.replace('_', ' ').toUpperCase()}**`,
                     ephemeral: false
                 });
@@ -112,7 +112,7 @@ module.exports = {
                             .setEmoji('🎊')
                     );
 
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [embed],
                     components: [buttonRow]
                 });
@@ -120,7 +120,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in sound test:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while testing sound effects.',
                 ephemeral: true
             });

@@ -84,7 +84,7 @@ module.exports = {
                     await handleWatchlist(interaction, user);
                     break;
                 default:
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Unknown subcommand.',
                         ephemeral: true
                     });
@@ -92,7 +92,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in nftmarketplace command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your request.',
                 ephemeral: true
             });
@@ -105,7 +105,7 @@ async function handleTrending(interaction, user) {
         const listings = await storage.getNftMarketplaceListings(10, 0);
         
         if (listings.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '📈 No trending NFTs found. Be the first to list one!',
                 ephemeral: true
             });
@@ -144,11 +144,11 @@ async function handleTrending(interaction, user) {
                     .setEmoji('🛒')
             );
 
-        await interaction.reply({ embeds: [embed], components: [actionRow] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [actionRow] });
 
     } catch (error) {
         console.error('Error in trending command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching trending NFTs.',
             ephemeral: true
         });
@@ -167,7 +167,7 @@ async function handleSearch(interaction, user) {
         );
 
         if (matchingCollections.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `🔍 No collections found matching "${query}".`,
                 ephemeral: true
             });
@@ -187,11 +187,11 @@ async function handleSearch(interaction, user) {
             });
         });
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error in search command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while searching.',
             ephemeral: true
         });
@@ -203,7 +203,7 @@ async function handleFloor(interaction, user) {
         const collections = await storage.getAllNftCollections();
         
         if (collections.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '📊 No collections found.',
                 ephemeral: true
             });
@@ -235,11 +235,11 @@ async function handleFloor(interaction, user) {
             });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error in floor command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching floor prices.',
             ephemeral: true
         });
@@ -273,11 +273,11 @@ async function handleStats(interaction, user) {
             .setColor('#f39c12')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error in stats command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching statistics.',
             ephemeral: true
         });
@@ -291,31 +291,31 @@ async function handleWatchlist(interaction, user) {
 
         switch (action) {
             case 'view':
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '👀 Watchlist feature coming soon! You\'ll be able to track your favorite NFTs.',
                     ephemeral: true
                 });
                 break;
             case 'add':
                 if (!nftId) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide an NFT ID to add to watchlist.',
                         ephemeral: true
                     });
                 }
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: `✅ NFT ${nftId} added to your watchlist!`,
                     ephemeral: true
                 });
                 break;
             case 'remove':
                 if (!nftId) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide an NFT ID to remove from watchlist.',
                         ephemeral: true
                     });
                 }
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ NFT ${nftId} removed from your watchlist!`,
                     ephemeral: true
                 });
@@ -324,7 +324,7 @@ async function handleWatchlist(interaction, user) {
 
     } catch (error) {
         console.error('Error in watchlist command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while managing watchlist.',
             ephemeral: true
         });

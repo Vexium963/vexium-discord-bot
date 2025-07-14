@@ -84,12 +84,12 @@ module.exports = {
                 
                 if (!profile) {
                     if (targetUser.id === interaction.user.id) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ You don\'t have a profile yet. Use `/profile create` to create one.',
                             ephemeral: true
                         });
                     } else {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ This user doesn\'t have a profile yet.',
                             ephemeral: true
                         });
@@ -177,13 +177,13 @@ module.exports = {
                 profileEmbed.setTimestamp()
                     .setFooter({ text: currentTheme.footer });
 
-                await interaction.reply({ embeds: [profileEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [profileEmbed] });
                 break;
 
             case 'create':
                 const existingProfile = await storage.getProfile(user.id);
                 if (existingProfile) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You already have a profile. Use `/profile edit` to modify it.',
                         ephemeral: true
                     });
@@ -242,7 +242,7 @@ module.exports = {
             case 'edit':
                 const userProfile = await storage.getProfile(user.id);
                 if (!userProfile) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You don\'t have a profile yet. Use `/profile create` to create one first.',
                         ephemeral: true
                     });
@@ -298,7 +298,7 @@ module.exports = {
                 // Get user's data to show what will be deleted
                 const userToDelete = await storage.getUserByDiscordId(interaction.user.id);
                 if (!userToDelete) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You don\'t have an economy account to delete.',
                         ephemeral: true
                     });
@@ -342,7 +342,7 @@ module.exports = {
                             .setEmoji('❌')
                     );
 
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [warningEmbed],
                     components: [confirmRow],
                     ephemeral: true
@@ -372,7 +372,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -426,7 +426,7 @@ module.exports = {
                     .setEmoji('💬')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -437,7 +437,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -503,7 +503,7 @@ module.exports = {
                     )
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -514,7 +514,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -575,7 +575,7 @@ module.exports = {
                     .setEmoji('📊')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true
@@ -586,7 +586,7 @@ module.exports = {
         const profile = await storage.getProfile(user.id);
         
         if (!profile) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
                 ephemeral: true
             });
@@ -633,7 +633,7 @@ module.exports = {
                     .setEmoji('👥')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
             ephemeral: true

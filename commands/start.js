@@ -23,7 +23,7 @@ module.exports = {
             // Check if user already has a profile
             const existingProfile = await storage.getProfile(user.id);
             if (existingProfile) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '✅ You already have a profile! Use `,profile view` to see your information.',
                     ephemeral: true
                 });
@@ -32,7 +32,7 @@ module.exports = {
             // Get server info
             const server = await storage.getServer(interaction.guild.id);
             if (!server || !server.ticketCategoryId) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ The server admin needs to set up the bot first. Please contact an administrator.',
                     ephemeral: true
                 });
@@ -43,7 +43,7 @@ module.exports = {
             if (existingTicket && existingTicket.status === 'open') {
                 const ticketChannel = interaction.guild.channels.cache.get(existingTicket.channelId);
                 if (ticketChannel) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: `⏳ You already have an open verification ticket: ${ticketChannel}`,
                         ephemeral: true
                     });
@@ -109,14 +109,14 @@ module.exports = {
             });
 
             // Reply to user with ticket link
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: `🚀 Your verification channel has been created! Continue in ${ticketChannel}`,
                 ephemeral: true
             });
 
         } catch (error) {
             console.error('Error creating verification ticket:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ There was an error creating your verification ticket. Please try again or contact an administrator.',
                 ephemeral: true
             });

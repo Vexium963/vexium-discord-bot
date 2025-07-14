@@ -112,7 +112,7 @@ module.exports = {
             .setFooter({ text: 'Use /badgeshowcase for your actual badges' })
             .setTimestamp();
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [demoEmbed]
         });
 

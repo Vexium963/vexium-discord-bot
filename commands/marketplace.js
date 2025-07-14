@@ -164,7 +164,7 @@ module.exports = {
         // Check if economy is enabled
         const server = await storage.getServer(interaction.guild.id);
         if (!server?.economyEnabled) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Economy system is not enabled on this server.',
                 ephemeral: true
             });
@@ -173,7 +173,7 @@ module.exports = {
         // Check if user has wallet for buy/bid commands
         const wallet = await storage.getWallet(user.id);
         if ((subcommand === 'buy' || subcommand === 'bid') && (!wallet || !wallet.isLinked)) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to link your Phantom wallet first to buy items. Use `,linkwallet` to get started.',
                 ephemeral: true
             });
@@ -193,7 +193,7 @@ module.exports = {
                 // Check if user has a wallet
                 const wallet = await storage.getWallet(user.id);
                 if (!wallet) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first. Please create a verification ticket.',
                         ephemeral: true
                     });
@@ -228,7 +228,7 @@ module.exports = {
                     listingEmbed.addFields({ name: 'Auction Ends', value: `<t:${Math.floor(auctionEndTime.getTime() / 1000)}:R>` });
                 }
 
-                await interaction.reply({ embeds: [listingEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [listingEmbed] });
                 break;
 
             case 'browse':
@@ -249,7 +249,7 @@ module.exports = {
                         .setColor('#FFA500')
                         .setTimestamp();
 
-                    return await interaction.reply({ embeds: [noListingsEmbed] });
+                    return await SafeInteractionHandler.safeReply(interaction, { embeds: [noListingsEmbed] });
                 }
 
                 const browseEmbed = new EmbedBuilder()
@@ -370,7 +370,7 @@ module.exports = {
                     });
                 }
 
-                await interaction.reply({ 
+                await SafeInteractionHandler.safeReply(interaction, { 
                     embeds: [browseEmbed], 
                     components: [actionRow] 
                 });
@@ -381,28 +381,28 @@ module.exports = {
                 const buyListing = await storage.getMarketplaceListing(listingId);
 
                 if (!buyListing) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Listing not found.',
                         ephemeral: true
                     });
                 }
 
                 if (buyListing.status !== 'active') {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This listing is no longer active.',
                         ephemeral: true
                     });
                 }
 
                 if (buyListing.sellerId === user.id) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You cannot buy your own listing.',
                         ephemeral: true
                     });
                 }
 
                 if (buyListing.isAuction) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This is an auction. Use `/marketplace bid` instead.',
                         ephemeral: true
                     });
@@ -410,7 +410,7 @@ module.exports = {
 
                 const buyerWallet = await storage.getWallet(user.id);
                 if (!buyerWallet) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first.',
                         ephemeral: true
                     });
@@ -421,7 +421,7 @@ module.exports = {
                 // Check if buyer has enough balance
                 const balanceCheck = await tokenManager.hasBalance(interaction.user.id, purchasePrice);
                 if (!balanceCheck.success || !balanceCheck.hasBalance) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Insufficient balance. You need ${purchasePrice} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                         ephemeral: true
                     });
@@ -477,7 +477,7 @@ module.exports = {
                             .setFooter({ text: '🔒 Your funds are safely held in escrow' })
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [escrowEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [escrowEmbed] });
                         
                         // Notify seller
                         try {
@@ -512,7 +512,7 @@ module.exports = {
                         );
 
                         if (!transfer.success) {
-                            return await interaction.reply({
+                            return await SafeInteractionHandler.safeReply(interaction, {
                                 content: `❌ Purchase failed: ${transfer.error}`,
                                 ephemeral: true
                             });
@@ -542,11 +542,11 @@ module.exports = {
                             });
                         }
 
-                        await interaction.reply({ embeds: [purchaseEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [purchaseEmbed] });
                     }
                 } catch (error) {
                     console.error('Marketplace buy error:', error);
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred during the purchase. Please try again.',
                         ephemeral: true
                     });
@@ -559,35 +559,35 @@ module.exports = {
                 const auction = await storage.getMarketplaceListing(auctionId);
 
                 if (!auction) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Auction not found.',
                         ephemeral: true
                     });
                 }
 
                 if (!auction.isAuction) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This is not an auction listing.',
                         ephemeral: true
                     });
                 }
 
                 if (auction.status !== 'active') {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This auction is no longer active.',
                         ephemeral: true
                     });
                 }
 
                 if (auction.sellerId === user.id) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You cannot bid on your own auction.',
                         ephemeral: true
                     });
                 }
 
                 if (auction.auctionEndTime && new Date() > auction.auctionEndTime) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This auction has already ended.',
                         ephemeral: true
                     });
@@ -598,7 +598,7 @@ module.exports = {
                 const minimumBid = Math.max(currentHighestBid, startingPrice);
 
                 if (bidAmount <= minimumBid) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Your bid must be higher than ${minimumBid} Vexium.`,
                         ephemeral: true
                     });
@@ -606,7 +606,7 @@ module.exports = {
 
                 const bidderWallet = await storage.getWallet(user.id);
                 if (!bidderWallet) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first.',
                         ephemeral: true
                     });
@@ -615,7 +615,7 @@ module.exports = {
                 // Check if bidder has enough balance for the bid
                 const bidBalanceCheck = await tokenManager.hasBalance(interaction.user.id, bidAmount);
                 if (!bidBalanceCheck.success || !bidBalanceCheck.hasBalance) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Insufficient balance. You need ${bidAmount} Vexium but only have ${bidBalanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                         ephemeral: true
                     });
@@ -630,7 +630,7 @@ module.exports = {
                 );
 
                 if (!bidReservation.success) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Failed to reserve bid amount: ${bidReservation.error}`,
                         ephemeral: true
                     });
@@ -671,7 +671,7 @@ module.exports = {
                     });
                 }
 
-                await interaction.reply({ embeds: [bidEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [bidEmbed] });
                 break;
 
             case 'view':
@@ -679,7 +679,7 @@ module.exports = {
                 const viewListing = await storage.getMarketplaceListing(viewListingId);
 
                 if (!viewListing) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Listing not found.',
                         ephemeral: true
                     });
@@ -840,7 +840,7 @@ module.exports = {
                     );
                 }
 
-                await interaction.reply({ 
+                await SafeInteractionHandler.safeReply(interaction, { 
                     embeds: [viewEmbed], 
                     components: [viewRow] 
                 });
@@ -855,7 +855,7 @@ module.exports = {
                     .setColor('#0099ff')
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [myListingsEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [myListingsEmbed], ephemeral: true });
                 break;
 
             case 'confirm':
@@ -877,7 +877,7 @@ module.exports = {
                             .setColor('#57F287')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [confirmEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [confirmEmbed] });
                         
                         // Notify buyer
                         try {
@@ -913,11 +913,11 @@ module.exports = {
                             .setColor('#00FF00')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [completedEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [completedEmbed] });
                     }
                 } catch (error) {
                     console.error('Confirm delivery error:', error);
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Error: ${error.message}`,
                         ephemeral: true
                     });
@@ -953,10 +953,10 @@ module.exports = {
                         .setColor('#ED4245')
                         .setTimestamp();
 
-                    await interaction.reply({ embeds: [disputeEmbed] });
+                    await SafeInteractionHandler.safeReply(interaction, { embeds: [disputeEmbed] });
                 } catch (error) {
                     console.error('Dispute creation error:', error);
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Error: ${error.message}`,
                         ephemeral: true
                     });
@@ -972,14 +972,14 @@ module.exports = {
                     const escrow = escrowTransactions.get(statusEscrowId);
                     
                     if (!escrow) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ Escrow transaction not found.',
                             ephemeral: true
                         });
                     }
                     
                     if (escrow.buyerId !== user.id && escrow.sellerId !== user.id) {
-                        return await interaction.reply({
+                        return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ You are not authorized to view this escrow transaction.',
                             ephemeral: true
                         });
@@ -1009,10 +1009,10 @@ module.exports = {
                         });
                     }
 
-                    await interaction.reply({ embeds: [statusEmbed], ephemeral: true });
+                    await SafeInteractionHandler.safeReply(interaction, { embeds: [statusEmbed], ephemeral: true });
                 } catch (error) {
                     console.error('Status check error:', error);
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Error checking escrow status.',
                         ephemeral: true
                     });

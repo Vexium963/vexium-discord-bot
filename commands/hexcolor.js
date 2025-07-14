@@ -44,10 +44,10 @@ module.exports = {
             .setTimestamp();
 
         try {
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         } catch (error) {
             console.error('Error in hexcolor command:', error);
-            await interaction.reply({ content: 'Error loading color picker. Please try again.', ephemeral: true });
+            await SafeInteractionHandler.safeReply(interaction, { content: 'Error loading color picker. Please try again.', ephemeral: true });
         }
     }
 };

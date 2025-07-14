@@ -41,7 +41,7 @@ module.exports = {
                     withdrawAmount = parseFloat(args[0]);
                 }
             } else {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please specify an amount to withdraw or use "all".\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
                     ephemeral: true
                 });
@@ -65,7 +65,7 @@ module.exports = {
                 if (interaction.options && interaction.options.getNumber) {
                     withdrawAmount = interaction.options.getNumber('amount');
                 } else if (withdrawAmount === undefined) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid withdrawal amount greater than 0.\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
                         ephemeral: true
                     });
@@ -73,7 +73,7 @@ module.exports = {
                 
                 // Check if amount is valid
                 if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid withdrawal amount greater than 0.',
                         ephemeral: true
                     });
@@ -82,7 +82,7 @@ module.exports = {
                 // For withdraw all, we'll get the full bank balance
                 let withdrawAccount = await storage.getBankingAccount(user.id);
                 if (!withdrawAccount) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You don\'t have a bank account yet.',
                         ephemeral: true
                     });
@@ -90,7 +90,7 @@ module.exports = {
 
                 const bankBalance = parseFloat(withdrawAccount.balance);
                 if (bankBalance <= 0) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You have no Vexium in your bank account to withdraw.',
                         ephemeral: true
                     });
@@ -107,7 +107,7 @@ module.exports = {
         
             let withdrawAccount = await storage.getBankingAccount(user.id);
             if (!withdrawAccount) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a bank account yet.',
                     ephemeral: true
                 });
@@ -115,7 +115,7 @@ module.exports = {
 
             const bankBalance = parseFloat(withdrawAccount.balance);
             if (bankBalance < withdrawAmount) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Insufficient funds in your bank account.',
                     ephemeral: true
                 });
@@ -135,7 +135,7 @@ module.exports = {
             
             // Ensure finalWithdrawAmount is valid
             if (finalWithdrawAmount <= 0) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Invalid withdrawal amount after tax calculation.',
                     ephemeral: true
                 });
@@ -160,7 +160,7 @@ module.exports = {
                 await storage.updateBankingAccount(user.id, {
                     balance: withdrawAccount.balance
                 });
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Withdrawal failed: ${addition.error}`,
                     ephemeral: true
                 });
@@ -200,7 +200,7 @@ module.exports = {
                 });
             }
 
-            await interaction.reply({ embeds: [withdrawEmbed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [withdrawEmbed] });
         
         } catch (error) {
             // 🛡️ Stability: Enhanced error handling with logging
@@ -208,7 +208,7 @@ module.exports = {
             console.error('[WITHDRAW] Stack trace:', error.stack);
             
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your withdrawal. Please try again.',
                     ephemeral: true
                 });

@@ -48,13 +48,13 @@ module.exports = {
         const confettiCannon = interaction.client.confettiCannon;
         
         if (!confettiCannon) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Confetti cannon not initialized!',
                 ephemeral: true
             });
         }
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '🎊 Testing all confetti styles...',
             ephemeral: true
         });
@@ -83,7 +83,7 @@ module.exports = {
         const confettiCannon = interaction.client.confettiCannon;
         
         if (!confettiCannon) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Confetti cannon not initialized!',
                 ephemeral: true
             });
@@ -103,7 +103,7 @@ module.exports = {
             { name: '📈 Progress', value: 'Testing Complete!', inline: true }
         );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [confettiEmbed],
             ephemeral: true
         });
@@ -113,7 +113,7 @@ module.exports = {
         const confettiCannon = interaction.client.confettiCannon;
         
         if (!confettiCannon) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Confetti cannon not initialized!',
                 ephemeral: true
             });
@@ -134,7 +134,7 @@ module.exports = {
             { name: '🏅 Bonus', value: 'Special Milestone Reward', inline: true }
         );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [confettiEmbed],
             ephemeral: true
         });
@@ -144,7 +144,7 @@ module.exports = {
         const confettiCannon = interaction.client.confettiCannon;
         
         if (!confettiCannon) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Confetti cannon not initialized!',
                 ephemeral: true
             });
@@ -180,7 +180,7 @@ module.exports = {
                 .setEmoji('⚙️')
         );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [confettiEmbed],
             components: [settingsButton],
             ephemeral: true

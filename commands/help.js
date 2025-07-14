@@ -110,7 +110,7 @@ async function showMainHelp(interaction) {
                 .setStyle(ButtonStyle.Secondary)
         );
 
-    await interaction.reply({ 
+    await SafeInteractionHandler.safeReply(interaction, { 
         embeds: [helpEmbed], 
         components: [row1, row2] 
     });
@@ -194,7 +194,7 @@ async function showCategoryHelp(interaction, category) {
 
     const data = categoryData[category];
     if (!data) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category. Please use the buttons or specify: economy, banking, marketplace, profile, risk, utility',
             ephemeral: true
         });
@@ -260,6 +260,6 @@ async function showCategoryHelp(interaction, category) {
     if (interaction.replied || interaction.deferred) {
         await interaction.editReply({ embeds: [embed], components: [backButton, row2] });
     } else {
-        await interaction.reply({ embeds: [embed], components: [backButton, row2] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [backButton, row2] });
     }
 }

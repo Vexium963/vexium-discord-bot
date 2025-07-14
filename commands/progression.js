@@ -26,7 +26,7 @@ module.exports = {
         const progressionService = interaction.client.progressionService;
 
         if (!progressionService) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Progression system is not available.',
                 ephemeral: true
             });
@@ -54,7 +54,7 @@ async function handleViewProgression(interaction, progressionService) {
         const embed = await progressionService.createProgressionEmbed(interaction.user.id);
         
         if (!embed) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
                 ephemeral: true
             });
@@ -79,13 +79,13 @@ async function handleViewProgression(interaction, progressionService) {
                     .setEmoji('📊')
             );
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [actionRow]
         });
     } catch (error) {
         console.error('Error viewing progression:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing your progression.',
             ephemeral: true
         });
@@ -98,7 +98,7 @@ async function handleViewFeatures(interaction, progressionService) {
         const upcomingUnlocks = await progressionService.getUpcomingUnlocks(interaction.user.id);
 
         if (!stats) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
                 ephemeral: true
             });
@@ -137,10 +137,10 @@ async function handleViewFeatures(interaction, progressionService) {
             });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     } catch (error) {
         console.error('Error viewing features:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing features.',
             ephemeral: true
         });
@@ -159,10 +159,10 @@ async function handleProgressionLeaderboard(interaction, progressionService) {
             .setColor('#f39c12')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     } catch (error) {
         console.error('Error viewing leaderboard:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing the leaderboard.',
             ephemeral: true
         });
@@ -174,7 +174,7 @@ async function handleViewAchievements(interaction, progressionService) {
         const stats = await progressionService.getProgressionStats(interaction.user.id);
         
         if (!stats) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
                 ephemeral: true
             });
@@ -215,10 +215,10 @@ async function handleViewAchievements(interaction, progressionService) {
             inline: false
         });
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     } catch (error) {
         console.error('Error viewing achievements:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing achievements.',
             ephemeral: true
         });

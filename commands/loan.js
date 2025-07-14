@@ -39,7 +39,7 @@ module.exports = {
 
         let loanAccount = await storage.getBankingAccount(user.id);
         if (!loanAccount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a bank account first.',
                 ephemeral: true
             });
@@ -47,7 +47,7 @@ module.exports = {
 
         // Check credit score
         if (loanAccount.creditScore < 500) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Your credit score is too low for a loan. Minimum required: 500',
                 ephemeral: true
             });
@@ -77,7 +77,7 @@ module.exports = {
         );
 
         if (!loanAddition.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Loan processing failed: ${loanAddition.error}`,
                 ephemeral: true
             });
@@ -106,6 +106,6 @@ module.exports = {
             });
         }
 
-        await interaction.reply({ embeds: [loanEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [loanEmbed] });
     }
 };

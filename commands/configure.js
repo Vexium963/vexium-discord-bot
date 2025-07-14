@@ -37,7 +37,7 @@ module.exports = {
         // Check if user is the bot owner (only you can configure the global token)
         const botOwnerId = process.env.BOT_OWNER_ID || interaction.user.id; // Use the first user as owner if not set
         if (interaction.user.id !== botOwnerId) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Only the bot owner can configure token settings. This affects the global economy across all servers.',
                 ephemeral: true
             });
@@ -148,14 +148,14 @@ async function handleStatusCheck(interaction) {
         inline: false
     });
 
-    await interaction.reply({ embeds: [embed], ephemeral: true });
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], ephemeral: true });
 }
 
 async function handleTestDistribution(interaction) {
     const vexiumService = interaction.client.vexiumService;
     
     if (!process.env.VEXIUM_MINT_ADDRESS || !process.env.TREASURY_WALLET_ADDRESS || !process.env.TREASURY_PRIVATE_KEY) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Token configuration incomplete. Use `/configure token` to set up your token settings first.',
             ephemeral: true
         });

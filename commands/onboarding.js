@@ -26,7 +26,7 @@ module.exports = {
         const onboardingService = interaction.client.onboardingService;
         
         if (!onboardingService) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Onboarding system is not available at the moment.',
                 ephemeral: true
             });
@@ -49,7 +49,7 @@ module.exports = {
             }
         } catch (error) {
             console.error('Error in onboarding command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your onboarding request.',
                 ephemeral: true
             });
@@ -64,7 +64,7 @@ const UnifiedDesignSystem = require('../utils/unifiedDesign');
     // Check if user exists
     const user = await storage.getUserByDiscordId(interaction.user.id);
     if (!user) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Please use `,start` to create your account first.',
             ephemeral: true
         });
@@ -73,7 +73,7 @@ const UnifiedDesignSystem = require('../utils/unifiedDesign');
     // Check if onboarding already started
     let onboardingProgress = await storage.getOnboardingProgress(user.id);
     if (onboardingProgress && onboardingProgress.currentStep >= 1) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '✅ You already completed onboarding start! Use `,daily` to continue.',
             ephemeral: true
         });
@@ -105,7 +105,7 @@ const UnifiedDesignSystem = require('../utils/unifiedDesign');
         .setFooter({ text: 'Use ,daily to continue your journey!' })
         .setTimestamp();
     
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [welcomeEmbed],
         ephemeral: true
     });
@@ -159,7 +159,7 @@ async function handleProgressCheck(interaction, onboardingService) {
     const progressResult = await onboardingService.getProgress(interaction.user.id);
     
     if (!progressResult.success) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You haven\'t started onboarding yet. Use `/onboarding start` to begin!',
             ephemeral: true
         });
@@ -235,7 +235,7 @@ async function handleProgressCheck(interaction, onboardingService) {
         embed.addFields({ name: '🏆 Status', value: 'Onboarding Complete! Welcome to Vexium!', inline: false });
     }
     
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 }
@@ -259,7 +259,7 @@ async function handleBadgeDisplay(interaction, onboardingService) {
     const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
     
     if (!badgesResult.success) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Unable to retrieve your badges. Please try again.',
             ephemeral: true
         });
@@ -268,7 +268,7 @@ async function handleBadgeDisplay(interaction, onboardingService) {
     // Simple badge display without buttons
     const embed = onboardingService.createBadgeEmbed(interaction.user.id, badgesResult);
     
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 }
@@ -277,7 +277,7 @@ async function handleSkipOnboarding(interaction, onboardingService) {
     const result = await onboardingService.skipOnboarding(interaction.user.id);
     
     if (!result.success) {
-        return await interaction.reply({
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ ${result.error}`,
             ephemeral: true
         });
@@ -295,7 +295,7 @@ async function handleSkipOnboarding(interaction, onboardingService) {
         .setFooter({ text: 'You can always check your badges with /onboarding badges' })
         .setTimestamp();
     
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 };

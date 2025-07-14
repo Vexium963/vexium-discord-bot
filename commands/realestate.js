@@ -282,7 +282,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
 
     const selectRow = new ActionRowBuilder().addComponents(categoryMenu);
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [selectRow, quickActions]
     });
@@ -364,10 +364,10 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
             inline: false
         });
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     } catch (error) {
         console.error('Error displaying portfolio:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading your portfolio. Please try again.',
             ephemeral: true
         });
@@ -380,7 +380,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     const tokenManager = interaction.client.tokenManager;
 
     if (!REAL_ESTATE_CATEGORIES[category]) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category selected.',
             ephemeral: true
         });
@@ -392,7 +392,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     );
 
     if (!property) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ Property "${propertyName}" not found in ${category}.`,
             ephemeral: true
         });
@@ -406,7 +406,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
 
     if (currentBalance < tokenPrice) {
         const shortfall = tokenPrice - currentBalance;
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ Insufficient funds!\n\n**${property.emoji} ${property.name}**\nPrice: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)\nYour balance: ${currentBalance.toLocaleString()} Vexium\nShortfall: ${shortfall.toLocaleString()} Vexium`,
             ephemeral: true
         });
@@ -439,7 +439,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
 
     const row = new ActionRowBuilder().addComponents(confirmButton, cancelButton);
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [confirmEmbed],
         components: [row]
     });
@@ -622,7 +622,7 @@ async function handleFilterProperties(interaction, tatsuDesign) {
 
     const row2 = new ActionRowBuilder().addComponents(sortButtons);
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row1, row2]
     });
@@ -724,11 +724,11 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
             inline: false
         });
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error displaying business income:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading business income report. Please try again.',
             ephemeral: true
         });
@@ -747,7 +747,7 @@ async function handleSellProperty(interaction, user, wallet, tatsuDesign) {
                 .setColor('#ED4245')
                 .setTimestamp();
             
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             return;
         }
 
@@ -825,11 +825,11 @@ async function handleSellProperty(interaction, user, wallet, tatsuDesign) {
         const row = new ActionRowBuilder()
             .addComponents(sellMenu);
 
-        await interaction.reply({ embeds: [embed], components: [row] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [row] });
 
     } catch (error) {
         console.error('Error displaying sell properties:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading your properties. Please try again.',
             ephemeral: true
         });

@@ -111,7 +111,7 @@ module.exports = {
                         .setStyle(ButtonStyle.Primary)
                 );
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [testEmbed, sequenceEmbed, commandEmbed, progressEmbed],
                 components: [button],
                 ephemeral: true
@@ -119,7 +119,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error in emoji-test command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Error testing custom emojis. Please check the console for details.',
                 ephemeral: true
             });

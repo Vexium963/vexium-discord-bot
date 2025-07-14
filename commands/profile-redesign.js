@@ -84,7 +84,7 @@ module.exports = {
 
             const actionRow = design.createButtons(buttons);
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [profileEmbed],
                 components: [actionRow]
             });
@@ -98,7 +98,7 @@ module.exports = {
                 'error'
             );
             
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [errorEmbed],
                 ephemeral: true
             });

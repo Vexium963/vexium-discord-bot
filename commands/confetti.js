@@ -137,7 +137,7 @@ module.exports = {
                     .setEmoji('👀')
             );
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [embed],
                 components: [styleRow, intensityRow, settingsRow],
                 ephemeral: true
@@ -145,7 +145,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error handling confetti settings:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to load confetti settings. Please try again.',
                 ephemeral: true
             });
@@ -181,14 +181,14 @@ module.exports = {
                 preferences.favoriteEmoji
             );
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [previewEmbed],
                 ephemeral: true
             });
 
         } catch (error) {
             console.error('Error creating confetti preview:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to create confetti preview. Please try again.',
                 ephemeral: true
             });
@@ -229,7 +229,7 @@ module.exports = {
             )
             .setFooter({ text: 'Use /confetti settings to customize your preferred style!' });
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             ephemeral: true
         });

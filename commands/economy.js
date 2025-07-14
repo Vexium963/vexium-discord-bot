@@ -43,7 +43,7 @@ module.exports = {
 
         // Check if server exists, create if not
         if (!interaction.guild) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ This command can only be used in a server.',
                 ephemeral: true
             });
@@ -61,7 +61,7 @@ module.exports = {
         switch (subcommand) {
             case 'enable':
                 if (!interaction.member || !interaction.member.permissions.has('Administrator')) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need administrator permissions to enable the economy system.',
                         ephemeral: true
                     });
@@ -81,12 +81,12 @@ module.exports = {
                     )
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [enableEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [enableEmbed] });
                 break;
 
             case 'disable':
                 if (!interaction.member || !interaction.member.permissions.has('Administrator')) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need administrator permissions to disable the economy system.',
                         ephemeral: true
                     });
@@ -102,7 +102,7 @@ module.exports = {
                     .setColor('#ff0000')
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [disableEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [disableEmbed] });
                 break;
 
             case 'status':
@@ -118,12 +118,12 @@ module.exports = {
                     .setColor(server.economyEnabled ? '#00ff00' : '#ff0000')
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [statusEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [statusEmbed] });
                 break;
 
             case 'balance':
                 if (!server.economyEnabled) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Economy system is not enabled on this server.',
                         ephemeral: true
                     });
@@ -131,7 +131,7 @@ module.exports = {
 
                 const wallet = await storage.getWallet(user.id);
                 if (!wallet) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You don\'t have a wallet yet. Please create a verification ticket first.',
                         ephemeral: true
                     });
@@ -148,7 +148,7 @@ module.exports = {
                     .setThumbnail(interaction.user.displayAvatarURL())
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [balanceEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [balanceEmbed], ephemeral: true });
                 break;
         }
     }

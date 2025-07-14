@@ -39,7 +39,7 @@ module.exports = {
 
         // Check if amount is valid
         if (!stakeAmount || stakeAmount <= 0 || isNaN(stakeAmount)) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please provide a valid staking amount greater than 0. Usage: `/stake <amount>` or `,stake <amount>`',
                 ephemeral: true
             });
@@ -48,7 +48,7 @@ module.exports = {
         // Check if user has enough balance
         const balanceCheck = await tokenManager.hasBalance(interaction.user.id, stakeAmount);
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${stakeAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                 ephemeral: true
             });
@@ -69,7 +69,7 @@ module.exports = {
         );
 
         if (!stakeRemoval.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Staking failed: ${stakeRemoval.error}`,
                 ephemeral: true
             });
@@ -110,6 +110,6 @@ module.exports = {
             .setColor('#9945ff')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [stakeEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [stakeEmbed] });
     }
 };

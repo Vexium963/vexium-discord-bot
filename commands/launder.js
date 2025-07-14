@@ -28,7 +28,7 @@ module.exports = {
         // Check if economy is enabled
         const server = await storage.getServer(interaction.guild.id);
         if (!server?.economyEnabled) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Economy system is not enabled on this server.',
                 ephemeral: true
             });
@@ -37,7 +37,7 @@ module.exports = {
         // Check if user has a wallet
         const wallet = await storage.getWallet(user.id);
         if (!wallet) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a wallet first. Please create a verification ticket.',
                 ephemeral: true
             });
@@ -57,7 +57,7 @@ module.exports = {
             
             if (now < expirationTime) {
                 const timeLeft = (expirationTime - now) / 1000;
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You need to wait ${timeLeft.toFixed(1)} more seconds before using this command again.`,
                     ephemeral: true
                 });
@@ -68,7 +68,7 @@ module.exports = {
 
         // Check if user has linked wallet
         if (!wallet || !wallet.isLinked) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to link your Phantom wallet first to use risk commands. Use `,linkwallet` to get started.',
                 ephemeral: true
             });
@@ -78,7 +78,7 @@ module.exports = {
         const isJailed = await storage.isUserJailed(user.id);
         if (isJailed) {
             const timeRemaining = await storage.getJailTimeRemaining(user.id);
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `🔒 You are currently in jail! Time remaining: ${timeRemaining} minutes. Use \`/jail status\` to check your status or \`/jail bail\` to pay bail.`,
                 ephemeral: true
             });
@@ -123,7 +123,7 @@ module.exports = {
                 .setColor('#ff0000')
                 .setTimestamp();
 
-            return await interaction.reply({ embeds: [arrestEmbed] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [arrestEmbed] });
         }
         
         // Calculate laundering fee (10-20% of amount)
@@ -139,7 +139,7 @@ module.exports = {
         );
 
         if (!removal.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Laundering failed: ${removal.error}`,
                 ephemeral: true
             });
@@ -153,7 +153,7 @@ module.exports = {
         );
 
         if (!addition.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Laundering failed: ${addition.error}`,
                 ephemeral: true
             });
@@ -179,6 +179,6 @@ module.exports = {
             });
         }
 
-        await interaction.reply({ embeds: [launderEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [launderEmbed] });
     }
 };

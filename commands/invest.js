@@ -39,7 +39,7 @@ module.exports = {
 
         // Check if amount is valid
         if (!investmentAmount || investmentAmount <= 0 || isNaN(investmentAmount)) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please provide a valid investment amount greater than 0. Usage: `/invest <amount>` or `,invest <amount>`',
                 ephemeral: true
             });
@@ -47,7 +47,7 @@ module.exports = {
 
         let investAccount = await storage.getBankingAccount(user.id);
         if (!investAccount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a bank account first.',
                 ephemeral: true
             });
@@ -56,7 +56,7 @@ module.exports = {
         // Check if user has enough balance
         const balanceCheck = await tokenManager.hasBalance(interaction.user.id, investmentAmount);
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${investmentAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                 ephemeral: true
             });
@@ -76,7 +76,7 @@ module.exports = {
         );
 
         if (!investmentRemoval.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Investment failed: ${investmentRemoval.error}`,
                 ephemeral: true
             });
@@ -105,6 +105,6 @@ module.exports = {
             .setColor('#9945ff')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [investEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [investEmbed] });
     }
 };

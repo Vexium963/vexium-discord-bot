@@ -12,7 +12,7 @@ module.exports = {
             // Get user
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create your identity first. Use `,start` to begin verification.',
                     ephemeral: true
                 });
@@ -21,7 +21,7 @@ module.exports = {
             // Check if user has a profile (completed identity verification)
             const profile = await storage.getProfile(user.id);
             if (!profile) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to complete identity verification first. Use `,start` to create your identity.',
                     ephemeral: true
                 });
@@ -40,7 +40,7 @@ module.exports = {
             }
 
             if (wallet.isLinked) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You already have a linked Phantom wallet: \`${wallet.phantomAddress}\``,
                     ephemeral: true
                 });
@@ -114,14 +114,14 @@ module.exports = {
             });
 
             // Reply to user with ticket info
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: `✅ Wallet linking ticket created! Please check ${ticketChannel} to link your Phantom wallet.`,
                 ephemeral: true
             });
 
         } catch (error) {
             console.error('Error initiating wallet linking:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while initiating wallet linking.',
                 ephemeral: true
             });

@@ -115,7 +115,7 @@ module.exports = {
             iconURL: interaction.client.user.displayAvatarURL() 
         });
 
-        await interaction.reply({ embeds: [accountEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [accountEmbed] });
 
         // Complete onboarding step if applicable
         if (interaction.client.onboardingService) {

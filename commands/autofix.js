@@ -25,7 +25,7 @@ module.exports = {
         const autoFixer = interaction.client.autoFixer;
         
         if (!autoFixer) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Auto-fix system is not available.',
                 ephemeral: true
             });
@@ -71,7 +71,7 @@ module.exports = {
             .setFooter({ text: 'Auto-Fix System • Keeping your bot stable 24/7' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [statusEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [statusEmbed] });
     },
 
     async showReport(interaction, autoFixer) {
@@ -112,13 +112,13 @@ module.exports = {
             inline: false
         });
 
-        await interaction.reply({ embeds: [reportEmbed], ephemeral: true });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [reportEmbed], ephemeral: true });
     },
 
     async clearLogs(interaction, autoFixer) {
         // Check if user is bot owner or admin
         if (interaction.user.id !== process.env.OWNER_ID && !interaction.member.permissions.has('ADMINISTRATOR')) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need administrator permissions to clear logs.',
                 ephemeral: true
             });
@@ -135,7 +135,7 @@ module.exports = {
             .setColor('#57f287')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [clearEmbed], ephemeral: true });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [clearEmbed], ephemeral: true });
     },
 
     calculateSuccessRate(report) {

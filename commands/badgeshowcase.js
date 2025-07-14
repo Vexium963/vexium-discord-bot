@@ -24,7 +24,7 @@ module.exports = {
     async execute(interaction) {
         const onboardingService = interaction.client.onboardingService;
         if (!onboardingService) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Badge service not available.',
                 ephemeral: true
             });
@@ -32,7 +32,7 @@ module.exports = {
 
         const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
         if (!badgesResult.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your badges. Please try again.',
                 ephemeral: true
             });
@@ -84,7 +84,7 @@ module.exports = {
             inline: false
         });
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed]
         });
     }

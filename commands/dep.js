@@ -37,7 +37,7 @@ module.exports = {
             // Get current wallet balance
             const walletBalance = await tokenManager.getBalance(interaction.user.id);
             if (!walletBalance.success || walletBalance.balance <= 0) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You have no Vexium tokens to deposit.',
                     ephemeral: true
                 });
@@ -61,7 +61,7 @@ module.exports = {
             const depositResult = await tokenManager.processDeposit(interaction.user.id, depositAmount);
             
             if (!depositResult.success) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to deposit tokens: ${depositResult.error}`,
                     ephemeral: true
                 });
@@ -122,7 +122,7 @@ module.exports = {
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             }
             
         } catch (error) {
@@ -130,7 +130,7 @@ module.exports = {
             console.error('[DEP] Error in deposit all command:', error);
             
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your deposit. Please try again.',
                     ephemeral: true
                 });

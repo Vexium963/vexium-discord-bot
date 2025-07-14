@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const TatsuDesign = require('../utils/tatsuDesign');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -115,7 +116,7 @@ module.exports = {
         const tatsuDesign = new TatsuDesign();
 
         if (!user) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please create an account first using `/start`.',
                 ephemeral: true
             });
@@ -145,7 +146,7 @@ module.exports = {
         const tatsuDesign = new TatsuDesign();
 
         if (!user) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please create an account first using `/start`.',
                 ephemeral: true
             });
@@ -369,7 +370,8 @@ async function handleQuickSimulation(interaction, user, tatsuDesign) {
                     .setEmoji('🎯')
             );
 
-        await interaction.reply({
+        // Use safe interaction handler
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [scenarioEmbed],
             components: [actionRow, actionRow2]
         });
@@ -399,7 +401,7 @@ async function handleQuickSimulation(interaction, user, tatsuDesign) {
                 .setEmoji('📊')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [actionRow]
     });
@@ -432,7 +434,7 @@ async function handleCustomSimulation(interaction, user, tatsuDesign) {
                 .setEmoji('⚠️')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [actionRow]
     });
@@ -471,7 +473,7 @@ async function handleCompareSimulation(interaction, user, tatsuDesign) {
                 .setEmoji('⚖️')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [actionRow]
     });
@@ -503,7 +505,7 @@ async function handleMarketSimulation(interaction, user, tatsuDesign) {
                 .setEmoji('📊')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [actionRow]
     });

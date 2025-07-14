@@ -45,7 +45,7 @@ module.exports = {
             }
 
             if (!stakeId || isNaN(stakeId)) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide a valid stake ID. Usage: `/stakesell <id> [amount]` or `,stake sell <id> [amount]`',
                     ephemeral: true
                 });
@@ -54,14 +54,14 @@ module.exports = {
             // Get the stake (stored as investment with type 'staking')
             const stake = await storage.getInvestment(stakeId);
             if (!stake || stake.userId !== user.id || stake.type !== 'staking') {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Stake not found or you don\'t own this stake.',
                     ephemeral: true
                 });
             }
 
             if (stake.status !== 'active') {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ This stake is not active.',
                     ephemeral: true
                 });
@@ -74,7 +74,7 @@ module.exports = {
 
             if (daysSinceStake < 365) {
                 const daysRemaining = 365 - daysSinceStake;
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Stake must be held for at least 365 days. ${daysRemaining} days remaining before you can sell.`,
                     ephemeral: true
                 });
@@ -90,7 +90,7 @@ module.exports = {
             if (!sellAmount) {
                 sellAmount = eligibleAmount;
             } else if (sellAmount > eligibleAmount) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You can only sell up to ${eligibleAmount.toFixed(2)} Vexium from this stake (amount held for 365+ days).`,
                     ephemeral: true
                 });
@@ -111,7 +111,7 @@ module.exports = {
             );
 
             if (!tokenAddition.success) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to process stake sale: ${tokenAddition.error}`,
                     ephemeral: true
                 });
@@ -166,11 +166,11 @@ module.exports = {
                 );
             }
 
-            await interaction.reply({ embeds: [sellEmbed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [sellEmbed] });
 
         } catch (error) {
             console.error('Error in stakesell command:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your stake sale.',
                 ephemeral: true
             });

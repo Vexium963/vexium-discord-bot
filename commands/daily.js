@@ -37,7 +37,7 @@ module.exports = {
                     { name: `${design.emojis.link} How to link`, value: 'Type `,linkwallet` to get started', inline: false }
                 );
                 
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
                     ephemeral: true
                 });
@@ -69,7 +69,7 @@ module.exports = {
                     .setColor('#ffa500')
                     .setTimestamp();
                 
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [cooldownEmbed],
                     ephemeral: true
                 });
@@ -99,7 +99,7 @@ module.exports = {
             );
             
             if (!distribution.success) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to distribute tokens: ${distribution.error}`,
                     ephemeral: true
                 });
@@ -119,7 +119,7 @@ module.exports = {
                     .setColor('#ff9900')
                     .setTimestamp();
                 
-                return await interaction.reply({ embeds: [embed] });
+                return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             }
 
             // Update wallet with daily claim data
@@ -192,7 +192,7 @@ module.exports = {
                 // Direct fallback for any animation issues
                 console.log('Animation failed, using direct response:', animationError.message);
                 if (interaction.reply) {
-                    await interaction.reply({ embeds: [embed] });
+                    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
                 } else if (interaction.channel) {
                     await interaction.channel.send({ embeds: [embed] });
                 }
@@ -287,7 +287,7 @@ module.exports = {
                         ephemeral: true
                     });
                 } else {
-                    await interaction.reply({
+                    await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while claiming your daily reward. Please try again.',
                         ephemeral: true
                     });

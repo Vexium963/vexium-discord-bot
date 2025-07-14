@@ -51,7 +51,7 @@ module.exports = {
             };
             
             if (interaction.reply) {
-                await interaction.reply(errorMessage);
+                await SafeInteractionHandler.safeReply(interaction, errorMessage);
             } else if (interaction.channel) {
                 await interaction.channel.send(errorMessage);
             }
@@ -92,7 +92,7 @@ async function showMainDemo(interaction, microInteractionManager, animationManag
         });
     } else {
         if (interaction.reply) {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [embed],
                 components: [buttons]
             });
@@ -123,7 +123,7 @@ async function showRippleDemo(interaction, microInteractionManager) {
         );
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [button]
         });
@@ -153,7 +153,7 @@ async function showPulseDemo(interaction, microInteractionManager) {
         );
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [button]
         });
@@ -188,7 +188,7 @@ async function showCarouselDemo(interaction, microInteractionManager) {
     const buttons = microInteractionManager.createButtonCarousel(items, 0, { prefix: 'demo_carousel' });
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [buttons]
         });
@@ -221,7 +221,7 @@ async function showLoadingDemo(interaction, animationManager) {
         );
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [button]
         });
@@ -278,7 +278,7 @@ async function showSlideDemo(interaction, microInteractionManager) {
         );
 
     if (interaction.reply) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [buttons]
         });

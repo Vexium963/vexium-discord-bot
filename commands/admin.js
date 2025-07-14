@@ -96,7 +96,7 @@ module.exports = {
 
         // Verify admin permissions
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need administrator permissions to use this command.',
                 ephemeral: true
             });
@@ -134,7 +134,7 @@ module.exports = {
                     .setColor('#00ff00')
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [setupEmbed] });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [setupEmbed] });
                 break;
 
             case 'user':
@@ -145,7 +145,7 @@ module.exports = {
                 // Get user from database
                 let user = await storage.getUserByDiscordId(targetUser.id);
                 if (!user && action !== 'verify') {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ User not found in database.',
                         ephemeral: true
                     });
@@ -178,7 +178,7 @@ module.exports = {
                             .setColor('#00ff00')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [verifyEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [verifyEmbed] });
                         break;
 
                     case 'reset_balance':
@@ -192,9 +192,9 @@ module.exports = {
                                 .setColor('#ff9900')
                                 .setTimestamp();
 
-                            await interaction.reply({ embeds: [resetEmbed] });
+                            await SafeInteractionHandler.safeReply(interaction, { embeds: [resetEmbed] });
                         } else {
-                            await interaction.reply({
+                            await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ User does not have a wallet.',
                                 ephemeral: true
                             });
@@ -203,7 +203,7 @@ module.exports = {
 
                     case 'add_balance':
                         if (!amount) {
-                            return await interaction.reply({
+                            return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Please specify an amount.',
                                 ephemeral: true
                             });
@@ -233,9 +233,9 @@ module.exports = {
                                 .setColor('#00ff00')
                                 .setTimestamp();
 
-                            await interaction.reply({ embeds: [addBalanceEmbed] });
+                            await SafeInteractionHandler.safeReply(interaction, { embeds: [addBalanceEmbed] });
                         } else {
-                            await interaction.reply({
+                            await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ User does not have a wallet.',
                                 ephemeral: true
                             });
@@ -270,7 +270,7 @@ module.exports = {
                             );
                         }
 
-                        await interaction.reply({ embeds: [profileEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [profileEmbed], ephemeral: true });
                         break;
                 }
                 break;
@@ -290,7 +290,7 @@ module.exports = {
                     .setColor('#0099ff')
                     .setTimestamp();
 
-                await interaction.reply({ embeds: [statsEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [statsEmbed], ephemeral: true });
                 break;
 
             case 'marketplace':
@@ -300,7 +300,7 @@ module.exports = {
                 switch (marketplaceAction) {
                     case 'remove':
                         if (!listingId) {
-                            return await interaction.reply({
+                            return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Please specify a listing ID.',
                                 ephemeral: true
                             });
@@ -308,7 +308,7 @@ module.exports = {
 
                         const listing = await storage.getMarketplaceListing(listingId);
                         if (!listing) {
-                            return await interaction.reply({
+                            return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Listing not found.',
                                 ephemeral: true
                             });
@@ -324,7 +324,7 @@ module.exports = {
                             .setColor('#ff0000')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [removeEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [removeEmbed] });
                         break;
 
                     case 'view_all':
@@ -349,7 +349,7 @@ module.exports = {
                             }
                         }
 
-                        await interaction.reply({ embeds: [viewAllEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [viewAllEmbed], ephemeral: true });
                         break;
                 }
                 break;
@@ -374,7 +374,7 @@ module.exports = {
                             .setColor('#ff0000')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [emergencyEmbed] });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [emergencyEmbed] });
                         break;
 
                     case 'create_event':
@@ -384,7 +384,7 @@ module.exports = {
                             .setColor('#9945ff')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [eventEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [eventEmbed], ephemeral: true });
                         break;
 
                     case 'reset_economy':
@@ -395,7 +395,7 @@ module.exports = {
                             .setColor('#ff9900')
                             .setTimestamp();
 
-                        await interaction.reply({ embeds: [resetEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [resetEmbed], ephemeral: true });
                         break;
                 }
                 break;

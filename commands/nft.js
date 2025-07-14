@@ -199,7 +199,7 @@ module.exports = {
                 await handleNFTInfo(interaction, user);
                 break;
             default:
-                await interaction.reply({
+                await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Unknown subcommand.',
                     ephemeral: true
                 });
@@ -217,7 +217,7 @@ async function handleCreateCollection(interaction, user) {
 
         // Validate image
         if (!imageAttachment.contentType?.startsWith('image/')) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please upload a valid image file.',
                 ephemeral: true
             });
@@ -292,7 +292,7 @@ async function handleMintNFT(interaction, user) {
 
         // Validate image
         if (!imageAttachment.contentType?.startsWith('image/')) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please upload a valid image file.',
                 ephemeral: true
             });
@@ -377,7 +377,7 @@ async function handleViewCollection(interaction, user) {
             // Show specific collection
             const collection = await storage.getNftCollection(collectionId);
             if (!collection) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Collection not found.',
                     ephemeral: true
                 });
@@ -401,13 +401,13 @@ async function handleViewCollection(interaction, user) {
                 .setColor('#9945ff')
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         } else {
             // Show all collections
             const collections = await storage.getAllNftCollections();
             
             if (collections.length === 0) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '📚 No NFT collections found. Create one with `/nft create-collection`!',
                     ephemeral: true
                 });
@@ -431,12 +431,12 @@ async function handleViewCollection(interaction, user) {
                 embed.setFooter({ text: `Showing first 10 of ${collections.length} collections` });
             }
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         }
 
     } catch (error) {
         console.error('Error in collection command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching collection information.',
             ephemeral: true
         });
@@ -449,7 +449,7 @@ async function handleViewInventory(interaction, user) {
         const dbUser = await storage.getUserByDiscordId(targetUser.id);
         
         if (!dbUser) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found in the database.',
                 ephemeral: true
             });
@@ -458,7 +458,7 @@ async function handleViewInventory(interaction, user) {
         const nfts = await storage.getUserNfts(dbUser.id);
 
         if (nfts.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `🎨 ${targetUser.id === interaction.user.id ? 'You don\'t' : `${targetUser.username} doesn't`} have any NFTs yet.`,
                 ephemeral: true
             });
@@ -483,11 +483,11 @@ async function handleViewInventory(interaction, user) {
             embed.setFooter({ text: `Showing first 10 of ${nfts.length} NFTs` });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error in inventory command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching inventory.',
             ephemeral: true
         });
@@ -503,7 +503,7 @@ async function handleMarketplace(interaction, user) {
         const listings = await storage.getNftMarketplaceListings(limit, offset);
 
         if (listings.length === 0) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '🛒 No NFTs are currently listed for sale.',
                 ephemeral: true
             });
@@ -545,11 +545,11 @@ async function handleMarketplace(interaction, user) {
                     .setDisabled(listings.length < limit)
             );
 
-        await interaction.reply({ embeds: [embed], components: [row] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [row] });
 
     } catch (error) {
         console.error('Error in marketplace command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching marketplace listings.',
             ephemeral: true
         });
@@ -577,9 +577,9 @@ async function handleSellNFT(interaction, user) {
                 .setColor('#00ff00')
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         } else {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Error listing NFT: ${result.error}`,
                 ephemeral: true
             });
@@ -587,7 +587,7 @@ async function handleSellNFT(interaction, user) {
 
     } catch (error) {
         console.error('Error in sell command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while listing the NFT.',
             ephemeral: true
         });
@@ -608,9 +608,9 @@ async function handleBuyNFT(interaction, user) {
                 .setColor('#00ff00')
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         } else {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Error purchasing NFT: ${result.error}`,
                 ephemeral: true
             });
@@ -618,7 +618,7 @@ async function handleBuyNFT(interaction, user) {
 
     } catch (error) {
         console.error('Error in buy command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while purchasing the NFT.',
             ephemeral: true
         });
@@ -645,9 +645,9 @@ async function handleTransferNFT(interaction, user) {
                 .setColor('#00ff00')
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [embed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         } else {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Error transferring NFT: ${result.error}`,
                 ephemeral: true
             });
@@ -655,7 +655,7 @@ async function handleTransferNFT(interaction, user) {
 
     } catch (error) {
         console.error('Error in transfer command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while transferring the NFT.',
             ephemeral: true
         });
@@ -668,7 +668,7 @@ async function handleNFTInfo(interaction, user) {
         const nft = await storage.getNft(nftId);
 
         if (!nft) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ NFT not found.',
                 ephemeral: true
             });
@@ -706,11 +706,11 @@ async function handleNFTInfo(interaction, user) {
             }
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
     } catch (error) {
         console.error('Error in info command:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching NFT information.',
             ephemeral: true
         });

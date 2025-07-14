@@ -27,7 +27,7 @@ module.exports = {
         // Check if economy is enabled
         const server = await storage.getServer(interaction.guild.id);
         if (!server?.economyEnabled) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Economy system is not enabled on this server.',
                 ephemeral: true
             });
@@ -36,7 +36,7 @@ module.exports = {
         // Check if user has a wallet
         const wallet = await storage.getWallet(user.id);
         if (!wallet) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a wallet first. Please create a verification ticket.',
                 ephemeral: true
             });
@@ -56,7 +56,7 @@ module.exports = {
             
             if (now < expirationTime) {
                 const timeLeft = (expirationTime - now) / 1000;
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You need to wait ${timeLeft.toFixed(1)} more seconds before using this command again.`,
                     ephemeral: true
                 });
@@ -67,7 +67,7 @@ module.exports = {
 
         // Check if user has linked wallet
         if (!wallet || !wallet.isLinked) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to link your Phantom wallet first to use risk commands. Use `,linkwallet` to get started.',
                 ephemeral: true
             });
@@ -77,7 +77,7 @@ module.exports = {
         const isJailed = await storage.isUserJailed(user.id);
         if (isJailed) {
             const timeRemaining = await storage.getJailTimeRemaining(user.id);
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `🔒 You are currently in jail! Time remaining: ${timeRemaining} minutes. Use \`/jail status\` to check your status or \`/jail bail\` to pay bail.`,
                 ephemeral: true
             });
@@ -89,21 +89,21 @@ module.exports = {
         // Get marketplace listing
         const listing = await storage.getMarketplaceListing(listingId);
         if (!listing) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Marketplace listing not found.',
                 ephemeral: true
             });
         }
 
         if (listing.status !== 'active') {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ This listing is not active.',
                 ephemeral: true
             });
         }
 
         if (listing.sellerId === user.id) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You cannot steal from your own listing.',
                 ephemeral: true
             });
@@ -126,7 +126,7 @@ module.exports = {
             );
 
             if (!reward.success) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Steal failed: ${reward.error}`,
                     ephemeral: true
                 });
@@ -152,7 +152,7 @@ module.exports = {
                 });
             }
 
-            await interaction.reply({ embeds: [successEmbed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [successEmbed] });
         } else {
             // Failed steal - user gets arrested and jailed
             const penaltyUsd = tokenManager.USD_REWARDS.RISK.STEAL * 0.5; // $0.15 penalty
@@ -189,7 +189,7 @@ module.exports = {
                 .setColor('#ff0000')
                 .setTimestamp();
 
-            await interaction.reply({ embeds: [failureEmbed] });
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [failureEmbed] });
         }
     }
 };

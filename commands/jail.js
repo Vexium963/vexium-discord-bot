@@ -72,7 +72,7 @@ module.exports = {
                 .setColor('#00ff00')
                 .setTimestamp();
             
-            return await interaction.reply({ embeds: [embed] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         }
 
         const activeRecord = await storage.getActiveJailRecord(user.id);
@@ -105,31 +105,31 @@ module.exports = {
                         .setEmoji('💰')
                 );
 
-            return await interaction.reply({ embeds: [embed], components: [bailButton] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [bailButton] });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handleBail(interaction, user) {
         const activeRecord = await storage.getActiveJailRecord(user.id);
         
         if (!activeRecord) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You are not currently in jail.',
                 ephemeral: true
             });
         }
 
         if (activeRecord.bail_paid) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Bail has already been paid.',
                 ephemeral: true
             });
         }
 
         if (!activeRecord.bail_amount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ No bail is set for this crime.',
                 ephemeral: true
             });
@@ -141,7 +141,7 @@ module.exports = {
         // Check if user has enough tokens
         const balance = await tokenManager.getBalance(user.id);
         if (!balance.success || balance.balance < bailAmount) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ You don't have enough Vexium to pay bail. Required: ${bailAmount}, Available: ${balance.balance || 0}`,
                 ephemeral: true
             });
@@ -156,7 +156,7 @@ module.exports = {
         );
 
         if (!payment.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Failed to pay bail: ${payment.error}`,
                 ephemeral: true
             });
@@ -186,7 +186,7 @@ module.exports = {
             });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handleHistory(interaction, user) {
@@ -199,7 +199,7 @@ module.exports = {
                 .setColor('#00ff00')
                 .setTimestamp();
             
-            return await interaction.reply({ embeds: [embed] });
+            return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
         }
 
         const embed = new EmbedBuilder()
@@ -223,7 +223,7 @@ module.exports = {
             });
         }
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     },
 
     async handleLeaderboard(interaction, user) {
@@ -239,6 +239,6 @@ module.exports = {
             .setColor('#ffd700')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
     }
 };

@@ -36,14 +36,14 @@ module.exports = {
 
         const loan = await storage.getLoan(loanId);
         if (!loan || loan.borrowerId !== user.id) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Loan not found or you are not authorized to repay it.',
                 ephemeral: true
             });
         }
 
         if (loan.status === 'paid') {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ This loan has already been paid off.',
                 ephemeral: true
             });
@@ -52,7 +52,7 @@ module.exports = {
         // Check if user has enough balance
         const balanceCheck = await tokenManager.hasBalance(interaction.user.id, paymentAmount);
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${paymentAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
                 ephemeral: true
             });
@@ -70,7 +70,7 @@ module.exports = {
         );
 
         if (!repaymentRemoval.success) {
-            return await interaction.reply({
+            return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Loan repayment failed: ${repaymentRemoval.error}`,
                 ephemeral: true
             });
@@ -95,6 +95,6 @@ module.exports = {
             .setColor(loanStatus === 'paid' ? '#00ff00' : '#ffff00')
             .setTimestamp();
 
-        await interaction.reply({ embeds: [repayEmbed] });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [repayEmbed] });
     }
 };

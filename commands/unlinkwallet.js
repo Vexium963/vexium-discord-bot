@@ -12,7 +12,7 @@ module.exports = {
             // Get user
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create your identity first. Use `,start` to begin verification.',
                     ephemeral: true
                 });
@@ -21,7 +21,7 @@ module.exports = {
             // Check if user has wallet
             let wallet = await storage.getWallet(user.id);
             if (!wallet || !wallet.isLinked) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a linked Phantom wallet to unlink.',
                     ephemeral: true
                 });
@@ -53,7 +53,7 @@ module.exports = {
                         .setEmoji('❌')
                 );
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [confirmEmbed],
                 components: [confirmButton],
                 ephemeral: true
@@ -73,7 +73,7 @@ module.exports = {
 
         } catch (error) {
             console.error('Error initiating wallet unlinking:', error);
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while initiating wallet unlinking.',
                 ephemeral: true
             });

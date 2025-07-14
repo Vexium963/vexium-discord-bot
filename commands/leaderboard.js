@@ -198,7 +198,7 @@ module.exports = {
                         .setEmoji('💰')
                 );
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [embed],
                 components: [buttons, activityButtons]
             });
@@ -211,7 +211,7 @@ module.exports = {
                 .setDescription('There was an error fetching the leaderboard. Please try again later.')
                 .setColor('#ff0000');
 
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [errorEmbed],
                 ephemeral: true
             });

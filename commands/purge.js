@@ -24,7 +24,7 @@ module.exports = {
         try {
             // Check permissions
             if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need the "Manage Messages" permission to use this command.',
                     ephemeral: true
                 });
@@ -32,7 +32,7 @@ module.exports = {
 
             // Check bot permissions
             if (!interaction.guild.members.me.permissions.has(PermissionFlagsBits.ManageMessages)) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ I need the "Manage Messages" permission to purge messages.',
                     ephemeral: true
                 });
@@ -51,7 +51,7 @@ module.exports = {
                 amount = parseInt(interaction.args[0]);
                 
                 if (isNaN(amount) || amount < 1 || amount > 1000) {
-                    return await interaction.reply({
+                    return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid number between 1 and 1000. Usage: `,purge <amount>` or `,purge <amount> @user`',
                         ephemeral: true
                     });
@@ -62,7 +62,7 @@ module.exports = {
                     targetUser = interaction.message.mentions.users.first();
                 }
             } else {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide the number of messages to delete. Usage: `/purge <amount>` or `,purge <amount>`',
                     ephemeral: true
                 });
@@ -70,7 +70,7 @@ module.exports = {
 
             // Validate amount
             if (!amount || amount < 1 || amount > 1000) {
-                return await interaction.reply({
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide a number between 1 and 1000.',
                     ephemeral: true
                 });
@@ -96,7 +96,7 @@ module.exports = {
             if (interaction.deferred) {
                 await interaction.editReply({ embeds: [progressEmbed] });
             } else {
-                await interaction.reply({ embeds: [progressEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [progressEmbed], ephemeral: true });
             }
 
             // Batch delete messages (Discord allows max 100 per batch)
@@ -255,7 +255,7 @@ module.exports = {
             if (interaction.deferred) {
                 await interaction.editReply({ embeds: [errorEmbed] });
             } else {
-                await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [errorEmbed], ephemeral: true });
             }
         }
     }

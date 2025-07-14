@@ -78,7 +78,7 @@ module.exports = {
 
         const socialTrading = interaction.client.socialTrading;
         if (!socialTrading) {
-            await interaction.reply({
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: 'Social trading features are currently unavailable. Please try again later.',
                 ephemeral: true
             });
@@ -177,7 +177,7 @@ async function handleWealthLeaderboard(interaction, socialTrading, tatsuDesign) 
                 .setEmoji('👥')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
@@ -234,7 +234,7 @@ async function handleReturnsLeaderboard(interaction, socialTrading, tatsuDesign)
                 .setEmoji('📋')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
@@ -281,7 +281,7 @@ async function handleStreaksLeaderboard(interaction, socialTrading, tatsuDesign)
         inline: false
     });
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
 }
@@ -328,7 +328,7 @@ async function handleCompetitions(interaction, socialTrading, tatsuDesign) {
                 .setEmoji('🏆')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
@@ -339,7 +339,7 @@ async function handleFollowTrader(interaction, user, socialTrading, tatsuDesign)
     const copyPercentage = interaction.options.getInteger('copy_percentage') || 10;
     
     if (targetUser.id === user.discordId) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You cannot follow yourself!',
             ephemeral: true
         });
@@ -349,7 +349,7 @@ async function handleFollowTrader(interaction, user, socialTrading, tatsuDesign)
     // Check if target user exists in database
     const targetUserData = await storage.getUserByDiscordId(targetUser.id);
     if (!targetUserData) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ This user is not registered in the system.',
             ephemeral: true
         });
@@ -370,11 +370,11 @@ async function handleFollowTrader(interaction, user, socialTrading, tatsuDesign)
             })
             .setTimestamp();
 
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed]
         });
     } else {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Failed to follow trader. Please try again.',
             ephemeral: true
         });
@@ -386,7 +386,7 @@ async function handleUnfollowTrader(interaction, user, socialTrading, tatsuDesig
     
     const targetUserData = await storage.getUserByDiscordId(targetUser.id);
     if (!targetUserData) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ This user is not registered in the system.',
             ephemeral: true
         });
@@ -396,12 +396,12 @@ async function handleUnfollowTrader(interaction, user, socialTrading, tatsuDesig
     const success = await socialTrading.unfollowUser(user.id, targetUserData.id);
     
     if (success) {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: `✅ You have stopped following **${targetUser.username}**`,
             ephemeral: true
         });
     } else {
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You are not following this trader.',
             ephemeral: true
         });
@@ -457,7 +457,7 @@ async function handleViewFollowing(interaction, user, socialTrading, tatsuDesign
                 .setEmoji('🔍')
         );
 
-    await interaction.reply({
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [buttons]
     });
