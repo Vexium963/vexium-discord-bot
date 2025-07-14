@@ -9,7 +9,10 @@ class AutoFixer {
         this.fixAttempts = new Map();
         this.commandErrors = new Map();
         this.maxFixAttempts = 3;
-        this.cooldownPeriod = 60000; // 1 minute cooldown between fixes
+        this.cooldownPeriod = 30000; // 30 seconds cooldown between fixes
+        this.quickFixTimeout = 5000; // 5 seconds for quick fixes
+        this.commandTimeout = 10000; // 10 seconds for command timeout (reduced from 15)
+        this.fixTimers = new Map(); // Track fix timers
         
         this.initializeMonitoring();
     }
@@ -50,14 +53,14 @@ class AutoFixer {
     }
 
     async handleCommandTimeout(interaction, commandName) {
-        console.log(`⚠️ Command timeout detected: ${commandName}`);
+        console.log(`⚠️ Command timeout detected: ${commandName} (${this.commandTimeout / 1000}s)`);
         this.logError(`Command timeout: ${commandName}`, 'TIMEOUT');
         
         // Attempt to fix hanging command
         if (!interaction.replied && !interaction.deferred) {
             try {
                 await interaction.reply({
-                    content: '⚠️ Command processing took too long. Auto-fixing system is working on it.',
+                    content: `⚠️ Command took too long (>${this.commandTimeout / 1000}s). Auto-fixing in progress...`,
                     ephemeral: true
                 });
                 console.log('✅ Auto-Fixer sent timeout notification');
@@ -78,7 +81,7 @@ class AutoFixer {
         // Set a timeout to detect hanging commands
         const timeout = setTimeout(() => {
             this.handleCommandTimeout(interaction, commandName);
-        }, 15000); // 15 second timeout
+        }, this.commandTimeout); // Configurable timeout
         
         // Store timeout reference for clearing
         interaction._autoFixerTimeout = timeout;
