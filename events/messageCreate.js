@@ -145,7 +145,35 @@ module.exports = {
         } catch (error) {
             console.error('Error handling message:', error);
             
-            // IMMEDIATE ERROR NOTIFICATION FOR PREFIX COMMANDS
+            // 🤖 AUTONOMOUS AGENT FIXER - Prefix command error handling
+            if (message.client.autonomousAgentFixer) {
+                try {
+                    const commandName = message.content.split(' ')[0]?.replace(',', '');
+                    const errorContext = {
+                        command: commandName,
+                        userId: message.author.id,
+                        guildId: message.guild?.id || 'DM',
+                        type: 'PREFIX_COMMAND_ERROR',
+                        message: message,
+                        timestamp: Date.now()
+                    };
+                    
+                    // Let autonomous agent fixer handle the error
+                    await message.client.autonomousAgentFixer.handleError(error, errorContext);
+                    
+                } catch (fixerError) {
+                    console.error('Error in autonomous agent fixer for prefix command:', fixerError);
+                    
+                    // Fallback response for prefix command errors
+                    try {
+                        await message.reply('⚠️ This command failed, but our AI fixer has been notified and is working on it.');
+                    } catch (replyError) {
+                        console.error('Failed to send fallback reply:', replyError);
+                    }
+                }
+            }
+            
+            // IMMEDIATE ERROR NOTIFICATION FOR PREFIX COMMANDS (backup)
             if (message.client.immediateErrorNotifier) {
                 try {
                     await message.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
@@ -287,7 +315,12 @@ async function handleGuildMessage(message) {
                 }
             };
             
-            await command.execute(mockInteraction);
+            try {
+                await command.execute(mockInteraction);
+            } catch (error) {
+                console.error('Error executing profile command:', error);
+                await handlePrefixCommandError(message, error, commandName);
+            }
             return;
         }
         
@@ -311,7 +344,12 @@ async function handleGuildMessage(message) {
                 }
             };
             
-            await command.execute(mockInteraction);
+            try {
+                await command.execute(mockInteraction);
+            } catch (error) {
+                console.error('Error executing linkwallet command:', error);
+                await handlePrefixCommandError(message, error, commandName);
+            }
             return;
         }
         
@@ -337,7 +375,12 @@ async function handleGuildMessage(message) {
                 }
             };
             
-            await command.execute(mockInteraction);
+            try {
+                await command.execute(mockInteraction);
+            } catch (error) {
+                console.error('Error executing unlinkwallet command:', error);
+                await handlePrefixCommandError(message, error, commandName);
+            }
             return;
         }
         
@@ -959,8 +1002,33 @@ async function handleGuildMessage(message) {
         await command.execute(mockInteraction);
         
     } catch (error) {
-        console.error('Error executing command:', error);
-        await message.reply('❌ There was an error executing that command.');
+        console.error('Error executing prefix command:', error);
+        
+        // 🤖 AUTONOMOUS AGENT FIXER - Prefix command execution error handling
+        if (message.client.autonomousAgentFixer) {
+            try {
+                const errorContext = {
+                    command: commandName,
+                    userId: message.author.id,
+                    guildId: message.guild?.id || 'DM',
+                    type: 'PREFIX_COMMAND_EXECUTION_ERROR',
+                    message: message,
+                    timestamp: Date.now()
+                };
+                
+                // Let autonomous agent fixer handle the error
+                await message.client.autonomousAgentFixer.handleError(error, errorContext);
+                
+            } catch (fixerError) {
+                console.error('Error in autonomous agent fixer for prefix command execution:', fixerError);
+                
+                // Fallback response
+                await message.reply('⚠️ This command failed, but our AI fixer has been notified and is working on it.');
+            }
+        } else {
+            // Legacy fallback
+            await message.reply('❌ There was an error executing that command.');
+        }
     }
 }
 
@@ -1237,6 +1305,43 @@ async function handleEconomyKeywords(message) {
             
         } catch (error) {
             console.error('Error handling economy keywords:', error);
+        }
+    }
+}
+
+// Helper function to handle prefix command errors with autonomous agent fixer
+async function handlePrefixCommandError(message, error, commandName) {
+    // 🤖 AUTONOMOUS AGENT FIXER - Specific prefix command error handling
+    if (message.client.autonomousAgentFixer) {
+        try {
+            const errorContext = {
+                command: commandName,
+                userId: message.author.id,
+                guildId: message.guild?.id || 'DM',
+                type: 'SPECIFIC_PREFIX_COMMAND_ERROR',
+                message: message,
+                timestamp: Date.now()
+            };
+            
+            // Let autonomous agent fixer handle the error
+            await message.client.autonomousAgentFixer.handleError(error, errorContext);
+            
+        } catch (fixerError) {
+            console.error('Error in autonomous agent fixer for specific prefix command:', fixerError);
+            
+            // Fallback response
+            try {
+                await message.reply('⚠️ This command failed, but our AI fixer has been notified and is working on it.');
+            } catch (replyError) {
+                console.error('Failed to send fallback reply:', replyError);
+            }
+        }
+    } else {
+        // Legacy fallback
+        try {
+            await message.reply('❌ There was an error executing that command.');
+        } catch (replyError) {
+            console.error('Failed to send legacy fallback reply:', replyError);
         }
     }
 }

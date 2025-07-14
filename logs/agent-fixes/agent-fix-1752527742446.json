@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-07-14T21:15:42.446Z",
+  "error": {
+    "message": "storage.getUserByDiscordId is not a function",
+    "command": "leaderboards",
+    "severity": "HIGH",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139"
+  },
+  "fix": {
+    "success": true,
+    "description": "Database connection verified and reinitialized",
+    "fixApplied": "database connection test and reinitialization"
+  },
+  "agentAction": "AUTONOMOUS_FIX_SUCCESS"
+}

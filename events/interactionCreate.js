@@ -214,7 +214,38 @@ module.exports = {
         
         // Handle button interactions
         if (interaction.isButton()) {
-            await handleButtonInteraction(interaction);
+            try {
+                await handleButtonInteraction(interaction);
+            } catch (error) {
+                console.error('Button interaction error:', error);
+                
+                // 🤖 AUTONOMOUS AGENT FIXER - Button error handling
+                if (interaction.client.autonomousAgentFixer) {
+                    try {
+                        const errorContext = {
+                            type: 'BUTTON_INTERACTION_ERROR',
+                            customId: interaction.customId,
+                            userId: interaction.user.id,
+                            guildId: interaction.guild?.id || 'DM',
+                            interaction: interaction,
+                            timestamp: Date.now()
+                        };
+                        
+                        await interaction.client.autonomousAgentFixer.handleError(error, errorContext);
+                        
+                    } catch (fixerError) {
+                        console.error('Error in autonomous agent fixer for button:', fixerError);
+                        
+                        // Fallback response for button errors
+                        if (!interaction.replied && !interaction.deferred) {
+                            await interaction.reply({
+                                content: '⚠️ This button failed, but our AI fixer is working on it.',
+                                ephemeral: true
+                            });
+                        }
+                    }
+                }
+            }
         }
         
         // Handle modal submissions with auto-fixer integration
@@ -245,7 +276,38 @@ module.exports = {
         
         // Handle select menu interactions
         if (interaction.isStringSelectMenu()) {
-            await handleSelectMenu(interaction);
+            try {
+                await handleSelectMenu(interaction);
+            } catch (error) {
+                console.error('Select menu interaction error:', error);
+                
+                // 🤖 AUTONOMOUS AGENT FIXER - Select menu error handling
+                if (interaction.client.autonomousAgentFixer) {
+                    try {
+                        const errorContext = {
+                            type: 'SELECT_MENU_ERROR',
+                            customId: interaction.customId,
+                            userId: interaction.user.id,
+                            guildId: interaction.guild?.id || 'DM',
+                            interaction: interaction,
+                            timestamp: Date.now()
+                        };
+                        
+                        await interaction.client.autonomousAgentFixer.handleError(error, errorContext);
+                        
+                    } catch (fixerError) {
+                        console.error('Error in autonomous agent fixer for select menu:', fixerError);
+                        
+                        // Fallback response for select menu errors
+                        if (!interaction.replied && !interaction.deferred) {
+                            await interaction.reply({
+                                content: '⚠️ This menu selection failed, but our AI fixer is working on it.',
+                                ephemeral: true
+                            });
+                        }
+                    }
+                }
+            }
         }
         
         } finally {
@@ -322,7 +384,35 @@ async function handleSlashCommand(interaction) {
     } catch (error) {
         console.error('Error executing command:', error);
         
-        // IMMEDIATE ERROR NOTIFICATION TO DEVELOPER
+        // 🤖 AUTONOMOUS AGENT FIXER - Real-time error handling
+        if (interaction.client.autonomousAgentFixer) {
+            try {
+                const errorContext = {
+                    command: interaction.commandName,
+                    userId: interaction.user.id,
+                    guildId: interaction.guild?.id || 'DM',
+                    type: 'COMMAND_EXECUTION_ERROR',
+                    interaction: interaction,
+                    timestamp: Date.now()
+                };
+                
+                // Let autonomous agent fixer handle the error
+                await interaction.client.autonomousAgentFixer.handleError(error, errorContext);
+                
+            } catch (fixerError) {
+                console.error('Error in autonomous agent fixer:', fixerError);
+                
+                // Fallback to manual error response
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({
+                        content: '⚠️ This command failed, but our AI fixer has been notified and is working on it.',
+                        ephemeral: true
+                    });
+                }
+            }
+        }
+        
+        // IMMEDIATE ERROR NOTIFICATION TO DEVELOPER (backup)
         if (interaction.client.immediateErrorNotifier) {
             try {
                 await interaction.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
@@ -337,7 +427,7 @@ async function handleSlashCommand(interaction) {
             }
         }
         
-        // Enhanced error reporting to auto-fixer
+        // Enhanced error reporting to auto-fixer (legacy support)
         if (interaction.client.autoFixer) {
             try {
                 const errorContext = {

@@ -64,5 +64,467 @@
         "description": "Ensure all required services and handlers are properly initialized"
       }
     ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:04.147Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 1,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527704147
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 1,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:04.151Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527704147
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:19.670Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 2,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527719670
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 2,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:19.671Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527719670
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:36.376Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 3,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527736375
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 3,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:36.377Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527736375
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:42.254Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 4,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527742253
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 4,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:42.254Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527742253
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:47.165Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 5,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527747165
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 5,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:47.168Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527747165
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:55.626Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 6,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527755626
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 6,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:15:55.627Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527755626
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:18:42.246Z",
+    "error": "this.fixGenericError is not a function",
+    "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:720:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:352:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "errorType": "AUTO_FIX_ERROR",
+      "attempted_fixes": 7,
+      "original_error": "storage.getUserByDiscordId is not a function",
+      "userId": "system",
+      "guildId": "system",
+      "timestamp": 1752527922245
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 7,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-07-14T21:18:42.246Z",
+    "error": "storage.getUserByDiscordId is not a function",
+    "stack": "TypeError: storage.getUserByDiscordId is not a function\n    at Object.execute (/home/runner/workspace/commands/leaderboards.js:71:34)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:312:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+    "context": {
+      "command": "leaderboards",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "attempted_fixes": 0,
+      "timestamp": 1752527922245
+    },
+    "type": "TypeError",
+    "command": "leaderboards",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Reinitialize storage connection and test database connectivity"
+      },
+      {
+        "action": "Check Database Schema",
+        "description": "Verify all required tables exist and have correct column types"
+      },
+      {
+        "action": "Review leaderboards Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
   }
 ]
