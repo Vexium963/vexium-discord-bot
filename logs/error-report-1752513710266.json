@@ -1,0 +1,19 @@
+{
+  "timestamp": "2025-07-14T17:21:50.265Z",
+  "error": "Interaction has already been acknowledged.",
+  "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:748:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:852:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1293:22)\n    at async ButtonInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleAccountDeletion (/home/runner/workspace/events/interactionCreate.js:2401:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:418:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:136:13)",
+  "context": {
+    "command": "button_interaction",
+    "customId": "confirm_account_deletion",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "timestamp": 1752513710263
+  },
+  "type": "DiscordAPIError[40060]",
+  "command": "button_interaction",
+  "userId": "540958816863518750",
+  "guildId": "1393792700050047139",
+  "attempted_fixes": 0,
+  "status": "UNRESOLVED"
+}

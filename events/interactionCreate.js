@@ -475,10 +475,18 @@ async function handleButtonInteraction(interaction) {
                     timestamp: Date.now()
                 };
                 
+                // Categorize the error type for better handling
+                let errorType = 'BUTTON_INTERACTION_ERROR';
+                if (error.message.includes('already been acknowledged') || error.code === 40060) {
+                    errorType = 'USER_TIMING_ISSUE';
+                } else if (error.message.includes('Unknown interaction') || error.code === 10062) {
+                    errorType = 'DISCORD_API_TIMING';
+                }
+                
                 // Try auto-fix first
                 const fixSuccess = await interaction.client.autoFixer.attemptCommandFix(
                     'button_interaction_' + interaction.customId, 
-                    'BUTTON_INTERACTION_ERROR',
+                    errorType,
                     error
                 );
                 
@@ -2398,7 +2406,10 @@ async function handleAccountDeletion(interaction) {
 
     } catch (error) {
         console.error('Error handling account deletion:', error);
-        await interaction.reply({
+        
+        // Enhanced error handling with safe interaction response
+        const SafeInteractionHandler = require('../utils/safeInteraction');
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while processing account deletion.',
             ephemeral: true
         });

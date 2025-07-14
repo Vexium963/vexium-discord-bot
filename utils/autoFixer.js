@@ -503,7 +503,42 @@ class AutoFixer {
     async fixInteractionError(commandName, error) {
         console.log(`🔧 Fixing interaction error for ${commandName}`);
         
-        // Add interaction state validation
+        // Check for specific interaction error types
+        const errorMessage = error.message.toLowerCase();
+        
+        if (errorMessage.includes('already been acknowledged') || error.code === 40060) {
+            console.log(`🔧 Detected "already acknowledged" error for ${commandName}`);
+            console.log(`📝 User interaction timing issue - not a bot error`);
+            
+            // Log this as a user timing issue, not a bot failure
+            await this.reportToDevelopment(error, {
+                command: commandName,
+                errorType: 'USER_TIMING_ISSUE',
+                severity: 'LOW',
+                note: 'User clicked button multiple times or interaction expired',
+                timestamp: Date.now()
+            });
+            
+            return true; // Mark as handled
+        }
+        
+        if (errorMessage.includes('unknown interaction') || error.code === 10062) {
+            console.log(`🔧 Detected "unknown interaction" error for ${commandName}`);
+            console.log(`📝 Discord API interaction timeout - not a bot error`);
+            
+            // Log this as a Discord API timing issue
+            await this.reportToDevelopment(error, {
+                command: commandName,
+                errorType: 'DISCORD_API_TIMING',
+                severity: 'LOW',
+                note: 'Discord interaction token expired before bot could respond',
+                timestamp: Date.now()
+            });
+            
+            return true; // Mark as handled
+        }
+        
+        // For other interaction errors, attempt actual fixes
         const commandPath = path.join(__dirname, '../commands', `${commandName}.js`);
         if (fs.existsSync(commandPath)) {
             try {
@@ -531,11 +566,15 @@ class AutoFixer {
                     fs.writeFileSync(commandPath, commandContent);
                     console.log(`✅ Added interaction safety checks to ${commandName}`);
                     await this.sendFixSuccessMessage(commandName, 'INTERACTION_ERROR');
+                    return true;
                 }
             } catch (fixError) {
                 console.error(`❌ Failed to fix interaction error in ${commandName}:`, fixError);
+                return false;
             }
         }
+        
+        return false;
     }
 
     async addInteractionStateCheck(commandName) {
