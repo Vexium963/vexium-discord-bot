@@ -59,6 +59,44 @@ class SafeInteractionHandler {
             throw error;
         }
     }
+
+    static async safeDefer(interaction, options = {}) {
+        try {
+            if (!interaction.replied && !interaction.deferred) {
+                return await interaction.deferReply(options);
+            }
+            // If already deferred or replied, return silently
+            return;
+        } catch (error) {
+            console.error('Safe interaction defer failed:', error);
+            if (interaction.client.autoFixer) {
+                interaction.client.autoFixer.logError(
+                    `Safe defer failed: ${error.message}`,
+                    'SAFE_DEFER_ERROR'
+                );
+            }
+            throw error;
+        }
+    }
+
+    static async safeEditReply(interaction, options) {
+        try {
+            if (interaction.deferred || interaction.replied) {
+                return await interaction.editReply(options);
+            } else {
+                return await interaction.reply(options);
+            }
+        } catch (error) {
+            console.error('Safe interaction editReply failed:', error);
+            if (interaction.client.autoFixer) {
+                interaction.client.autoFixer.logError(
+                    `Safe editReply failed: ${error.message}`,
+                    'SAFE_EDITREPLY_ERROR'
+                );
+            }
+            throw error;
+        }
+    }
 }
 
 module.exports = SafeInteractionHandler;

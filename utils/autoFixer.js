@@ -101,50 +101,98 @@ class AutoFixer {
 
     async handleCommandError(interaction, error) {
         const commandName = interaction.commandName;
-        console.log(`❌ Auto-Fixer detected error in ${commandName}:`, error.message);
+        const errorType = this.categorizeError(error);
+        const fixKey = `${commandName}_${errorType}`;
         
-        this.logError(`Command error in ${commandName}: ${error.message}`, 'COMMAND_ERROR');
-        
-        // Special handling for interaction errors
-        if (error.message.includes('InteractionAlreadyReplied')) {
-            console.log('🔧 Auto-Fixer: Detected interaction already replied error - applying fix');
-            this.fixInteractionError(interaction, commandName);
-            return;
+        // Check if we're already fixing this command (prevent duplicate messages)
+        if (this.fixAttempts.has(fixKey)) {
+            const attempt = this.fixAttempts.get(fixKey);
+            if (Date.now() - attempt.timestamp < this.cooldownPeriod) {
+                console.log(`⏳ Auto-Fixer: Skipping ${commandName} - already being fixed`);
+                return;
+            }
         }
         
-        // Send user-friendly error message
-        const errorEmbed = new EmbedBuilder()
-            .setTitle('🔧 Auto-Fix System')
-            .setDescription('Something went wrong, but the auto-fix system is working on it. Please try again in a moment.')
+        console.log(`❌ Auto-Fixer detected error in ${commandName}:`, error.message);
+        this.logError(`Command error in ${commandName}: ${error.message}`, errorType);
+        
+        // Send initial status message with estimated time
+        const estimatedTime = this.getEstimatedFixTime(errorType);
+        const statusEmbed = new EmbedBuilder()
+            .setTitle('⚠️ Auto-Fixer Activated')
+            .setDescription(`🔧 Repairing \`/${commandName}\` command...`)
             .setColor('#ffa500')
             .addFields(
                 {
-                    name: 'Command', 
-                    value: `\`${commandName}\``,
+                    name: '⏱️ Estimated Time',
+                    value: estimatedTime,
                     inline: true
                 },
                 {
-                    name: 'Status',
-                    value: 'Auto-fixing in progress...',
+                    name: '🔍 Error Type',
+                    value: errorType.replace('_', ' ').toLowerCase(),
                     inline: true
                 }
             )
+            .setFooter({ text: 'Please wait while the system resolves this issue.' })
             .setTimestamp();
         
         try {
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({ embeds: [errorEmbed], ephemeral: true });
-                console.log('✅ Auto-Fixer sent error notification with fix status');
+                await interaction.reply({ embeds: [statusEmbed], ephemeral: true });
+                console.log('✅ Auto-Fixer sent initial status notification');
             } else {
-                await interaction.followUp({ embeds: [errorEmbed], ephemeral: true });
-                console.log('✅ Auto-Fixer sent follow-up error notification');
+                await interaction.followUp({ embeds: [statusEmbed], ephemeral: true });
+                console.log('✅ Auto-Fixer sent follow-up status notification');
             }
         } catch (followUpError) {
-            console.error('❌ Auto-Fixer failed to send error message:', followUpError);
+            console.error('❌ Auto-Fixer failed to send status message:', followUpError);
         }
         
         // Attempt automatic fix
-        this.attemptCommandFix(commandName, 'COMMAND_ERROR', error);
+        const fixSuccess = await this.attemptCommandFix(commandName, errorType, error);
+        
+        if (fixSuccess) {
+            // Send success notification to all channels
+            await this.sendSuccessNotification(interaction, commandName, errorType);
+        }
+    }
+
+    async sendSuccessNotification(interaction, commandName, errorType) {
+        try {
+            const successEmbed = new EmbedBuilder()
+                .setTitle('✅ Auto-Fixer Success!')
+                .setDescription(`🎉 Command \`/${commandName}\` has been successfully repaired!`)
+                .setColor('#57f287')
+                .addFields(
+                    {
+                        name: '🔧 Fix Applied',
+                        value: errorType.replace('_', ' ').toLowerCase(),
+                        inline: true
+                    },
+                    {
+                        name: '⚡ Status',
+                        value: 'Fully Operational',
+                        inline: true
+                    }
+                )
+                .setFooter({ text: 'Vexium Auto-Fixer • Command is ready to use!' })
+                .setTimestamp();
+
+            // Send to all guilds
+            for (const guild of this.client.guilds.cache.values()) {
+                const channel = guild.channels.cache.find(ch => 
+                    ch.type === 0 && ch.permissionsFor(guild.members.me).has('SendMessages')
+                );
+                
+                if (channel) {
+                    await channel.send({ embeds: [successEmbed] });
+                    console.log(`✅ Auto-Fixer: Success notification sent to ${guild.name}`);
+                }
+            }
+        } catch (error) {
+            console.error('❌ Auto-Fixer: Failed to send success notification:', error);
+        }
     }
 
     // Fix interaction already replied errors
@@ -189,19 +237,6 @@ class AutoFixer {
         const fixKey = `${commandName}_${errorType}`;
         const now = Date.now();
         
-        // Check if we've already attempted to fix this recently
-        if (this.fixAttempts.has(fixKey)) {
-            const lastAttempt = this.fixAttempts.get(fixKey);
-            if (now - lastAttempt.timestamp < this.cooldownPeriod) {
-                console.log(`🔄 Fix cooldown active for ${commandName}`);
-                return;
-            }
-            if (lastAttempt.attempts >= this.maxFixAttempts) {
-                console.log(`❌ Max fix attempts reached for ${commandName}`);
-                return;
-            }
-        }
-        
         // Record fix attempt
         const attempts = this.fixAttempts.get(fixKey)?.attempts || 0;
         this.fixAttempts.set(fixKey, { timestamp: now, attempts: attempts + 1 });
@@ -209,17 +244,72 @@ class AutoFixer {
         console.log(`🔧 Attempting auto-fix for ${commandName} (attempt ${attempts + 1})`);
         
         // Apply specific fixes based on error type
-        switch (errorType) {
-            case 'TIMEOUT':
-                await this.fixCommandTimeout(commandName);
-                break;
-            case 'COMMAND_ERROR':
-                await this.fixCommandError(commandName, error);
-                break;
-            case 'INTERACTION_ERROR':
-                await this.fixInteractionError(commandName, error);
-                break;
+        let fixSuccess = false;
+        
+        try {
+            switch (errorType) {
+                case 'TIMEOUT_ERROR':
+                    fixSuccess = await this.fixCommandTimeout(commandName);
+                    break;
+                case 'INTERACTION_ERROR':
+                    fixSuccess = await this.fixInteractionError(commandName, error);
+                    break;
+                case 'DATABASE_ERROR':
+                    fixSuccess = await this.fixDatabaseError(commandName, error);
+                    break;
+                case 'TOKEN_ERROR':
+                    fixSuccess = await this.fixTokenError(commandName, error);
+                    break;
+                default:
+                    fixSuccess = await this.fixGenericError(commandName, error);
+                    break;
+            }
+            
+            if (fixSuccess) {
+                console.log(`✅ Auto-Fixer: Successfully fixed ${commandName}`);
+                this.fixAttempts.delete(fixKey); // Clear fix attempts on success
+            } else {
+                console.log(`❌ Auto-Fixer: Failed to fix ${commandName}`);
+            }
+            
+            return fixSuccess;
+            
+        } catch (fixError) {
+            console.error(`❌ Auto-Fixer: Error while fixing ${commandName}:`, fixError);
+            return false;
         }
+    }
+
+    // Helper methods for auto-fix system
+    categorizeError(error) {
+        const message = error.message.toLowerCase();
+        
+        if (message.includes('timeout') || message.includes('time')) {
+            return 'TIMEOUT_ERROR';
+        }
+        if (message.includes('interaction') || message.includes('already replied')) {
+            return 'INTERACTION_ERROR';
+        }
+        if (message.includes('database') || message.includes('connection')) {
+            return 'DATABASE_ERROR';
+        }
+        if (message.includes('token') || message.includes('unauthorized')) {
+            return 'TOKEN_ERROR';
+        }
+        
+        return 'GENERIC_ERROR';
+    }
+
+    getEstimatedFixTime(errorType) {
+        const times = {
+            'TIMEOUT_ERROR': '10-15 seconds',
+            'INTERACTION_ERROR': '5-10 seconds',
+            'DATABASE_ERROR': '15-30 seconds',
+            'TOKEN_ERROR': '20-30 seconds',
+            'GENERIC_ERROR': '10-20 seconds'
+        };
+        
+        return times[errorType] || '10-20 seconds';
     }
 
     async fixCommandTimeout(commandName) {

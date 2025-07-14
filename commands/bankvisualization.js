@@ -65,7 +65,7 @@ module.exports = {
             const user = await storage.getUserByDiscordId(interaction.user.id);
             
             if (!user) {
-                return await interaction.editReply({
+                return await SafeInteractionHandler.safeEditReply(interaction, {
                     content: '❌ Please create an account first using `/start`.',
                     ephemeral: true
                 });
@@ -73,7 +73,7 @@ module.exports = {
 
             const bankAccount = await storage.getBankingAccount(user.id);
             if (!bankAccount) {
-                return await interaction.editReply({
+                return await SafeInteractionHandler.safeEditReply(interaction, {
                     content: '❌ You don\'t have a bank account yet. Use `/acc` to create one.',
                     ephemeral: true
                 });
