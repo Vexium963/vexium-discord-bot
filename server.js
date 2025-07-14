@@ -131,12 +131,30 @@ app.get('/', (req, res) => {
     `);
 });
 
-// Keep-alive endpoint
+// Enhanced keep-alive endpoint with bot status
 app.get('/ping', (req, res) => {
+    const botStatus = global.client ? {
+        online: global.client.readyAt !== null,
+        guilds: global.client.guilds ? global.client.guilds.cache.size : 0,
+        ping: global.client.ws ? global.client.ws.ping : -1,
+        uptime: global.client.readyAt ? Date.now() - global.client.readyAt : 0
+    } : { online: false };
+    
     res.json({ 
         status: 'alive', 
         timestamp: new Date().toISOString(),
-        uptime: process.uptime()
+        uptime: process.uptime(),
+        bot: botStatus
+    });
+});
+
+// External ping endpoint for uptime monitoring services
+app.get('/status', (req, res) => {
+    res.json({
+        service: 'Vexium Discord Bot',
+        status: 'operational',
+        timestamp: new Date().toISOString(),
+        environment: process.env.NODE_ENV || 'production'
     });
 });
 

@@ -357,15 +357,107 @@ process.on('uncaughtException', error => {
     }, 5000);
 });
 
-// Keep-alive mechanism (logs every 10 minutes)
+// Enhanced keep-alive mechanism with Discord API pings
 setInterval(() => {
     console.log('🤖 Bot keep-alive: Still running with', client.guilds.cache.size, 'servers');
-}, 600000);
+    
+    // Ping Discord API to maintain connection
+    if (client.ws && client.ws.ping !== -1) {
+        console.log('📡 Discord API ping:', client.ws.ping, 'ms');
+    }
+    
+    // Update bot status to show activity
+    client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
+}, 300000); // Every 5 minutes instead of 10
+
+// Auto-reconnect mechanism
+client.on('disconnect', () => {
+    console.log('❌ Bot disconnected! Attempting to reconnect...');
+    setTimeout(() => {
+        client.login(process.env.DISCORD_TOKEN);
+    }, 5000);
+});
+
+// Enhanced error handling for connection issues
+client.on('error', (error) => {
+    console.error('Discord client error:', error);
+    if (error.code === 'ECONNRESET' || error.code === 'ENOTFOUND') {
+        console.log('🔄 Connection error detected, attempting reconnection...');
+        setTimeout(() => {
+            client.login(process.env.DISCORD_TOKEN);
+        }, 10000);
+    }
+});
+
+// WebSocket connection monitoring
+client.on('ready', () => {
+    console.log('✅ Bot reconnected successfully!');
+    client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
+});
+
+// Heartbeat monitoring to detect connection issues
+setInterval(() => {
+    if (client.ws && client.ws.ping > 30000) {
+        console.warn('⚠️ High latency detected:', client.ws.ping, 'ms - Connection may be unstable');
+    }
+}, 60000);
 
 // Start the web server for mobile keep-alive
 const server = require('./server');
 
-// Login
-client.login(process.env.DISCORD_TOKEN);
+// Make client globally accessible for server monitoring
+global.client = client;
+
+// Enhanced login with retry mechanism
+async function loginWithRetry(maxRetries = 5) {
+    let retries = 0;
+    
+    while (retries < maxRetries) {
+        try {
+            await client.login(process.env.DISCORD_TOKEN);
+            console.log('✅ Successfully logged in to Discord');
+            break;
+        } catch (error) {
+            retries++;
+            console.error(`❌ Login attempt ${retries} failed:`, error.message);
+            
+            if (retries < maxRetries) {
+                console.log(`🔄 Retrying in ${retries * 5} seconds...`);
+                await new Promise(resolve => setTimeout(resolve, retries * 5000));
+            } else {
+                console.error('❌ Max login retries reached. Bot startup failed.');
+                process.exit(1);
+            }
+        }
+    }
+}
+
+// Start bot with retry mechanism
+loginWithRetry();
+
+// Self-ping to keep Replit alive (every 5 minutes)
+setInterval(() => {
+    try {
+        const http = require('http');
+        const options = {
+            hostname: 'localhost',
+            port: 5000,
+            path: '/ping',
+            method: 'GET'
+        };
+        
+        const req = http.request(options, (res) => {
+            console.log('🔄 Self-ping successful, status:', res.statusCode);
+        });
+        
+        req.on('error', (error) => {
+            console.log('Self-ping error (normal):', error.message);
+        });
+        
+        req.end();
+    } catch (error) {
+        console.log('Self-ping failed:', error.message);
+    }
+}, 300000);
 
 module.exports = client;
