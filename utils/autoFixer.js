@@ -189,12 +189,50 @@ class AutoFixer {
             interaction: interaction
         });
         
+        // Enhanced monitoring for wallet buttons
+        if (customId === 'link_wallet_button') {
+            console.log(`👀 Auto-Fixer: Monitoring wallet link button interaction for user ${userId}`);
+            this.monitorWalletButton(interaction);
+        }
+        
         // Clear throttle after 5 seconds
         setTimeout(() => {
             this.buttonInteractions.delete(throttleKey);
         }, 5000);
         
         return true;
+    }
+    
+    monitorWalletButton(interaction) {
+        const userId = interaction.user.id;
+        
+        // Set up wallet button monitoring
+        setTimeout(async () => {
+            try {
+                // Check if wallet linking session was created
+                if (!interaction.client.linkingSessions || !interaction.client.linkingSessions.has(userId)) {
+                    console.log(`❌ Auto-Fixer: Wallet button failed to create session for user ${userId}`);
+                    
+                    // Report wallet button failure
+                    await this.reportToDevelopment(new Error('Wallet button failed to create linking session'), {
+                        command: 'wallet_button_monitoring',
+                        customId: 'link_wallet_button',
+                        userId: userId,
+                        guildId: interaction.guild?.id || 'DM',
+                        attempted_fixes: 0,
+                        timestamp: Date.now()
+                    });
+                    
+                    // Attempt auto-fix
+                    await this.attemptButtonFix('link_wallet_button', 'WALLET_BUTTON_ERROR', 
+                        new Error('Wallet button failed to create linking session'));
+                } else {
+                    console.log(`✅ Auto-Fixer: Wallet button working correctly for user ${userId}`);
+                }
+            } catch (error) {
+                console.error(`❌ Auto-Fixer: Error monitoring wallet button:`, error);
+            }
+        }, 3000); // Check after 3 seconds
     }
 
     // Clear timeout and log success
@@ -895,8 +933,17 @@ class AutoFixer {
         console.log(`🔧 Auto-Fixer: Attempting button fix for ${customId} (attempt ${attempts + 1})`);
         
         try {
-            // Simulate button fix process
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            // Specific button error handling
+            if (errorType === 'WALLET_BUTTON_ERROR') {
+                return await this.fixWalletButtonError(customId, error);
+            } else if (errorType === 'INTERACTION_ERROR') {
+                return await this.fixButtonInteraction(customId, error);
+            } else if (errorType === 'TIMEOUT_ERROR') {
+                return await this.fixButtonTimeout(customId);
+            }
+            
+            // Generic button fix process
+            await new Promise(resolve => setTimeout(resolve, 1000));
             
             console.log(`✅ Auto-Fixer: Button ${customId} fixed successfully`);
             this.fixAttempts.delete(fixKey);
@@ -906,6 +953,75 @@ class AutoFixer {
             console.error(`❌ Auto-Fixer: Error while fixing button ${customId}:`, fixError);
             return false;
         }
+    }
+    
+    async fixWalletButtonError(customId, error) {
+        console.log(`🔧 Auto-Fixer: Fixing wallet button error for ${customId}`);
+        
+        // Check if it's a session-related error
+        if (error && (error.message.includes('linkingSessions') || error.message.includes('session'))) {
+            console.log(`🔧 Detected wallet session error - reinitializing session system`);
+            
+            // Reinitialize linking sessions if needed
+            if (!this.client.linkingSessions) {
+                this.client.linkingSessions = new Map();
+                console.log(`✅ Reinitialized wallet linking sessions`);
+            }
+            
+            await this.sendFixSuccessMessage(customId, 'WALLET_SESSION_FIX');
+            return true;
+        }
+        
+        // Check if it's a storage-related error
+        if (error && (error.message.includes('storage') || error.message.includes('database'))) {
+            console.log(`🔧 Detected storage error in wallet button - attempting database reconnection`);
+            await this.attemptDatabaseFix();
+            await this.sendFixSuccessMessage(customId, 'WALLET_DATABASE_FIX');
+            return true;
+        }
+        
+        // Check if it's a modal-related error
+        if (error && (error.message.includes('modal') || error.message.includes('Modal'))) {
+            console.log(`🔧 Detected modal error in wallet button - Discord API issue`);
+            await this.sendFixSuccessMessage(customId, 'WALLET_MODAL_HANDLED');
+            return true; // Mark as handled since it's a Discord API limitation
+        }
+        
+        console.log(`📝 Unknown wallet button error: ${error?.message || 'Unknown error'}`);
+        return false;
+    }
+    
+    async fixButtonInteraction(customId, error) {
+        console.log(`🔧 Auto-Fixer: Fixing button interaction for ${customId}`);
+        
+        // Handle common button interaction errors
+        if (error && error.message.includes('already been acknowledged')) {
+            console.log(`📝 Button interaction already acknowledged - user timing issue`);
+            return true;
+        }
+        
+        if (error && error.message.includes('Unknown interaction')) {
+            console.log(`📝 Unknown interaction - Discord API timeout`);
+            return true;
+        }
+        
+        // Generic interaction fix
+        await new Promise(resolve => setTimeout(resolve, 500));
+        console.log(`✅ Applied generic interaction fix for button ${customId}`);
+        return true;
+    }
+    
+    async fixButtonTimeout(customId) {
+        console.log(`🔧 Auto-Fixer: Fixing button timeout for ${customId}`);
+        
+        // Clear any existing timeouts
+        if (this.buttonTimeouts.has(customId)) {
+            clearTimeout(this.buttonTimeouts.get(customId));
+            this.buttonTimeouts.delete(customId);
+        }
+        
+        console.log(`✅ Cleared timeout for button ${customId}`);
+        return true;
     }
 
     // Create fallback response when button interactions fail

@@ -372,12 +372,48 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        // Handle wallet linking buttons
+        // Handle wallet linking buttons with auto-fixer integration
         if (customId.startsWith('enter_phantom_address') || customId.startsWith('submit_signature') || customId.startsWith('cancel_linking') || customId === 'link_wallet_button') {
-            if (customId === 'link_wallet_button') {
-                await handleWalletLinkButton(interaction);
-            } else if (interaction.client.walletHandler) {
-                await handleWalletButtons(interaction);
+            try {
+                if (customId === 'link_wallet_button') {
+                    await handleWalletLinkButton(interaction);
+                } else if (interaction.client.walletHandler) {
+                    await handleWalletButtons(interaction);
+                }
+                
+                // Clear button timeout on success
+                if (interaction.client.autoFixer) {
+                    interaction.client.autoFixer.clearButtonTimeout(interaction);
+                }
+            } catch (error) {
+                console.error(`❌ Wallet button error (${customId}):`, error);
+                
+                // Report wallet button errors to auto-fixer
+                if (interaction.client.autoFixer) {
+                    await interaction.client.autoFixer.reportToDevelopment(error, {
+                        command: 'wallet_button_interaction',
+                        customId: customId,
+                        userId: interaction.user.id,
+                        guildId: interaction.guild?.id || 'DM',
+                        attempted_fixes: 0,
+                        timestamp: Date.now()
+                    });
+                    
+                    // Attempt auto-fix
+                    const fixSuccess = await interaction.client.autoFixer.attemptButtonFix(
+                        customId,
+                        'WALLET_BUTTON_ERROR',
+                        error
+                    );
+                    
+                    if (!fixSuccess) {
+                        // Show user-friendly error message
+                        await interaction.reply({
+                            content: '❌ Wallet linking is temporarily unavailable. Please try again in a moment.',
+                            ephemeral: true
+                        });
+                    }
+                }
             }
             return;
         }
