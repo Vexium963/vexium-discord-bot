@@ -75,11 +75,7 @@ module.exports = {
                 });
             }
 
-            // Create navigation buttons
-            const totalPages = Math.ceil(50 / 10); // Assuming max 50 users, 10 per page
-            const actionRow = leaderboardService.createNavigationButtons(category, period, page, totalPages);
-
-            // Add category selection menu
+            // Add category selection menu only
             const categoryMenu = new StringSelectMenuBuilder()
                 .setCustomId(`leaderboard_category_select_${period}_${page}`)
                 .setPlaceholder('Select leaderboard category')
@@ -123,15 +119,10 @@ module.exports = {
                 ]);
 
             const selectRow = new ActionRowBuilder().addComponents(categoryMenu);
-            const components = [selectRow];
-            
-            if (actionRow.components.length > 0) {
-                components.push(actionRow);
-            }
 
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 embeds: [embed],
-                components: components
+                components: [selectRow]
             });
 
         } catch (error) {
