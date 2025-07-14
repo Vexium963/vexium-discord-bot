@@ -63,49 +63,66 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        const subcommand = interaction.options.getSubcommand();
-        const targetUser = interaction.options.getUser('user') || interaction.user;
+        // 🛡️ Stability: Logging Enhancement
+        console.log(`[PROFILE] User ${interaction.user.id} executing subcommand: ${interaction.options.getSubcommand()}`);
+        
+        try {
+            // 🛡️ Stability: Interaction Deferral Safety for long-running tasks
+            await interaction.deferReply({ ephemeral: true });
+            
+            const subcommand = interaction.options.getSubcommand();
+            const targetUser = interaction.options.getUser('user') || interaction.user;
 
-        // Check if user exists, create if not
-        let user = await storage.getUserByDiscordId(targetUser.id);
-        if (!user) {
-            user = await storage.createUser({
-                discordId: targetUser.id,
-                username: targetUser.username,
-                discriminator: targetUser.discriminator,
-                avatarUrl: targetUser.displayAvatarURL()
-            });
-        }
+            // 🛡️ Stability: Null and Type Checks
+            if (!targetUser || typeof targetUser.id !== 'string') {
+                console.error(`[PROFILE] Invalid target user:`, targetUser);
+                return await interaction.editReply({
+                    content: '❌ Unable to identify target user. Please try again.',
+                });
+            }
 
-        switch (subcommand) {
-            case 'customize':
-                await this.handleCustomizeProfile(interaction, user);
-                break;
-            case 'themes':
-                await this.handleProfileThemes(interaction, user);
-                break;
-            case 'badges':
-                await this.handleProfileBadges(interaction, user);
-                break;
-            case 'settings':
-                await this.handleProfileSettings(interaction, user);
-                break;
-            case 'view':
-                const profile = await storage.getProfile(user.id);
-                
-                if (!profile) {
-                    if (targetUser.id === interaction.user.id) {
-                        return await interaction.reply({
-                            content: '❌ You don\'t have a profile yet. Use `/profile create` to create one.',
-                            ephemeral: true
-                        });
-                    } else {
-                        return await interaction.reply({
-                            content: '❌ This user doesn\'t have a profile yet.',
-                            ephemeral: true
-                        });
+            // Check if user exists, create if not
+            let user = await storage.getUserByDiscordId(targetUser.id);
+            if (!user) {
+                // 🛡️ Stability: No Overwrite Safeguard
+                console.log(`[PROFILE] Creating new user for ${targetUser.id}`);
+                user = await storage.createUser({
+                    discordId: targetUser.id,
+                    username: targetUser.username || 'Unknown',
+                    discriminator: targetUser.discriminator || '0000',
+                    avatarUrl: targetUser.displayAvatarURL()
+                });
+            }
+
+            switch (subcommand) {
+                case 'customize':
+                    await this.handleCustomizeProfile(interaction, user);
+                    break;
+                case 'themes':
+                    await this.handleProfileThemes(interaction, user);
+                    break;
+                case 'badges':
+                    await this.handleProfileBadges(interaction, user);
+                    break;
+                case 'settings':
+                    await this.handleProfileSettings(interaction, user);
+                    break;
+                case 'view':
+                    const profile = await storage.getProfile(user.id);
+                    
+                    // 🛡️ Stability: Schema Guardrails
+                    if (!profile || typeof profile !== 'object') {
+                        console.log(`[PROFILE] No profile found for user ${user.id}`);
+                        if (targetUser.id === interaction.user.id) {
+                            return await interaction.editReply({
+                                content: '❌ You don\'t have a profile yet. Use `/profile create` to create one.',
+                            });
+                        } else {
+                            return await interaction.editReply({
+                                content: '❌ This user doesn\'t have a profile yet.',
+                            });
+                        }
                     }
-                }
 
                 // Debug logging
                 console.log('Profile data:', {
@@ -115,119 +132,163 @@ module.exports = {
                     custom_status: profile.custom_status
                 });
 
-                // Get user badges for display
-                const userBadges = await storage.getUserBadges(user.id);
-                const displayBadges = userBadges.slice(0, 5); // Show first 5 badges
+                    // 🛡️ Stability: Schema Guardrails for badges
+                    const userBadges = await storage.getUserBadges(user.id);
+                    const displayBadges = Array.isArray(userBadges) ? userBadges.slice(0, 5) : [];
+                    
+                    // 🛡️ Stability: Schema Guardrails for wallet
+                    const wallet = await storage.getWallet(user.id);
+                    console.log(`[PROFILE] Wallet data for user ${user.id}:`, wallet);
+                    const isVerified = wallet && 
+                                     typeof wallet === 'object' && 
+                                     wallet.isLinked === true && 
+                                     typeof wallet.phantomAddress === 'string';
                 
-                // Get wallet to check verification status
-                const wallet = await storage.getWallet(user.id);
-                console.log('Wallet data for verification:', wallet);
-                const isVerified = wallet && wallet.isLinked && wallet.phantomAddress;
+                    // 🛡️ Stability: Null and Type Checks for XP
+                    const userXP = typeof user.xp === 'number' ? user.xp : 0;
+                    const userLevel = typeof user.level === 'number' ? user.level : 1;
+                    const xpBar = generateProgressBar(userXP, userLevel);
+                    
+                    // Theme-based customization
+                    const themes = {
+                        ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
+                        sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
+                        forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
+                        neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
+                        royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
+                        fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
+                        default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
+                    };
+                    
+                    // 🛡️ Stability: Null and Type Checks for theme
+                    const profileTheme = typeof profile.profile_theme === 'string' ? profile.profile_theme : 'default';
+                    const currentTheme = themes[profileTheme] || themes.default;
                 
-                // Generate XP progress bar
-                const xpBar = generateProgressBar(user.xp || 0, user.level || 1);
-                
-                // Theme-based customization
-                const themes = {
-                    ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
-                    sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
-                    forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
-                    neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
-                    royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
-                    fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
-                    default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
-                };
-                
-                const currentTheme = themes[profile.profile_theme] || themes.default;
-                
-                const profileEmbed = new EmbedBuilder()
-                    .setTitle(`${currentTheme.emoji} ${profile.custom_title || '👤'} ${targetUser.username}'s Profile`)
-                    .setThumbnail(targetUser.displayAvatarURL())
-                    .setColor(currentTheme.color);
+                    // 🛡️ Stability: Null and Type Checks for profile fields
+                    const customTitle = typeof profile.custom_title === 'string' ? profile.custom_title : '👤';
+                    const userName = typeof targetUser.username === 'string' ? targetUser.username : 'Unknown';
+                    
+                    const profileEmbed = new EmbedBuilder()
+                        .setTitle(`${currentTheme.emoji} ${customTitle} ${userName}'s Profile`)
+                        .setThumbnail(targetUser.displayAvatarURL())
+                        .setColor(currentTheme.color);
 
-                // Add profile banner if available
-                if (profile.profile_banner) {
-                    profileEmbed.setImage(profile.profile_banner);
-                }
+                    // Add profile banner if available
+                    if (profile.profile_banner && typeof profile.profile_banner === 'string') {
+                        profileEmbed.setImage(profile.profile_banner);
+                    }
 
-                // Basic profile information with emojis
-                profileEmbed.addFields(
-                    { name: '👤 Name', value: `${profile.first_name || 'Not set'} ${profile.last_name || ''}`.trim() || 'Not set', inline: true },
-                    { name: '🎂 Age', value: profile.age?.toString() || 'Not set', inline: true },
-                    { name: '⚧️ Gender', value: profile.gender || 'Not set', inline: true },
-                    { name: '🌍 Race', value: profile.race || 'Not set', inline: true },
-                    { name: '📍 Location', value: profile.location || 'Not set', inline: true },
-                    { name: `${isVerified ? '✅' : '❌'} Verified`, value: isVerified ? 'Wallet Linked' : 'Link Wallet', inline: true }
-                );
+                    // 🛡️ Stability: Null and Type Checks for all profile fields
+                    const firstName = typeof profile.first_name === 'string' ? profile.first_name : 'Not set';
+                    const lastName = typeof profile.last_name === 'string' ? profile.last_name : '';
+                    const fullName = `${firstName} ${lastName}`.trim() || 'Not set';
+                    const age = typeof profile.age === 'number' ? profile.age.toString() : 'Not set';
+                    const gender = typeof profile.gender === 'string' ? profile.gender : 'Not set';
+                    const race = typeof profile.race === 'string' ? profile.race : 'Not set';
+                    const location = typeof profile.location === 'string' ? profile.location : 'Not set';
+                    
+                    // Basic profile information with emojis
+                    profileEmbed.addFields(
+                        { name: '👤 Name', value: fullName, inline: true },
+                        { name: '🎂 Age', value: age, inline: true },
+                        { name: '⚧️ Gender', value: gender, inline: true },
+                        { name: '🌍 Race', value: race, inline: true },
+                        { name: '📍 Location', value: location, inline: true },
+                        { name: `${isVerified ? '✅' : '❌'} Verified`, value: isVerified ? 'Wallet Linked' : 'Link Wallet', inline: true }
+                    );
 
-                // Add XP and VEXIUM balance
-                profileEmbed.addFields(
-                    { name: '📈 Level', value: `Level ${user.level || 1}`, inline: true },
-                    { name: '⚡ XP', value: xpBar, inline: false },
-                    { name: '💰 VEXIUM Balance', value: `${wallet?.balance?.toLocaleString() || '0'} VXM`, inline: true }
-                );
+                    // 🛡️ Stability: Null and Type Checks for balance
+                    const walletBalance = wallet && typeof wallet.balance === 'string' ? 
+                                        parseInt(wallet.balance).toLocaleString() : '0';
+                    
+                    // Add XP and VEXIUM balance
+                    profileEmbed.addFields(
+                        { name: '📈 Level', value: `Level ${userLevel}`, inline: true },
+                        { name: '⚡ XP', value: xpBar, inline: false },
+                        { name: '💰 VEXIUM Balance', value: `${walletBalance} VXM`, inline: true }
+                    );
 
-                // Add verified wallet link
-                if (isVerified) {
-                    profileEmbed.addFields({
-                        name: '🔗 Phantom Wallet',
-                        value: `[View Wallet](https://solscan.io/account/${wallet.phantomAddress})`,
-                        inline: false
-                    });
-                }
+                    // Add verified wallet link
+                    if (isVerified && wallet.phantomAddress) {
+                        profileEmbed.addFields({
+                            name: '🔗 Phantom Wallet',
+                            value: `[View Wallet](https://solscan.io/account/${wallet.phantomAddress})`,
+                            inline: false
+                        });
+                    }
 
-                // Add Discord timestamps
-                profileEmbed.addFields(
-                    { name: '📆 Discord Join', value: `<t:${Math.floor(targetUser.createdTimestamp / 1000)}:D>`, inline: true },
-                    { name: '📥 Server Join', value: `<t:${Math.floor(interaction.member.joinedTimestamp / 1000)}:D>`, inline: true }
-                );
+                    // 🛡️ Stability: Null checks for Discord timestamps
+                    const discordJoin = targetUser.createdTimestamp ? 
+                        `<t:${Math.floor(targetUser.createdTimestamp / 1000)}:D>` : 'Unknown';
+                    const serverJoin = interaction.member?.joinedTimestamp ? 
+                        `<t:${Math.floor(interaction.member.joinedTimestamp / 1000)}:D>` : 'Unknown';
+                    
+                    // Add Discord timestamps
+                    profileEmbed.addFields(
+                        { name: '📆 Discord Join', value: discordJoin, inline: true },
+                        { name: '📥 Server Join', value: serverJoin, inline: true }
+                    );
 
-                // Add custom status if available
-                if (profile.custom_status) {
-                    profileEmbed.addFields({ name: '💬 Status', value: profile.custom_status, inline: false });
-                }
+                    // 🛡️ Stability: Null and Type Checks for optional fields
+                    if (profile.custom_status && typeof profile.custom_status === 'string') {
+                        profileEmbed.addFields({ name: '💬 Status', value: profile.custom_status, inline: false });
+                    }
 
-                // Add biography
-                if (profile.biography) {
-                    profileEmbed.addFields({ name: '📖 Biography', value: profile.biography, inline: false });
-                }
+                    // Add biography
+                    if (profile.biography && typeof profile.biography === 'string') {
+                        profileEmbed.addFields({ name: '📖 Biography', value: profile.biography, inline: false });
+                    }
 
-                // Add badges section
-                if (displayBadges.length > 0) {
-                    const badgeDisplay = displayBadges.map(badge => `${badge.iconUrl || '🏆'} ${badge.displayName}`).join('\n');
-                    profileEmbed.addFields({ 
-                        name: `🏆 Badges (${userBadges.length})`, 
-                        value: badgeDisplay + (userBadges.length > 5 ? '\n*...and more*' : ''), 
-                        inline: false 
-                    });
-                }
+                    // 🛡️ Stability: Schema Guardrails for badges display
+                    if (displayBadges.length > 0) {
+                        const badgeDisplay = displayBadges.map(badge => {
+                            const icon = badge && badge.iconUrl ? badge.iconUrl : '🏆';
+                            const name = badge && badge.displayName ? badge.displayName : 'Unknown Badge';
+                            return `${icon} ${name}`;
+                        }).join('\n');
+                        
+                        profileEmbed.addFields({ 
+                            name: `🏆 Badges (${userBadges.length})`, 
+                            value: badgeDisplay + (userBadges.length > 5 ? '\n*...and more*' : ''), 
+                            inline: false 
+                        });
+                    }
 
-                // Add social links if available
-                if (profile.social_links && Object.keys(profile.social_links).length > 0) {
-                    const socialDisplay = Object.entries(profile.social_links)
-                        .map(([platform, url]) => `[${platform}](${url})`)
-                        .join(' • ');
-                    profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
-                }
+                    // 🛡️ Stability: Schema Guardrails for social links
+                    if (profile.social_links && 
+                        typeof profile.social_links === 'object' && 
+                        Object.keys(profile.social_links).length > 0) {
+                        
+                        const socialDisplay = Object.entries(profile.social_links)
+                            .filter(([platform, url]) => platform && url && typeof url === 'string')
+                            .map(([platform, url]) => `[${platform}](${url})`)
+                            .join(' • ');
+                            
+                        if (socialDisplay) {
+                            profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
+                        }
+                    }
 
-                profileEmbed.setTimestamp()
-                    .setFooter({ text: currentTheme.footer });
+                    profileEmbed.setTimestamp()
+                        .setFooter({ text: currentTheme.footer });
 
-                await interaction.reply({ embeds: [profileEmbed] });
+                    await interaction.editReply({ embeds: [profileEmbed] });
                 break;
 
-            case 'create':
-                const existingProfile = await storage.getProfile(user.id);
-                if (existingProfile) {
-                    return await interaction.reply({
-                        content: '❌ You already have a profile. Use `/profile edit` to modify it.',
-                        ephemeral: true
-                    });
-                }
+                case 'create':
+                    // 🛡️ Stability: No Overwrite Safeguard
+                    const existingProfile = await storage.getProfile(user.id);
+                    if (existingProfile) {
+                        console.log(`[PROFILE] User ${user.id} attempted to create profile but already exists`);
+                        return await interaction.editReply({
+                            content: '❌ You already have a profile. Use `/profile edit` to modify it.',
+                        });
+                    }
 
-                const createModal = new ModalBuilder()
-                    .setCustomId('create_profile_modal')
-                    .setTitle('Create Your Profile');
+                    // 🛡️ Stability: Modal creation with safety checks
+                    const createModal = new ModalBuilder()
+                        .setCustomId('create_profile_modal')
+                        .setTitle('Create Your Profile');
 
                 const firstNameInput = new TextInputBuilder()
                     .setCustomId('first_name')
@@ -272,17 +333,25 @@ module.exports = {
 
                 createModal.addComponents(firstActionRow, secondActionRow, thirdActionRow, fourthActionRow, fifthActionRow);
 
-                await interaction.showModal(createModal);
-                break;
+                    // 🛡️ Stability: Modal display safety
+                    try {
+                        await interaction.showModal(createModal);
+                    } catch (modalError) {
+                        console.error(`[PROFILE] Modal creation error:`, modalError);
+                        await interaction.editReply({
+                            content: '❌ Unable to display profile creation form. Please try again.',
+                        });
+                    }
+                    break;
 
-            case 'edit':
-                const userProfile = await storage.getProfile(user.id);
-                if (!userProfile) {
-                    return await interaction.reply({
-                        content: '❌ You don\'t have a profile yet. Use `/profile create` to create one first.',
-                        ephemeral: true
-                    });
-                }
+                case 'edit':
+                    // 🛡️ Stability: Safe edit implementation
+                    const userProfile = await storage.getProfile(user.id);
+                    if (!userProfile) {
+                        return await interaction.editReply({
+                            content: '❌ You don\'t have a profile yet. Use `/profile create` to create one first.',
+                        });
+                    }
 
                 const editModal = new ModalBuilder()
                     .setCustomId('edit_profile_modal')
@@ -327,18 +396,25 @@ module.exports = {
 
                 editModal.addComponents(editFirstActionRow, editSecondActionRow, editThirdActionRow, editFourthActionRow);
 
-                await interaction.showModal(editModal);
-                break;
+                    // 🛡️ Stability: Modal display safety
+                    try {
+                        await interaction.showModal(editModal);
+                    } catch (modalError) {
+                        console.error(`[PROFILE] Edit modal error:`, modalError);
+                        await interaction.editReply({
+                            content: '❌ Unable to display profile edit form. Please try again.',
+                        });
+                    }
+                    break;
 
-            case 'delete':
-                // Get user's data to show what will be deleted
-                const userToDelete = await storage.getUserByDiscordId(interaction.user.id);
-                if (!userToDelete) {
-                    return await interaction.reply({
-                        content: '❌ You don\'t have an economy account to delete.',
-                        ephemeral: true
-                    });
-                }
+                case 'delete':
+                    // 🛡️ Stability: Safe delete implementation
+                    const userToDelete = await storage.getUserByDiscordId(interaction.user.id);
+                    if (!userToDelete) {
+                        return await interaction.editReply({
+                            content: '❌ You don\'t have an economy account to delete.',
+                        });
+                    }
 
                 const profileToDelete = await storage.getProfile(userToDelete.id);
                 const walletToDelete = await storage.getWallet(userToDelete.id);
@@ -378,44 +454,75 @@ module.exports = {
                             .setEmoji('❌')
                     );
 
+                    // 🛡️ Stability: Safe deletion UI display
+                    try {
+                        await interaction.editReply({
+                            embeds: [warningEmbed],
+                            components: [confirmRow],
+                        });
+                    } catch (deleteError) {
+                        console.error(`[PROFILE] Delete UI error:`, deleteError);
+                        await interaction.editReply({
+                            content: '❌ Unable to display deletion confirmation. Please try again.',
+                        });
+                    }
+
+                    // 🛡️ Stability: Session Cleanup Fallback
+                    if (!interaction.client.deletionSessions) {
+                        interaction.client.deletionSessions = new Map();
+                    }
+                    
+                    const sessionData = {
+                        userId: userToDelete.id,
+                        timestamp: Date.now()
+                    };
+                    
+                    console.log(`[PROFILE] Creating deletion session:`, { discordId: interaction.user.id, sessionData });
+                    interaction.client.deletionSessions.set(interaction.user.id, sessionData);
+
+                    // 🛡️ Stability: Session timeout with cleanup
+                    setTimeout(() => {
+                        if (interaction.client.deletionSessions && interaction.client.deletionSessions.has(interaction.user.id)) {
+                            interaction.client.deletionSessions.delete(interaction.user.id);
+                            console.log(`[PROFILE] Auto-cancelled deletion session for ${interaction.user.id}`);
+                        }
+                    }, 30000);
+                break;
+        }
+        
+        } catch (error) {
+            // 🛡️ Stability: Fail-Safe Execution Wrappers
+            console.error(`[PROFILE] Error in execute function:`, error);
+            
+            // Check if we can still respond to the interaction
+            if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({
-                    embeds: [warningEmbed],
-                    components: [confirmRow],
+                    content: '❌ An error occurred while processing your profile command. Please try again.',
                     ephemeral: true
                 });
-
-                // Store deletion session
-                if (!interaction.client.deletionSessions) {
-                    interaction.client.deletionSessions = new Map();
-                }
-                
-                const sessionData = {
-                    userId: userToDelete.id,
-                    timestamp: Date.now()
-                };
-                
-                console.log('Creating deletion session:', { discordId: interaction.user.id, sessionData });
-                interaction.client.deletionSessions.set(interaction.user.id, sessionData);
-
-                // Auto-cancel after 30 seconds
-                setTimeout(() => {
-                    if (interaction.client.deletionSessions.has(interaction.user.id)) {
-                        interaction.client.deletionSessions.delete(interaction.user.id);
-                    }
-                }, 30000);
-                break;
+            } else if (interaction.deferred) {
+                await interaction.editReply({
+                    content: '❌ An error occurred while processing your profile command. Please try again.',
+                });
+            }
         }
     },
 
     async handleCustomizeProfile(interaction, user) {
-        const profile = await storage.getProfile(user.id);
+        // 🛡️ Stability: Logging Enhancement
+        console.log(`[PROFILE] handleCustomizeProfile called for user ${user.id}`);
         
-        if (!profile) {
-            return await interaction.reply({
-                content: '❌ You need to create a profile first. Use `/profile create`.',
-                ephemeral: true
-            });
-        }
+        try {
+            const profile = await storage.getProfile(user.id);
+            
+            // 🛡️ Stability: Schema Guardrails
+            if (!profile || typeof profile !== 'object') {
+                console.log(`[PROFILE] No profile found for customization user ${user.id}`);
+                return await interaction.reply({
+                    content: '❌ You need to create a profile first. Use `/profile create`.',
+                    ephemeral: true
+                });
+            }
 
         // Theme-based customization for customize menu
         const themes = {
@@ -430,16 +537,21 @@ module.exports = {
         
         const currentTheme = themes[profile.profile_theme] || themes.default;
 
-        const embed = new EmbedBuilder()
-            .setTitle(`${currentTheme.emoji} Profile Customization`)
-            .setDescription('Customize your profile appearance and settings')
-            .addFields(
-                { name: '🎨 Favorite Color', value: profile.favorite_color || '#9945ff', inline: true },
-                { name: '📝 Custom Title', value: profile.custom_title || 'None', inline: true },
-                { name: '💬 Custom Status', value: profile.custom_status || 'None', inline: false }
-            )
-            .setColor(currentTheme.color)
-            .setFooter({ text: currentTheme.footer });
+            // 🛡️ Stability: Null and Type Checks for customization display
+            const favoriteColor = typeof profile.favorite_color === 'string' ? profile.favorite_color : '#9945ff';
+            const customTitle = typeof profile.custom_title === 'string' ? profile.custom_title : 'None';
+            const customStatus = typeof profile.custom_status === 'string' ? profile.custom_status : 'None';
+            
+            const embed = new EmbedBuilder()
+                .setTitle(`${currentTheme.emoji} Profile Customization`)
+                .setDescription('Customize your profile appearance and settings')
+                .addFields(
+                    { name: '🎨 Favorite Color', value: favoriteColor, inline: true },
+                    { name: '📝 Custom Title', value: customTitle, inline: true },
+                    { name: '💬 Custom Status', value: customStatus, inline: false }
+                )
+                .setColor(currentTheme.color)
+                .setFooter({ text: currentTheme.footer });
 
         const row = new ActionRowBuilder()
             .addComponents(
@@ -470,6 +582,18 @@ module.exports = {
             components: [row],
             ephemeral: true
         });
+        
+        } catch (error) {
+            // 🛡️ Stability: Fail-Safe Execution Wrappers
+            console.error(`[PROFILE] Error in handleCustomizeProfile:`, error);
+            
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({
+                    content: '❌ Unable to display profile customization. Please try again.',
+                    ephemeral: true
+                });
+            }
+        }
     },
 
     async handleProfileThemes(interaction, user) {
