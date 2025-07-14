@@ -36,39 +36,64 @@ async function showMainHelp(interaction) {
     // Create professional help overview
     const helpEmbed = new EmbedBuilder()
         .setTitle('⚡ VEXIUM COMMAND CENTER')
-        .setDescription('**Professional Discord Bot for Economy & Trading**\n\n📊 **Quick Stats:** 57 Commands | 6 Categories | Real Token Economy\n\nSelect a category below to explore detailed commands or use the overview grid.')
+        .setDescription('**Professional Discord Bot for Economy & Trading**\n\n📊 **Quick Stats:** 57 Commands | 6 Categories | Real Token Economy\n\nSelect a category below to explore detailed commands.')
         .setColor('#1a1a2e')
         .setThumbnail(interaction.client.user.displayAvatarURL({ dynamic: true }))
         .addFields(
             {
                 name: '💰 **ECONOMY SUITE**',
                 value: '**Daily Rewards:** /daily\n**Work Activities:** /work\n**Balance Check:** /economy\n**Wallet Balance:** /walletbalance',
-                inline: true
+                inline: false
+            },
+            {
+                name: '\u200b',
+                value: '\u200b',
+                inline: false
             },
             {
                 name: '🏦 **BANKING SUITE**',
                 value: '**Account View:** /acc\n**Deposits:** /deposit\n**Withdrawals:** /withdraw\n**Investments:** /invest',
-                inline: true
+                inline: false
+            },
+            {
+                name: '\u200b',
+                value: '\u200b',
+                inline: false
             },
             {
                 name: '🛒 **MARKETPLACE**',
                 value: '**Item Trading:** /marketplace\n**NFT Market:** /nft\n**Real Estate:** /realestate\n**Auctions:** Available',
-                inline: true
+                inline: false
+            },
+            {
+                name: '\u200b',
+                value: '\u200b',
+                inline: false
             },
             {
                 name: '👤 **PROFILE SYSTEM**',
                 value: '**Profile View:** /profile\n**Wallet Link:** /linkwallet\n**Customization:** Available\n**Badges:** Earned',
-                inline: true
+                inline: false
+            },
+            {
+                name: '\u200b',
+                value: '\u200b',
+                inline: false
             },
             {
                 name: '🎯 **RISK ACTIVITIES**',
                 value: '**Rob Users:** /rob\n**Steal Items:** /steal\n**Money Laundering:** /launder\n**Heists:** /heist',
-                inline: true
+                inline: false
+            },
+            {
+                name: '\u200b',
+                value: '\u200b',
+                inline: false
             },
             {
                 name: '🔧 **UTILITIES**',
                 value: '**Help System:** /help\n**Configuration:** /configure\n**Getting Started:** /start\n**Admin Tools:** Available',
-                inline: true
+                inline: false
             }
         )
         .setFooter({ 
