@@ -4071,7 +4071,7 @@ async function handleMarketplaceButtons(interaction) {
         if (customId === 'marketplace_refresh') {
             await interaction.deferUpdate();
             
-            const user = await storage.getUser(interaction.user.id);
+            const user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
                 return await interaction.followUp({
                     content: '❌ Please create an account first using `/start`.',
@@ -4336,7 +4336,7 @@ async function handleMarketplaceFilter(interaction, category) {
     try {
         await interaction.deferUpdate();
         
-        const user = await storage.getUser(interaction.user.id);
+        const user = await storage.getUserByDiscordId(interaction.user.id);
         if (!user) {
             return await interaction.followUp({
                 content: '❌ Please create an account first using `/start`.',
