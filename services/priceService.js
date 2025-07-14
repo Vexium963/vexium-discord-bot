@@ -175,12 +175,19 @@ class PriceService {
      * Convert USD amount to token amount based on current price
      */
     usdToTokens(usdAmount) {
-        if (this.vexiumPrice <= 0) {
+        // Use minimum price threshold to prevent massive token amounts
+        const minPrice = 0.001; // Minimum $0.001 per token
+        let effectivePrice = this.vexiumPrice;
+        
+        if (effectivePrice <= 0) {
             console.warn('Price not available, using fallback calculation');
-            return usdAmount * 1000; // Fallback: assume $0.001 per token
+            effectivePrice = minPrice;
+        } else if (effectivePrice < minPrice) {
+            console.warn(`Price too low (${effectivePrice}), using minimum price (${minPrice})`);
+            effectivePrice = minPrice;
         }
         
-        const tokenAmount = usdAmount / this.vexiumPrice;
+        const tokenAmount = usdAmount / effectivePrice;
         return Math.floor(tokenAmount); // Round down to avoid fractional tokens
     }
 
@@ -188,7 +195,10 @@ class PriceService {
      * Convert token amount to USD based on current price
      */
     tokensToUsd(tokenAmount) {
-        return tokenAmount * this.vexiumPrice;
+        // Use minimum price threshold for USD calculations too
+        const minPrice = 0.001;
+        const effectivePrice = Math.max(this.vexiumPrice, minPrice);
+        return tokenAmount * effectivePrice;
     }
 
     /**

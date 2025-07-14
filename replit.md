@@ -319,6 +319,13 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Enhanced Purchase Messages**: Success and error messages now clearly show down payment structure for financing
 - **Total Commands**: 51 total commands with enhanced real estate subcommands (filter, income, browse, portfolio, buy, sell)
 
+### July 14, 2025 - Price Service Fix and Balance Correction
+- **Critical Price Issue Fix**: Fixed price service to use minimum price threshold ($0.001) to prevent massive token distributions
+- **User Balance Correction**: Reset user balance from 28M tokens to 1,000 tokens due to price calculation error
+- **Withdraw Command Fix**: Fixed `,withdraw amount` prefix command parsing in messageCreate.js event handler
+- **Price Protection**: Added minimum price safeguards to prevent real-world price volatility from breaking economy system
+- **Balance Normalization**: Corrected banking account balance and wallet balance to reasonable amounts after price fix
+
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts
 - **Enhanced Visual Styling**: Updated key commands (acc, daily, help) with consistent branding and modern UI elements
