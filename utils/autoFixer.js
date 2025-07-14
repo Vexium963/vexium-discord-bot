@@ -137,7 +137,9 @@ class AutoFixer {
         }
         
         // Fix "Interaction already acknowledged" errors
-        if (errorMessage.includes('already been acknowledged') || errorMessage.includes('already replied')) {
+        if (errorMessage.includes('already been acknowledged') || 
+            errorMessage.includes('already replied') || 
+            errorMessage.includes('already been sent or deferred')) {
             return await this.fixDuplicateInteraction(error, context);
         }
         
@@ -212,9 +214,20 @@ class AutoFixer {
                 this.client.safeInteractionHandler = require('./safeInteraction');
             }
             
+            // Clear any stuck interaction states for this user
+            if (context.userId) {
+                const userInteractionKey = `${context.userId}_${context.command}`;
+                this.client.processedInteractions.delete(userInteractionKey);
+            }
+            
+            // Initialize interaction response tracking
+            if (!this.client.interactionResponses) {
+                this.client.interactionResponses = new Map();
+            }
+            
             return { 
                 success: true, 
-                fixApplied: 'Initialized interaction deduplication system and safe interaction handler' 
+                fixApplied: 'Initialized interaction deduplication system, cleared stuck states, and enhanced response tracking' 
             };
             
         } catch (fixError) {

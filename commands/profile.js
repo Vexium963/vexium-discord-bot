@@ -274,7 +274,13 @@ module.exports = {
                     profileEmbed.setTimestamp()
                         .setFooter({ text: currentTheme.footer });
 
-                    await interaction.editReply({ embeds: [profileEmbed] });
+                    // Handle both slash and prefix commands properly
+                    if (interaction.isCommand && interaction.isCommand()) {
+                        await interaction.editReply({ embeds: [profileEmbed] });
+                    } else {
+                        // For prefix commands, use followUp or send to channel
+                        await interaction.followUp({ embeds: [profileEmbed] });
+                    }
                 break;
 
                 case 'create':
@@ -282,9 +288,16 @@ module.exports = {
                     const existingProfile = await storage.getProfile(user.id);
                     if (existingProfile) {
                         console.log(`[PROFILE] User ${user.id} attempted to create profile but already exists`);
-                        return await interaction.editReply({
-                            content: '❌ You already have a profile. Use `/profile edit` to modify it.',
-                        });
+                        // Handle both slash and prefix commands properly
+                        if (interaction.isCommand && interaction.isCommand()) {
+                            return await interaction.editReply({
+                                content: '❌ You already have a profile. Use `/profile edit` to modify it.',
+                            });
+                        } else {
+                            return await interaction.followUp({
+                                content: '❌ You already have a profile. Use `/profile edit` to modify it.',
+                            });
+                        }
                     }
 
                     // 🛡️ Stability: Modal creation with safety checks

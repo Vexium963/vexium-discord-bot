@@ -201,6 +201,10 @@ client.sparkleEffects = new SparkleEffects(client.emojiManager);
 const AutoFixer = require('./utils/autoFixer');
 client.autoFixer = new AutoFixer(client);
 
+// Initialize Interaction Deduplication System
+const InteractionDeduplication = require('./utils/interactionDeduplication');
+client.interactionDeduplication = new InteractionDeduplication(client);
+
 // Initialize Interest Service
 const InterestService = require('./services/interestService');
 client.interestService = new InterestService(client);

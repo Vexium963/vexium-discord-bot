@@ -6,6 +6,12 @@
 class SafeInteractionHandler {
     static async safeReply(interaction, options) {
         try {
+            // Use interaction deduplication system if available
+            if (interaction.client && interaction.client.interactionDeduplication) {
+                return await interaction.client.interactionDeduplication.safeReply(interaction, options);
+            }
+            
+            // Fallback to original logic
             if (!interaction.replied && !interaction.deferred) {
                 return await interaction.reply(options);
             } else if (interaction.deferred) {
@@ -15,8 +21,25 @@ class SafeInteractionHandler {
             }
         } catch (error) {
             console.error('Safe interaction reply failed:', error);
+            
+            // Handle specific error cases
+            if (error.message.includes('already been acknowledged') || 
+                error.message.includes('already replied') ||
+                error.message.includes('already been sent or deferred') ||
+                error.message.includes('Unknown interaction')) {
+                
+                // Don't throw on these errors, just log them
+                if (interaction.client && interaction.client.autoFixer) {
+                    interaction.client.autoFixer.logError(
+                        `Safe reply failed: ${error.message}`,
+                        'SAFE_REPLY_ERROR'
+                    );
+                }
+                return null;
+            }
+            
             // Log to auto-fixer if available
-            if (interaction.client.autoFixer) {
+            if (interaction.client && interaction.client.autoFixer) {
                 interaction.client.autoFixer.logError(
                     `Safe reply failed: ${error.message}`,
                     'SAFE_REPLY_ERROR'
@@ -28,6 +51,12 @@ class SafeInteractionHandler {
 
     static async safeUpdate(interaction, options) {
         try {
+            // Use interaction deduplication system if available
+            if (interaction.client && interaction.client.interactionDeduplication) {
+                return await interaction.client.interactionDeduplication.safeUpdate(interaction, options);
+            }
+            
+            // Fallback to original logic
             if (!interaction.replied && !interaction.deferred) {
                 return await interaction.update(options);
             } else {
@@ -35,7 +64,24 @@ class SafeInteractionHandler {
             }
         } catch (error) {
             console.error('Safe interaction update failed:', error);
-            if (interaction.client.autoFixer) {
+            
+            // Handle specific error cases
+            if (error.message.includes('already been acknowledged') || 
+                error.message.includes('already replied') ||
+                error.message.includes('already been sent or deferred') ||
+                error.message.includes('Unknown interaction')) {
+                
+                // Don't throw on these errors, just log them
+                if (interaction.client && interaction.client.autoFixer) {
+                    interaction.client.autoFixer.logError(
+                        `Safe update failed: ${error.message}`,
+                        'SAFE_UPDATE_ERROR'
+                    );
+                }
+                return null;
+            }
+            
+            if (interaction.client && interaction.client.autoFixer) {
                 interaction.client.autoFixer.logError(
                     `Safe update failed: ${error.message}`,
                     'SAFE_UPDATE_ERROR'

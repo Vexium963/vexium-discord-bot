@@ -1,0 +1,20 @@
+{
+  "timestamp": "2025-07-14T18:02:20.418Z",
+  "error": "this.fixGenericError is not a function",
+  "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:620:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:223:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:131:13)",
+  "context": {
+    "command": "autofix",
+    "errorType": "AUTO_FIX_ERROR",
+    "attempted_fixes": 1,
+    "original_error": "Interaction has already been acknowledged.",
+    "userId": "system",
+    "guildId": "system",
+    "timestamp": 1752516140418
+  },
+  "type": "TypeError",
+  "command": "autofix",
+  "userId": "system",
+  "guildId": "system",
+  "attempted_fixes": 1,
+  "status": "UNRESOLVED"
+}

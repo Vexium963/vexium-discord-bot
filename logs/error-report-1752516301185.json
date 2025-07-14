@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-07-14T18:05:01.185Z",
+  "error": "Unknown interaction",
+  "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:748:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:852:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1293:22)\n    at async ChatInputCommandInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async SafeInteractionHandler.safeReply (/home/runner/workspace/utils/safeInteraction.js:10:24)\n    at async Object.execute (/home/runner/workspace/commands/badgeshowcase.js:88:9)\n    at async Client.<anonymous> (/home/runner/workspace/index.js:62:9)",
+  "context": {
+    "command": "badgeshowcase",
+    "errorType": "DISCORD_API_TIMING",
+    "severity": "LOW",
+    "note": "Discord interaction token expired before bot could respond",
+    "timestamp": 1752516301185
+  },
+  "type": "DiscordAPIError[10062]",
+  "command": "badgeshowcase",
+  "attempted_fixes": 0,
+  "status": "UNRESOLVED"
+}

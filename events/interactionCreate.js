@@ -199,8 +199,20 @@ async function handleSlashCommand(interaction) {
             }
         }
         
+        // Check if interaction is already processed using deduplication system
+        if (interaction.client.interactionDeduplication && 
+            interaction.client.interactionDeduplication.isProcessed(interaction)) {
+            console.log(`⚠️ Skipping duplicate command execution for ${commandName}`);
+            return;
+        }
+        
         // Execute command
         await command.execute(interaction);
+        
+        // Mark interaction as processed
+        if (interaction.client.interactionDeduplication) {
+            interaction.client.interactionDeduplication.markAsProcessed(interaction);
+        }
         
         // Log command usage
         console.log(`${interaction.user.tag} used /${commandName} in ${interaction.guild?.name || 'DM'}`);

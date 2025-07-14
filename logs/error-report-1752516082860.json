@@ -1,0 +1,18 @@
+{
+  "timestamp": "2025-07-14T18:01:22.859Z",
+  "error": "The reply to this interaction has already been sent or deferred.",
+  "stack": "Error [InteractionAlreadyReplied]: The reply to this interaction has already been sent or deferred.\n    at ChatInputCommandInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:169:46)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:182:38)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:131:13)",
+  "context": {
+    "command": "bankvisualization",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "timestamp": 1752516082857
+  },
+  "type": "Error [InteractionAlreadyReplied]",
+  "command": "bankvisualization",
+  "userId": "540958816863518750",
+  "guildId": "1393792700050047139",
+  "attempted_fixes": 0,
+  "status": "UNRESOLVED"
+}
