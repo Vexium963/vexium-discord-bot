@@ -93,23 +93,14 @@ module.exports = {
                 });
             }
 
-            // 🛡️ Stability: Safe visual design with fallbacks
-            let visualDesign;
-            try {
-                visualDesign = new VisualDesignSystem();
-            } catch (error) {
-                console.error('[DEP] VisualDesignSystem error:', error);
-                visualDesign = {
-                    emojis: { success: '✅', coins: '💰', bank: '🏦' },
-                    colors: { success: '#57F287' }
-                };
-            }
+            // Create visual design system for response
+            const design = new UnifiedDesignSystem();
             
-            // 🛡️ Stability: Safe color validation
-            const successColor = visualDesign.colors?.success || '#57F287';
-            const successEmoji = visualDesign.emojis?.success || '✅';
-            const coinsEmoji = visualDesign.emojis?.coins || '💰';
-            const bankEmoji = visualDesign.emojis?.bank || '🏦';
+            // Safe emoji and color values
+            const successColor = design.colors.success;
+            const successEmoji = '✅';
+            const coinsEmoji = '💰';
+            const bankEmoji = '🏦';
             
             const embed = new EmbedBuilder()
                 .setTitle(`${successEmoji} Deposit All Successful`)

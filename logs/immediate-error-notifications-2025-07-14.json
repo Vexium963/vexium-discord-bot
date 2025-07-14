@@ -278,5 +278,28 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1752536659120",
+    "timestamp": "2025-07-14T23:44:19.120Z",
+    "error": {
+      "message": "The reply to this interaction has not been sent or deferred.",
+      "name": "Error [InteractionNotReplied]",
+      "stack": "Error [InteractionNotReplied]: The reply to this interaction has not been sent or deferred.\n    at ButtonInteraction.followUp (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:282:48)\n    at Timeout._onTimeout (/home/runner/workspace/commands/work.js:397:47)\n    at listOnTimeout (node:internal/timers:581:17)\n    at process.processTimers (node:internal/timers:519:7)",
+      "code": "InteractionNotReplied"
+    },
+    "context": {
+      "type": "UNHANDLED_PROMISE_REJECTION",
+      "promise": "[object Promise]",
+      "timestamp": 1752536659119
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

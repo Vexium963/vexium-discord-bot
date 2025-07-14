@@ -378,44 +378,39 @@ module.exports = {
 
                 // Complete onboarding step if applicable
                 if (interaction.client.onboardingService) {
-                    const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'work_experience');
-                    
-                    // Show badge celebration if earned for first time
-                    if (stepResult && stepResult.success && stepResult.badge) {
-                        setTimeout(async () => {
-                            // Simple badge notification without confetti
-                            const badgeEmbed = new EmbedBuilder()
-                                .setTitle('🎉 Badge Earned!')
-                                .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
-                                .addFields(
-                                    { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
-                                    { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
-                                )
-                                .setColor('#ffd700')
-                                .setTimestamp();
-                            
-                            await interaction.followUp({ embeds: [badgeEmbed] });
-                        }, 2000);
+                    try {
+                        const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'work_experience');
+                        
+                        // Show badge celebration if earned for first time
+                        if (stepResult && stepResult.success && stepResult.badge) {
+                            setTimeout(async () => {
+                                try {
+                                    // Simple badge notification without confetti
+                                    const badgeEmbed = new EmbedBuilder()
+                                        .setTitle('🎉 Badge Earned!')
+                                        .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
+                                        .addFields(
+                                            { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
+                                            { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
+                                        )
+                                        .setColor('#ffd700')
+                                        .setTimestamp();
+                                    
+                                    // Send badge notification to channel instead of followUp
+                                    if (interaction.channel) {
+                                        await interaction.channel.send({ embeds: [badgeEmbed] });
+                                    }
+                                } catch (badgeError) {
+                                    console.log('Badge notification failed:', badgeError.message);
+                                }
+                            }, 2000);
+                        }
+                    } catch (onboardingError) {
+                        console.log('Onboarding step completion failed:', onboardingError.message);
                     }
                 }
                 
-                // Trigger sparkle effects for first-time work milestone (only once ever)
-                if (interaction.client.sparkleEffects) {
-                    const { storage } = require('../server/storage');
-                    
-                    // Check if this is the user's first work command ever
-                    const wallet = await storage.getWallet(user.id);
-                    const hasWorkedBefore = wallet && wallet.lastWorkTimes && wallet.lastWorkTimes !== '{}';
-                    
-                    if (!hasWorkedBefore) {
-                        await interaction.client.sparkleEffects.triggerMilestoneSparkle(
-                            interaction, 
-                            'first_work', 
-                            { reward: `${usdAmount.toFixed(2)} USD (${tokenAmount.toFixed(2)} Vexium)` },
-                            storage
-                        );
-                    }
-                }
+                // Remove sparkle effects to prevent duplicate interactions
             }
             
         } catch (error) {

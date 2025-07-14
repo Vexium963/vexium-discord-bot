@@ -433,6 +433,8 @@ async function handleGuildMessage(message) {
                     guild: message.guild,
                     channel: message.channel,
                     client: message.client,
+                    replied: false,
+                    deferred: false,
                     reply: async (content) => {
                         if (typeof content === 'string') {
                             return await message.reply(content);
@@ -442,12 +444,64 @@ async function handleGuildMessage(message) {
                             return await message.reply(content);
                         }
                     },
+                    followUp: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    },
                     deferReply: async () => {
                         return await message.channel.sendTyping();
                     }
                 };
                 
                 await dailyCommand.execute(dailyMockInteraction);
+                return;
+            }
+        }
+
+        // Handle dep command
+        if (commandName === 'dep' && args[0] === 'all') {
+            const depCommand = message.client.commands.get('dep');
+            if (depCommand) {
+                const depMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    replied: false,
+                    deferred: false,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    followUp: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    },
+                    options: {
+                        getSubcommand: () => 'all'
+                    }
+                };
+                
+                await depCommand.execute(depMockInteraction);
                 return;
             }
         }

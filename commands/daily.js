@@ -170,63 +170,17 @@ module.exports = {
                 text: 'To earn more vexium use command /work'
             });
 
-            // Apply fade-in animation with fallback
-            const animationManager = interaction.client && interaction.client.animationManager;
-            try {
-                if (animationManager && animationManager.supportsAnimations && animationManager.supportsAnimations(interaction)) {
-                    // Show loading animation first
-                    const loadingEmbed = animationManager.createLoadingEmbed('Claiming Daily Reward', 'Processing your daily claim...');
-                    await animationManager.sendMessage(interaction, { embeds: [loadingEmbed] });
-                    
-                    // Wait for effect
-                    await animationManager.sleep(700);
-                    
-                    // Show final result
-                    await animationManager.editMessage(interaction, { embeds: [embed] });
-                } else {
-                    // Fallback - send directly without animation
-                    throw new Error('Animation not supported, using fallback');
-                }
-            } catch (animationError) {
-                // Direct fallback for any animation issues
-                console.log('Animation failed, using direct response:', animationError.message);
-                if (interaction.reply) {
-                    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
-                } else if (interaction.channel) {
-                    await interaction.channel.send({ embeds: [embed] });
-                }
-            }
+            // Send the daily reward success message directly
+            await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 
-            // Complete onboarding step if applicable
+            // Complete onboarding step if applicable (simplified)
             if (interaction.client.onboardingService) {
-                const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'daily_reward');
-                
-                // Show badge celebration if earned for first time
-                if (stepResult && stepResult.success && stepResult.badge) {
-                    setTimeout(async () => {
-                        // Create confetti celebration for badge achievement
-                        if (interaction.client.confettiCannon) {
-                            const confettiEmbed = await interaction.client.confettiCannon.createConfettiEffect(
-                                '🎉 Badge Earned!',
-                                `**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`,
-                                'premium',
-                                1.5,
-                                interaction.user,
-                                stepResult.badge.emoji
-                            );
-                            
-                            confettiEmbed.addFields(
-                                { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
-                                { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
-                            );
-                            
-                            if (interaction.followUp) {
-                                await interaction.followUp({ embeds: [confettiEmbed] });
-                            } else if (interaction.channel) {
-                                await interaction.channel.send({ embeds: [confettiEmbed] });
-                            }
-                        } else {
-                            // Fallback to regular badge embed
+                try {
+                    const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'daily_reward');
+                    
+                    // Show simple badge notification if earned for first time
+                    if (stepResult && stepResult.success && stepResult.badge) {
+                        setTimeout(async () => {
                             const badgeEmbed = new EmbedBuilder()
                                 .setTitle('🎉 Badge Earned!')
                                 .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
@@ -242,46 +196,10 @@ module.exports = {
                             } else if (interaction.channel) {
                                 await interaction.channel.send({ embeds: [badgeEmbed] });
                             }
-                        }
-                    }, 2000);
-                }
-            }
-            
-            // Trigger sparkle effects for first-time milestones
-            if (interaction.client.sparkleEffects) {
-                const { storage } = require('../server/storage');
-                
-                // Check for first daily claim milestone
-                const isFirstDaily = await interaction.client.sparkleEffects.checkFirstTimeMilestone(
-                    interaction.user.id, 
-                    'first_daily', 
-                    storage
-                );
-                
-                if (isFirstDaily) {
-                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
-                        interaction, 
-                        'first_daily', 
-                        { reward: `${totalUsdReward.toFixed(2)} USD (${totalReward.toFixed(2)} Vexium)` },
-                        storage
-                    );
-                }
-                
-                // Check for streak milestones
-                if (user.dailyStreak === 7) {
-                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
-                        interaction, 
-                        'streak_7', 
-                        { reward: `7-day streak bonus!` },
-                        storage
-                    );
-                } else if (user.dailyStreak === 30) {
-                    await interaction.client.sparkleEffects.triggerMilestoneSparkle(
-                        interaction, 
-                        'streak_30', 
-                        { reward: `30-day streak bonus!` },
-                        storage
-                    );
+                        }, 2000);
+                    }
+                } catch (onboardingError) {
+                    console.log('Onboarding step completion failed:', onboardingError.message);
                 }
             }
 
