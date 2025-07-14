@@ -190,6 +190,9 @@ client.gamification = new GamificationService();
 const MarketplaceSecurity = require('./services/marketplaceSecurity');
 client.marketplaceSecurity = new MarketplaceSecurity();
 
+// Initialize unlinking sessions map (linkingSessions already exists)
+client.unlinkingSessions = new Map();
+
 // Start services after bot is ready
 client.once('ready', () => {
     // Start automatic interest processing

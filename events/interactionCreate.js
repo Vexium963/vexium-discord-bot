@@ -448,6 +448,7 @@ async function handleModalSubmit(interaction) {
         
         // Handle new wallet address modal
         if (customId === 'wallet_address_modal') {
+            console.log('[WALLET] Handling wallet address modal submission');
             await handleWalletAddressModal(interaction);
             return;
         }
@@ -890,13 +891,17 @@ async function handleWalletAddressModal(interaction) {
     
     try {
         // Check for active linking session
+        console.log('[WALLET] Checking for session for user:', interaction.user.id);
+        console.log('[WALLET] Current sessions:', interaction.client.linkingSessions.size);
         const session = interaction.client.linkingSessions.get(interaction.user.id);
         if (!session) {
+            console.log('[WALLET] No session found for user:', interaction.user.id);
             return await interaction.reply({
                 content: '❌ No active linking session found. Please start over by clicking the "Link Wallet" button.',
                 ephemeral: true
             });
         }
+        console.log('[WALLET] Session found for user:', interaction.user.id, 'session data:', session);
 
         // Check if session is expired (10 minutes)
         if (Date.now() - session.timestamp > 600000) {
@@ -1703,11 +1708,13 @@ async function handleWalletLinkButton(interaction) {
         }
 
         // Create linking session
+        console.log('[WALLET] Creating linking session for user:', interaction.user.id);
         interaction.client.linkingSessions.set(interaction.user.id, {
             userId: user.id,
             timestamp: Date.now(),
             stage: 'awaiting_address'
         });
+        console.log('[WALLET] Session created, current sessions:', interaction.client.linkingSessions.size);
 
         const modal = new ModalBuilder()
             .setCustomId('wallet_address_modal')
