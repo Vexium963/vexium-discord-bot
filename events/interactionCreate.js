@@ -362,6 +362,7 @@ async function handleButtonInteraction(interaction) {
         
         // Handle account deletion buttons
         if (customId === 'confirm_account_deletion' || customId === 'cancel_account_deletion') {
+            console.log('Account deletion button clicked:', customId);
             await handleAccountDeletion(interaction);
             return;
         }
@@ -1015,6 +1016,8 @@ async function handleAccountDeletion(interaction) {
     const customId = interaction.customId;
     const { EmbedBuilder } = require('discord.js');
     
+    console.log('handleAccountDeletion called with customId:', customId);
+    
     try {
         // Initialize deletion sessions map if it doesn't exist
         if (!interaction.client.deletionSessions) {
@@ -1032,6 +1035,7 @@ async function handleAccountDeletion(interaction) {
         }
 
         if (customId === 'cancel_account_deletion') {
+            console.log('Account deletion cancelled by user');
             interaction.client.deletionSessions.delete(interaction.user.id);
             return await interaction.reply({
                 content: '✅ Account deletion cancelled.',
@@ -1040,6 +1044,7 @@ async function handleAccountDeletion(interaction) {
         }
 
         if (customId === 'confirm_account_deletion') {
+            console.log('Account deletion confirmed by user');
             // Verify session has userId
             if (!session || !session.userId) {
                 console.error('Session missing or invalid:', session);
@@ -1055,6 +1060,7 @@ async function handleAccountDeletion(interaction) {
             
             // Delete in proper order to avoid foreign key constraints
             await storage.deleteUserData(userId);
+            console.log('User data deleted successfully for userId:', userId);
             
             // Clear session
             interaction.client.deletionSessions.delete(interaction.user.id);
