@@ -979,10 +979,17 @@ async function handleAccountDeletion(interaction) {
     const { EmbedBuilder } = require('discord.js');
     
     try {
+        // Initialize deletion sessions map if it doesn't exist
+        if (!interaction.client.deletionSessions) {
+            interaction.client.deletionSessions = new Map();
+        }
+        
         const session = interaction.client.deletionSessions.get(interaction.user.id);
+        console.log('Deletion session check:', { userId: interaction.user.id, session: session });
+        
         if (!session) {
             return await interaction.reply({
-                content: '❌ Session expired. Please start over with `/profile delete`.',
+                content: '❌ Session expired. Please start over with `,profile delete`.',
                 ephemeral: true
             });
         }
@@ -996,8 +1003,18 @@ async function handleAccountDeletion(interaction) {
         }
 
         if (customId === 'confirm_account_deletion') {
+            // Verify session has userId
+            if (!session.userId) {
+                console.error('Session missing userId:', session);
+                return await interaction.reply({
+                    content: '❌ Invalid session. Please start over with `,profile delete`.',
+                    ephemeral: true
+                });
+            }
+            
             // Delete all user data
             const userId = session.userId;
+            console.log('Deleting user data for userId:', userId);
             
             // Delete in proper order to avoid foreign key constraints
             await storage.deleteUserData(userId);

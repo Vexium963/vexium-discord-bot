@@ -389,10 +389,13 @@ module.exports = {
                     interaction.client.deletionSessions = new Map();
                 }
                 
-                interaction.client.deletionSessions.set(interaction.user.id, {
+                const sessionData = {
                     userId: userToDelete.id,
                     timestamp: Date.now()
-                });
+                };
+                
+                console.log('Creating deletion session:', { discordId: interaction.user.id, sessionData });
+                interaction.client.deletionSessions.set(interaction.user.id, sessionData);
 
                 // Auto-cancel after 30 seconds
                 setTimeout(() => {
