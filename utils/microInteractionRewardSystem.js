@@ -81,6 +81,11 @@ class MicroInteractionRewardSystem {
         } else {
             userData.streakCount = 1;
         }
+        
+        // Only process rewards after streak of 10 interactions
+        if (userData.streakCount >= 10 && userData.streakCount % 10 === 0) {
+            this.processStreakReward(interaction, userData.streakCount);
+        }
     }
     
     async calculateReward(interaction, rewardType, baseAmount = 0.02) {
@@ -141,9 +146,12 @@ class MicroInteractionRewardSystem {
         return { name: 'MICRO', ...this.rewardTiers.MICRO };
     }
     
-    async processReward(interaction, rewardType, customAmount = null) {
+    async processStreakReward(interaction, streakCount) {
         try {
-            const reward = await this.calculateReward(interaction, rewardType, customAmount);
+            // Only process rewards for streaks of 10 or more
+            if (streakCount < 10) return;
+            
+            const reward = await this.calculateReward(interaction, this.rewardTypes.INTERACTION_STREAK, 0.05);
             
             // Distribute actual tokens
             const tokenManager = this.client.tokenManager;
@@ -151,17 +159,14 @@ class MicroInteractionRewardSystem {
                 const distribution = await tokenManager.addTokens(
                     interaction.user.id,
                     tokenManager.usdToTokens(reward.amount),
-                    'Micro-interaction reward',
-                    'micro_interaction',
+                    `Interaction streak reward (${streakCount}x)`,
+                    'interaction_streak',
                     reward.amount
                 );
                 
                 if (distribution.success) {
-                    // Show reward notification
-                    await this.showRewardNotification(interaction, reward, distribution);
-                    
-                    // Check for milestone rewards
-                    await this.checkMilestoneRewards(interaction, reward.userData);
+                    // Show minimal reward notification
+                    await this.showMinimalRewardNotification(interaction, reward, distribution, streakCount);
                     
                     return { success: true, reward: reward, distribution: distribution };
                 }
@@ -170,8 +175,32 @@ class MicroInteractionRewardSystem {
             return { success: false, error: 'Token distribution failed' };
             
         } catch (error) {
-            console.error('Error processing micro-interaction reward:', error);
+            console.error('Error processing streak reward:', error);
             return { success: false, error: error.message };
+        }
+    }
+    
+    async showMinimalRewardNotification(interaction, reward, distribution, streakCount) {
+        try {
+            const tokenManager = this.client.tokenManager;
+            const tokenAmount = tokenManager.usdToTokens(reward.amount);
+            
+            // Create minimal embed
+            const embed = new EmbedBuilder()
+                .setColor(reward.tier.color)
+                .setDescription(`🔥 **${streakCount}x Streak Bonus!**\n+${tokenAmount.toLocaleString()} Vexium ($${reward.amount.toFixed(2)})`)
+                .setFooter({ text: 'Keep the streak going!' })
+                .setTimestamp();
+            
+            // Send ephemeral message to avoid spam
+            if (interaction.replied || interaction.deferred) {
+                await interaction.followUp({ embeds: [embed], ephemeral: true });
+            } else {
+                await interaction.reply({ embeds: [embed], ephemeral: true });
+            }
+            
+        } catch (error) {
+            console.error('Error showing minimal reward notification:', error);
         }
     }
     

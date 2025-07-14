@@ -211,18 +211,7 @@ module.exports = {
         if (interaction.isChatInputCommand()) {
             await handleSlashCommand(interaction);
             
-            // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward slash command usage
-            if (interaction.client.microInteractionRewardSystem) {
-                try {
-                    await interaction.client.microInteractionRewardSystem.processReward(
-                        interaction, 
-                        'COMMAND_COMPLETION', 
-                        0.03 // Base reward for command completion
-                    );
-                } catch (rewardError) {
-                    console.error('Error processing command reward:', rewardError);
-                }
-            }
+            // Micro-interaction tracking (streak-based rewards only)
         }
         
         // Handle button interactions
@@ -230,18 +219,7 @@ module.exports = {
             try {
                 await handleButtonInteraction(interaction);
                 
-                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward button interactions
-                if (interaction.client.microInteractionRewardSystem) {
-                    try {
-                        await interaction.client.microInteractionRewardSystem.processReward(
-                            interaction, 
-                            'BUTTON_CLICK', 
-                            0.02 // Base reward for button clicks
-                        );
-                    } catch (rewardError) {
-                        console.error('Error processing button reward:', rewardError);
-                    }
-                }
+                // Micro-interaction tracking (streak-based rewards only)
             } catch (error) {
                 console.error('Button interaction error:', error);
                 
@@ -279,18 +257,7 @@ module.exports = {
             try {
                 await handleModalSubmit(interaction);
                 
-                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward modal submissions
-                if (interaction.client.microInteractionRewardSystem) {
-                    try {
-                        await interaction.client.microInteractionRewardSystem.processReward(
-                            interaction, 
-                            'ENGAGEMENT', 
-                            0.04 // Higher reward for modal engagement
-                        );
-                    } catch (rewardError) {
-                        console.error('Error processing modal reward:', rewardError);
-                    }
-                }
+                // Micro-interaction tracking (streak-based rewards only)
             } catch (error) {
                 console.error('Modal submission error:', error);
                 
@@ -318,18 +285,7 @@ module.exports = {
             try {
                 await handleSelectMenu(interaction);
                 
-                // 🎯 MICRO-INTERACTION REWARD SYSTEM - Reward select menu interactions
-                if (interaction.client.microInteractionRewardSystem) {
-                    try {
-                        await interaction.client.microInteractionRewardSystem.processReward(
-                            interaction, 
-                            'ENGAGEMENT', 
-                            0.03 // Reward for select menu engagement
-                        );
-                    } catch (rewardError) {
-                        console.error('Error processing select menu reward:', rewardError);
-                    }
-                }
+                // Micro-interaction tracking (streak-based rewards only)
             } catch (error) {
                 console.error('Select menu interaction error:', error);
                 

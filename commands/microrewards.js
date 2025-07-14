@@ -64,11 +64,11 @@ module.exports = {
         if (!stats) {
             const embed = new EmbedBuilder()
                 .setTitle('🎯 Micro-Interaction Reward Stats')
-                .setDescription('You haven\'t earned any micro-interaction rewards yet!\n\nStart using commands and buttons to earn rewards.')
+                .setDescription('🔥 **New Minimal Streak-Based System**\n\nYou haven\'t earned any micro-interaction rewards yet!\n\nStart using commands and buttons to build your streak.')
                 .addFields(
-                    { name: '💡 How to Earn', value: 'Use slash commands, click buttons, submit forms, and interact with the bot', inline: false },
-                    { name: '🎁 Rewards', value: 'Earn $0.01-$1.00 in Vexium tokens for each interaction', inline: false },
-                    { name: '🔥 Bonuses', value: 'Build streaks, explore commands, and engage quickly for multipliers', inline: false }
+                    { name: '💡 How to Earn', value: 'Build interaction streaks by using commands and buttons consecutively', inline: false },
+                    { name: '🎁 Rewards', value: 'Earn rewards only at streak milestones (10x, 20x, 30x, etc.)', inline: false },
+                    { name: '🔥 No Spam', value: 'Clean, minimal system - only meaningful rewards for sustained engagement', inline: false }
                 )
                 .setColor(design.colors.primary)
                 .setTimestamp();
@@ -76,15 +76,18 @@ module.exports = {
             return await interaction.reply({ embeds: [embed], ephemeral: true });
         }
         
+        const nextMilestone = Math.ceil(stats.currentStreak / 10) * 10;
+        const milestoneProgress = stats.currentStreak >= 10 ? `At ${nextMilestone}x streak` : `${10 - stats.currentStreak} interactions until 10x milestone`;
+        
         const embed = new EmbedBuilder()
-            .setTitle('🎯 Your Micro-Interaction Reward Stats')
-            .setDescription('Here are your interaction statistics and rewards!')
+            .setTitle('🎯 Your Micro-Interaction Streak Stats')
+            .setDescription('🔥 **Minimal Streak-Based System**\n\nTrack your interaction streaks and milestone rewards!')
             .addFields(
                 { name: '📊 Total Interactions', value: `${stats.totalInteractions.toLocaleString()}`, inline: true },
                 { name: '🔥 Current Streak', value: `${stats.currentStreak}x`, inline: true },
+                { name: '🎯 Next Milestone', value: milestoneProgress, inline: true },
                 { name: '🎮 Commands Explored', value: `${stats.commandsExplored}`, inline: true },
                 { name: '⚡ Quick Responses', value: `${stats.quickResponses}`, inline: true },
-                { name: '⏱️ Last Interaction', value: `<t:${Math.floor(stats.lastInteraction / 1000)}:R>`, inline: true },
                 { name: '🏆 Status', value: this.getStatusLevel(stats.totalInteractions), inline: true }
             )
             .setColor(design.colors.success)
@@ -114,12 +117,12 @@ module.exports = {
 
     async showTest(interaction, design) {
         const embed = new EmbedBuilder()
-            .setTitle('🎯 Micro-Interaction Reward Test')
-            .setDescription('Test the reward system by clicking the buttons below!\n\nEach interaction will earn you rewards based on your activity.')
+            .setTitle('🎯 Micro-Interaction Streak Test')
+            .setDescription('🔥 **New Minimal System - Streak-Based Rewards Only**\n\nTest the system by clicking buttons below to build your streak!\n\n**Rewards only appear at streak milestones (10x, 20x, 30x, etc.)**')
             .addFields(
-                { name: '🎁 Reward Types', value: 'Button Click: $0.02\nCommand: $0.03\nModal: $0.04\nSelect Menu: $0.03', inline: false },
-                { name: '🔥 Multipliers', value: 'Streak Bonus: Up to 2x\nExploration: 1.3x\nQuick Response: 1.2x\nHigh Engagement: 1.4x', inline: false },
-                { name: '🎯 Tiers', value: 'MICRO: $0.01-$0.05\nSMALL: $0.06-$0.15\nMEDIUM: $0.16-$0.30\nLARGE: $0.31-$0.50\nMEGA: $0.51-$1.00', inline: false }
+                { name: '🎁 Reward System', value: 'Streak Milestone Rewards: $0.05+\nNo individual interaction rewards\nRewards scale with streak length', inline: false },
+                { name: '🔥 Streak Bonuses', value: 'Exploration: 1.3x\nQuick Response: 1.2x\nHigh Engagement: 1.4x\nStreak Length: Up to 2x', inline: false },
+                { name: '🎯 Clean Experience', value: 'No spam notifications\nOnly meaningful rewards\nFocus on sustained engagement', inline: false }
             )
             .setColor(design.colors.primary)
             .setTimestamp();
