@@ -52,8 +52,23 @@ module.exports = {
             interestRate: parseFloat(bankAccount.interestRate)
         };
 
+        // Update onboarding progress to step 4 (unlock advanced banking)
+        const onboardingProgress = await storage.getOnboardingProgress(user.id);
+        if (onboardingProgress && onboardingProgress.currentStep === 3) {
+            await storage.updateOnboardingProgress(user.id, {
+                currentStep: 4
+            });
+        }
+
         // Create premium banking card with banners and enhanced visuals
         const accountEmbed = design.createBankingCard(interaction.user, userData);
+        
+        // Add next command guidance
+        accountEmbed.addFields({
+            name: '🎯 Next Command', 
+            value: 'Use `,dep` to make bank deposits!',
+            inline: false
+        });
 
         await interaction.reply({ embeds: [accountEmbed], ephemeral: true });
 

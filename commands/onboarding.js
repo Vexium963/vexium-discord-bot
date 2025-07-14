@@ -58,55 +58,56 @@ module.exports = {
 };
 
 async function handleStartOnboarding(interaction, onboardingService) {
-    const result = await onboardingService.startOnboarding(interaction.user.id);
+    const { storage } = require('../server/storage');
     
-    if (!result.success) {
-        if (result.error === 'User not found') {
-            return await interaction.reply({
-                content: '❌ Please use `,start` to create your account first.',
-                ephemeral: true
-            });
-        }
-        
+    // Check if user exists
+    const user = await storage.getUserByDiscordId(interaction.user.id);
+    if (!user) {
         return await interaction.reply({
-            content: `❌ ${result.error}`,
+            content: '❌ Please use `,start` to create your account first.',
             ephemeral: true
         });
     }
-
-    // Create enhanced welcome embed
-    const embed = new EmbedBuilder()
-        .setTitle('🎓 Welcome to Vexium Academy!')
-        .setDescription(`${result.isRestart ? '🔄 **Restarting Your Journey**' : '🌟 **Your Adventure Begins**'}\n\n**Welcome to the most comprehensive Discord economy experience!**\n\nYou're about to embark on an **8-step journey** that will transform you from a newcomer into a Vexium expert. Each step unlocks powerful features and rewards you with exclusive badges.\n\n**✨ What Makes This Special:**\n• **Progressive Unlocking** - Features unlock as you learn\n• **Achievement Badges** - Earn 16 unique badges for accomplishments\n• **Real Rewards** - Earn actual Vexium tokens throughout your journey\n• **Guided Learning** - Each step builds on the previous one`)
-        .setColor('#9945ff')
-        .setThumbnail(interaction.user.displayAvatarURL())
+    
+    // Check if onboarding already started
+    let onboardingProgress = await storage.getOnboardingProgress(user.id);
+    if (onboardingProgress && onboardingProgress.currentStep >= 1) {
+        return await interaction.reply({
+            content: '✅ You already completed onboarding start! Use `,daily` to continue.',
+            ephemeral: true
+        });
+    }
+    
+    // Start onboarding - set step to 1 to unlock daily
+    if (!onboardingProgress) {
+        await storage.createOnboardingProgress({
+            userId: user.id,
+            currentStep: 1,
+            isCompleted: false,
+            stepsCompleted: '[]',
+            badgesEarned: '[]'
+        });
+    } else {
+        await storage.updateOnboardingProgress(user.id, {
+            currentStep: 1
+        });
+    }
+    
+    const welcomeEmbed = new EmbedBuilder()
+        .setTitle('🎉 Welcome to Vexium!')
+        .setDescription('**Onboarding Complete!**\n\nYou are now ready to start your Vexium journey!')
         .addFields(
-            {
-                name: '🎯 Your Learning Path',
-                value: '**Step 1:** 🌟 Welcome & Introduction\n**Step 2:** 👤 Profile Customization\n**Step 3:** 🔗 Wallet Connection\n**Step 4:** 📅 Daily Rewards System\n**Step 5:** 💼 Work & Earnings\n**Step 6:** 🏦 Banking & Savings\n**Step 7:** 💰 Deposits & Investments\n**Step 8:** 🛒 Marketplace & Advanced Features',
-                inline: false
-            },
-            {
-                name: '🏆 Achievement System',
-                value: 'Earn **16 unique badges** including:\n• **Early Adopter** - For starting your journey\n• **Hard Worker** - For completing work tasks\n• **Banker** - For mastering banking features\n• **Explorer** - For discovering the marketplace\n• **And 12 more exclusive badges!**',
-                inline: false
-            },
-            {
-                name: '💡 Smart Features',
-                value: '• **Command Unlocking** - New commands unlock as you progress\n• **Progress Tracking** - Always know your next step\n• **Sound Effects** - Celebration sounds for achievements\n• **Visual Feedback** - Rich embeds and animations',
-                inline: false
-            },
-            {
-                name: '🚀 Ready to Begin?',
-                value: 'Use `,onboarding progress` to see your journey map and start your first task!',
-                inline: false
-            }
+            { name: '🎯 Next Step', value: 'Use `,daily` to claim your daily rewards!', inline: false },
+            { name: '📋 Progress', value: 'Step 1/5 Complete ✅', inline: false }
         )
-        .setFooter({ 
-            text: `${result.isRestart ? 'Onboarding restarted' : 'Journey started'} • Total rewards: 645 Vexium`, 
-            iconURL: interaction.client.user.displayAvatarURL() 
-        })
+        .setColor('#57F287')
+        .setFooter({ text: 'Use ,daily to continue your journey!' })
         .setTimestamp();
+    
+    await interaction.reply({
+        embeds: [welcomeEmbed],
+        ephemeral: true
+    });
     
     await interaction.reply({
         embeds: [embed]

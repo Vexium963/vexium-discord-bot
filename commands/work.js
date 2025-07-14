@@ -331,6 +331,14 @@ module.exports = {
                 await storage.updateWallet(user.id, {
                     lastWorkTimes: JSON.stringify(lastWork)
                 });
+                
+                // Update onboarding progress to step 3 (unlock banking)
+                const onboardingProgress = await storage.getOnboardingProgress(user.id);
+                if (onboardingProgress && onboardingProgress.currentStep === 2) {
+                    await storage.updateOnboardingProgress(user.id, {
+                        currentStep: 3
+                    });
+                }
 
                 // Create transaction record
                 await storage.createTransaction({
@@ -360,7 +368,7 @@ module.exports = {
                     .addFields(
                         { name: '💰 Earned', value: `${tokenAmount.toFixed(2)} Vexium`, inline: true },
                         { name: '💳 New Balance', value: `${distribution.newBalance.toFixed(2)} Vexium`, inline: true },
-                        { name: '🎯 Next Job', value: 'Use `/work` to work again!', inline: true }
+                        { name: '🎯 Next Command', value: 'Use `,acc` to open bank account!', inline: true }
                     )
                     .setColor('#00ff00')
                     .setFooter({ text: 'Keep grinding! 💪' })

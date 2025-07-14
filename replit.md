@@ -451,6 +451,19 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Command Integration**: Confetti button handlers integrated into events system for seamless interaction
 - **Test Command**: Created comprehensive /confetti-test command for development and demonstration purposes
 
+### July 14, 2025 - Simplified Progressive Onboarding System
+- **Simplified Onboarding Flow**: Completely redesigned onboarding to step-by-step command unlocking system
+- **Step-Based Progression**: /onboard start → ,daily → ,work → ,acc → ,dep → marketplace (5 steps total)
+- **Database Fix**: Fixed access control reading currentStep field instead of malformed steps_completed JSON
+- **Progressive Command Unlocking**: Each command unlocks the next in sequence with clear guidance messages
+- **Next Command Guidance**: Added "Next Command" field to daily, work, acc, and dep commands showing what to do next
+- **Onboarding Progress Updates**: Commands now automatically update currentStep in database when completed
+- **Account Deletion Fix**: Fixed user account deletion by adding confetti_preferences table cleanup
+- **Streamlined UI**: Removed complex onboarding steps and badges, focusing on essential command progression
+- **Step Requirements**: Step 1 (daily), Step 2 (work), Step 3 (banking), Step 4 (advanced banking), Step 5 (marketplace)
+- **Always Available Commands**: help, admin, configure, testmode, wallet, profile, purge, start, onboarding remain accessible
+- **Clean Implementation**: Simplified access control logic without complex JSON parsing or badge systems
+
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts
 - **Enhanced Visual Styling**: Updated key commands (acc, daily, help) with consistent branding and modern UI elements

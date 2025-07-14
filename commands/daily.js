@@ -130,6 +130,14 @@ module.exports = {
                 dailyStreak: newStreak
             });
 
+            // Update onboarding progress to step 2 (unlock work)
+            const onboardingProgress = await storage.getOnboardingProgress(user.id);
+            if (onboardingProgress && onboardingProgress.currentStep === 1) {
+                await storage.updateOnboardingProgress(user.id, {
+                    currentStep: 2
+                });
+            }
+            
             // Create success embed
             const tomorrow = new Date(today);
             tomorrow.setDate(tomorrow.getDate() + 1);
@@ -163,6 +171,13 @@ module.exports = {
                     inline: false
                 });
             }
+            
+            // Add next command guidance
+            embed.addFields({
+                name: '🎯 Next Command', 
+                value: 'Use `,work` to claim work rewards!',
+                inline: false
+            });
 
             // Apply fade-in animation with fallback
             const animationManager = interaction.client && interaction.client.animationManager;

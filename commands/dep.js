@@ -77,6 +77,14 @@ module.exports = {
                 description: 'Deposit all tokens to bank account',
                 status: 'completed'
             });
+            
+            // Update onboarding progress to step 5 (unlock marketplace)
+            const onboardingProgress = await storage.getOnboardingProgress(user.id);
+            if (onboardingProgress && onboardingProgress.currentStep === 4) {
+                await storage.updateOnboardingProgress(user.id, {
+                    currentStep: 5
+                });
+            }
 
             const visualDesign = new VisualDesignSystem();
             
@@ -85,7 +93,8 @@ module.exports = {
                 .setDescription(`Successfully deposited all your Vexium tokens!`)
                 .addFields(
                     { name: `${visualDesign.emojis.coins} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
-                    { name: `${visualDesign.emojis.bank} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true }
+                    { name: `${visualDesign.emojis.bank} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true },
+                    { name: '🎯 Next Command', value: 'Try `,marketplace` to explore the marketplace!', inline: false }
                 )
                 .setColor(visualDesign.colors.success)
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
