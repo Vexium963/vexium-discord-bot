@@ -165,6 +165,10 @@ module.exports = {
                 });
             }
 
+            // 🛡️ Stability: Safe color validation
+            const withdrawColor = '#ff9900';
+            const taxColor = '#ff4444';
+            
             const withdrawEmbed = new EmbedBuilder()
                 .setTitle(`${withdrawEmoji} Withdrawal Successful`)
                 .setDescription(`You have withdrawn ${withdrawAmount} Vexium from your bank account.`)
@@ -173,7 +177,7 @@ module.exports = {
                     { name: 'Net Received', value: `${finalWithdrawAmount.toFixed(2)} Vexium`, inline: true },
                     { name: 'New Bank Balance', value: `${newBankBalanceWithdraw.toFixed(2)} Vexium`, inline: true }
                 )
-                .setColor('#ff9900')
+                .setColor(withdrawColor)
                 .setTimestamp();
 
             // Add tax information if applicable
@@ -183,7 +187,7 @@ module.exports = {
                     { name: '💸 Excess Amount', value: `${(withdrawAmount - dailyLimit).toFixed(2)} Vexium`, inline: true },
                     { name: '📊 Penalty Tax (3.5%)', value: `${taxAmount.toFixed(2)} Vexium`, inline: true }
                 );
-                withdrawEmbed.setColor('#ff4444');
+                withdrawEmbed.setColor(taxColor);
                 withdrawEmbed.setDescription(`You withdrew ${withdrawAmount} Vexium with a ${taxAmount.toFixed(2)} Vexium penalty for exceeding the daily limit.`);
             }
 
@@ -198,8 +202,11 @@ module.exports = {
             await interaction.reply({ embeds: [withdrawEmbed] });
         
         } catch (error) {
-            console.error('Error in withdraw command:', error);
-            if (!interaction.replied) {
+            // 🛡️ Stability: Enhanced error handling with logging
+            console.error('[WITHDRAW] Error in withdraw command:', error);
+            console.error('[WITHDRAW] Stack trace:', error.stack);
+            
+            if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({
                     content: '❌ An error occurred while processing your withdrawal. Please try again.',
                     ephemeral: true

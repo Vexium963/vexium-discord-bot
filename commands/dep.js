@@ -14,9 +14,13 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        const subcommand = interaction.options.getSubcommand();
+        // 🛡️ Stability: Comprehensive error handling
+        console.log(`[DEP] User ${interaction.user.id} executing deposit all command`);
         
-        if (subcommand === 'all') {
+        try {
+            const subcommand = interaction.options.getSubcommand();
+        
+            if (subcommand === 'all') {
             // Check if user exists, create if not
             let user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {
@@ -88,21 +92,49 @@ module.exports = {
                 });
             }
 
-            const visualDesign = new VisualDesignSystem();
+            // 🛡️ Stability: Safe visual design with fallbacks
+            let visualDesign;
+            try {
+                visualDesign = new VisualDesignSystem();
+            } catch (error) {
+                console.error('[DEP] VisualDesignSystem error:', error);
+                visualDesign = {
+                    emojis: { success: '✅', coins: '💰', bank: '🏦' },
+                    colors: { success: '#57F287' }
+                };
+            }
+            
+            // 🛡️ Stability: Safe color validation
+            const successColor = visualDesign.colors?.success || '#57F287';
+            const successEmoji = visualDesign.emojis?.success || '✅';
+            const coinsEmoji = visualDesign.emojis?.coins || '💰';
+            const bankEmoji = visualDesign.emojis?.bank || '🏦';
             
             const embed = new EmbedBuilder()
-                .setTitle(`${visualDesign.emojis.success} Deposit All Successful`)
+                .setTitle(`${successEmoji} Deposit All Successful`)
                 .setDescription(`Successfully deposited all your Vexium tokens!`)
                 .addFields(
-                    { name: `${visualDesign.emojis.coins} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
-                    { name: `${visualDesign.emojis.bank} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true },
+                    { name: `${coinsEmoji} Amount Deposited`, value: `${NumberFormatter.formatVexium(depositAmount)}`, inline: true },
+                    { name: `${bankEmoji} New Bank Balance`, value: `${NumberFormatter.formatVexium(newBalance)}`, inline: true },
                     { name: '🎯 Next Command', value: 'Try `,marketplace` to explore the marketplace!', inline: false }
                 )
-                .setColor(visualDesign.colors.success)
+                .setColor(successColor)
                 .setFooter({ text: 'Your wallet is now empty, all tokens are safely stored in your bank account.' })
                 .setTimestamp();
 
             await interaction.reply({ embeds: [embed] });
+            }
+            
+        } catch (error) {
+            // 🛡️ Stability: Fail-safe error handling
+            console.error('[DEP] Error in deposit all command:', error);
+            
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({
+                    content: '❌ An error occurred while processing your deposit. Please try again.',
+                    ephemeral: true
+                });
+            }
         }
     }
 };

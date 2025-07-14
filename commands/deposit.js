@@ -13,6 +13,10 @@ module.exports = {
         ),
 
     async execute(interaction) {
+        // 🛡️ Stability: Comprehensive error handling
+        console.log(`[DEPOSIT] User ${interaction.user.id} executing deposit command`);
+        
+        try {
         // Check if user exists, create if not
         let user = await storage.getUserByDiscordId(interaction.user.id);
         if (!user) {
@@ -79,7 +83,7 @@ module.exports = {
                 { name: 'Wallet Balance', value: `${removal.newBalance.toFixed(2)} Vexium`, inline: true },
                 { name: 'Bank Balance', value: `${newBankBalanceDeposit.toFixed(2)} Vexium`, inline: true }
             )
-            .setColor('#00ff00')
+            .setColor('#57F287')
             .setTimestamp();
 
         await interaction.reply({ embeds: [depositEmbed] });
@@ -102,6 +106,19 @@ module.exports = {
                     { reward: `${depositAmount.toFixed(2)} Vexium deposited` },
                     storage
                 );
+            }
+        }
+        
+        } catch (error) {
+            // 🛡️ Stability: Enhanced error handling with logging
+            console.error('[DEPOSIT] Error in deposit command:', error);
+            console.error('[DEPOSIT] Stack trace:', error.stack);
+            
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({
+                    content: '❌ An error occurred while processing your deposit. Please try again.',
+                    ephemeral: true
+                });
             }
         }
     }
