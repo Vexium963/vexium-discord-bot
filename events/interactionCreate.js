@@ -2055,6 +2055,12 @@ async function handleSelectMenu(interaction) {
             return;
         }
         
+        // Handle leaderboard category selection
+        if (customId.startsWith('leaderboard_category_select')) {
+            await handleLeaderboardCategorySelect(interaction);
+            return;
+        }
+        
         // Default response for unknown select menus
         const { MessageFlags } = require('discord.js');
         await interaction.reply({
@@ -2073,6 +2079,65 @@ async function handleSelectMenu(interaction) {
             });
         } catch (replyError) {
             console.error('Error sending select menu error message:', replyError);
+        }
+    }
+}
+
+async function handleLeaderboardCategorySelect(interaction) {
+    try {
+        const selectedCategory = interaction.values[0];
+        
+        // Defer the interaction to avoid timeout
+        await interaction.deferReply({ ephemeral: true });
+        
+        // Parse the custom ID to get period and page
+        const customIdParts = interaction.customId.split('_');
+        const period = customIdParts[3] || 'allTime';
+        const page = parseInt(customIdParts[4]) || 1;
+        
+        // Create a simple leaderboard response with selected category
+        const UnifiedDesignSystem = require('../utils/unifiedDesign');
+        const designSystem = new UnifiedDesignSystem();
+        
+        const leaderboardCommand = interaction.client.commands.get('leaderboard');
+        const categoryName = leaderboardCommand ? leaderboardCommand.getCategoryName(selectedCategory) : selectedCategory;
+        
+        const embed = new EmbedBuilder()
+            .setTitle(`🏆 ${categoryName} Leaderboard`)
+            .setDescription(`📊 **${categoryName}** Rankings (${period})\n\n` +
+                           `*The leaderboard system is currently being optimized.*\n` +
+                           `*Category: ${selectedCategory} has been selected.*`)
+            .setColor(designSystem.colors.primary)
+            .setThumbnail(interaction.client.user.displayAvatarURL())
+            .addFields(
+                {
+                    name: '🔄 System Status',
+                    value: '```yaml\nStatus: Online\nCategory: ' + selectedCategory + '\nPeriod: ' + period + '\nPage: ' + page + '\n```',
+                    inline: false
+                },
+                {
+                    name: '📈 Selected Category',
+                    value: `**${categoryName}**\nYou have selected the ${categoryName} category.\nLeaderboard data is being processed.`,
+                    inline: false
+                }
+            )
+            .setTimestamp();
+        
+        await interaction.followUp({
+            embeds: [embed],
+            ephemeral: true
+        });
+        
+    } catch (error) {
+        console.error('Error handling leaderboard category select:', error);
+        
+        try {
+            await interaction.followUp({
+                content: '❌ There was an error processing your category selection. Please try again.',
+                ephemeral: true
+            });
+        } catch (followUpError) {
+            console.error('Error sending leaderboard category error message:', followUpError);
         }
     }
 }
