@@ -518,6 +518,31 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Professional Branding**: Maintained unified design with bot thumbnail and consistent styling
 - **Six Category System**: Organized commands into Economy, Banking, Marketplace, Profile, Risk, and Utilities sections
 
+### July 14, 2025 - Enhanced Investment Simulator & Bank Visualization Commands
+- **Investment Simulator Redesign**: Completely redesigned `/investsim` command with advanced portfolio simulation features
+- **Professional Risk Analysis**: Added comprehensive risk assessment with Sharpe ratios, volatility metrics, and asset allocation strategies
+- **Multiple Simulation Types**: Portfolio simulation, strategy comparison, market scenario testing, and AI-powered optimization
+- **Advanced Analytics**: Performance projections, best/worst case scenarios, and professional investment insights
+- **Interactive Strategy Comparison**: Compare 6 different investment strategies with detailed performance metrics and recommendations
+- **Market Scenario Testing**: Test portfolio performance under 6 different market conditions (bull, bear, crash, volatile, recovery, sideways)
+- **AI Portfolio Optimization**: AI-powered rebalancing suggestions with goal-based optimization for wealth, income, retirement, etc.
+- **Professional Presentation**: Enhanced visual design with detailed analytics, risk ratings, and actionable insights
+
+- **Bank Visualization Enhancement**: Completely redesigned `/bankvisualization` command with personal banking analytics focus
+- **Banking Dashboard**: Comprehensive account health metrics with credit scores, savings rates, and optimization scores
+- **Growth Analytics**: Advanced growth visualization with trend analysis, projection models, and ASCII charts
+- **Interest Tracker**: Detailed interest timeline tracking with bonus eligibility and optimization strategies
+- **Savings Optimization**: AI-powered savings strategies with efficiency analysis and implementation plans
+- **Goal Tracking**: Smart financial goal setting with feasibility analysis, milestone tracking, and achievement metrics
+- **Professional Banking Interface**: Enhanced visual design with account tiers, health scores, and personalized insights
+
+**Clear Command Differentiation**:
+- `/investsim`: Advanced investment portfolio simulation and risk analysis for market investments
+- `/bankvisualization`: Personal banking analytics and savings optimization for bank account management
+- Each command now has distinct purposes, professional interfaces, and comprehensive analytics
+- Investment simulator focuses on market investments, risk analysis, and portfolio optimization
+- Bank visualization focuses on personal banking, account health, and savings strategies
+
 ### July 14, 2025 - Professional Auto-Fix Congratulations System
 - **Enhanced Celebration Messages**: Implemented professional congratulations system with confetti animations when commands are successfully fixed
 - **Automatic Success Notifications**: Auto-fixer now sends beautiful success messages to Discord channels when repairs are completed
