@@ -401,6 +401,20 @@ async function handleGuildMessage(message) {
                     channel: message.channel,
                     client: message.client,
                     args: args,
+                    options: {
+                        getSubcommand: () => {
+                            if (args[0] && args[0].toLowerCase() === 'all') {
+                                return 'all';
+                            }
+                            return 'amount';
+                        },
+                        getNumber: (name) => {
+                            if (name === 'amount') {
+                                return parseFloat(args[0]) || null;
+                            }
+                            return null;
+                        }
+                    },
                     reply: async (content) => {
                         if (typeof content === 'string') {
                             return await message.reply(content);
@@ -415,7 +429,7 @@ async function handleGuildMessage(message) {
                     }
                 };
                 
-                await withdrawCommand.execute(withdrawMockInteraction);
+                await withdrawCommand.execute(withdrawMockInteraction, args);
                 return;
             }
         }
