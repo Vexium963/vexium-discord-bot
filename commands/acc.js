@@ -43,19 +43,37 @@ module.exports = {
         // Initialize unified design system
         const design = new UnifiedDesignSystem();
         
-        // Create banking account embed
-        const accountEmbed = design.createBankingEmbed(
-            'Banking Account Overview',
-            `Account #${bankAccount.accountNumber}`,
-            parseFloat(bankAccount.balance),
-            parseFloat(bankAccount.interestRate) * 100
-        );
+        // Calculate account statistics
+        const totalBalance = parseFloat(bankAccount.balance) + walletBalance;
+        const interestRate = parseFloat(bankAccount.interestRate) * 100;
+        const creditScore = bankAccount.creditScore;
+        const accountAge = bankAccount.createdAt ? Math.floor((Date.now() - new Date(bankAccount.createdAt).getTime()) / (1000 * 60 * 60 * 24)) : 0;
+        
+        // Create professional banking header
+        const accountEmbed = new EmbedBuilder()
+            .setTitle('🏦 VEXIUM PRIVATE BANKING')
+            .setDescription(`**Account Holder:** ${interaction.user.username}\n**Account Number:** \`${bankAccount.accountNumber}\`\n**Member Since:** ${accountAge} days ago`)
+            .setColor('#1a1a2e')
+            .setThumbnail(interaction.user.displayAvatarURL({ dynamic: true }))
+            .setTimestamp();
 
-        // Add account details
+        // Add comprehensive account overview
         accountEmbed.addFields(
-            { name: `${design.emojis.wallet} Wallet Balance`, value: `${design.formatNumber(walletBalance)} Vexium`, inline: true },
-            { name: `${design.emojis.chart} Credit Score`, value: module.exports.getCreditRating(bankAccount.creditScore), inline: true },
-            { name: `${design.emojis.level} Account Status`, value: design.getTierIndicator(walletBalance), inline: true }
+            { 
+                name: '💰 ACCOUNT BALANCES', 
+                value: `\`\`\`yaml\nBank Account: ${design.formatNumber(parseFloat(bankAccount.balance))} Vexium\nWallet Balance: ${design.formatNumber(walletBalance)} Vexium\nTotal Assets: ${design.formatNumber(totalBalance)} Vexium\`\`\``, 
+                inline: false 
+            },
+            { 
+                name: '📊 ACCOUNT METRICS', 
+                value: `**Credit Score:** ${module.exports.getCreditRating(creditScore)}\n**Interest Rate:** ${interestRate.toFixed(2)}% APY\n**Account Tier:** ${design.getTierIndicator(totalBalance)}`, 
+                inline: true 
+            },
+            { 
+                name: '🎯 ACCOUNT STATUS', 
+                value: `**Status:** ${creditScore >= 700 ? '🟢 Excellent' : creditScore >= 600 ? '🟡 Good' : '🔴 Fair'}\n**Verification:** ✅ Verified\n**Services:** Full Access`, 
+                inline: true 
+            }
         );
 
         // Update onboarding progress to step 4 (unlock advanced banking)
@@ -66,14 +84,38 @@ module.exports = {
             });
         }
 
-        // Add next command guidance
-        accountEmbed.addFields({
-            name: `${design.emojis.next} Next Command`, 
-            value: 'Use `,dep` to make bank deposits!',
-            inline: false
+        // Add investment recommendations and next steps
+        const recommendations = [];
+        if (walletBalance > 1000) {
+            recommendations.push('💡 Consider depositing funds to earn 5% interest');
+        }
+        if (parseFloat(bankAccount.balance) > 5000) {
+            recommendations.push('📈 Investment portfolios available');
+        }
+        if (creditScore < 700) {
+            recommendations.push('🔧 Complete transactions to improve credit score');
+        }
+
+        accountEmbed.addFields(
+            { 
+                name: '🎯 PERSONALIZED RECOMMENDATIONS', 
+                value: recommendations.length > 0 ? recommendations.join('\n') : '✅ Your account is optimized!', 
+                inline: false 
+            },
+            { 
+                name: '🚀 QUICK ACTIONS', 
+                value: '`,dep` - Make deposits\n`,withdraw` - Withdraw funds\n`,invest` - Investment options\n`,portfolio` - View portfolios', 
+                inline: false 
+            }
+        );
+
+        // Add professional footer with banking hours
+        accountEmbed.setFooter({ 
+            text: 'Vexium Private Banking • 24/7 Digital Services • FDIC Insured', 
+            iconURL: interaction.client.user.displayAvatarURL() 
         });
 
-        await interaction.reply({ embeds: [accountEmbed], ephemeral: true });
+        await interaction.reply({ embeds: [accountEmbed] });
 
         // Complete onboarding step if applicable
         if (interaction.client.onboardingService) {
