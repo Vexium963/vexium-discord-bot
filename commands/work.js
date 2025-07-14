@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 // Work activities with USD-based rewards and cooldowns
 const getWorkActivities = (tokenManager, emojiManager) => [

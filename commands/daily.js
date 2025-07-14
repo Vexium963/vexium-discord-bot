@@ -2,6 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -221,7 +222,11 @@ module.exports = {
                                 { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
                             );
                             
-                            await interaction.followUp({ embeds: [confettiEmbed] });
+                            if (interaction.followUp) {
+                                await interaction.followUp({ embeds: [confettiEmbed] });
+                            } else if (interaction.channel) {
+                                await interaction.channel.send({ embeds: [confettiEmbed] });
+                            }
                         } else {
                             // Fallback to regular badge embed
                             const badgeEmbed = new EmbedBuilder()
@@ -234,7 +239,11 @@ module.exports = {
                                 .setColor('#ffd700')
                                 .setTimestamp();
                             
-                            await interaction.followUp({ embeds: [badgeEmbed] });
+                            if (interaction.followUp) {
+                                await interaction.followUp({ embeds: [badgeEmbed] });
+                            } else if (interaction.channel) {
+                                await interaction.channel.send({ embeds: [badgeEmbed] });
+                            }
                         }
                     }, 2000);
                 }

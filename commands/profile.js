@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 // XP Progress Bar Generator
 function generateProgressBar(currentXP, level) {
@@ -457,13 +458,22 @@ module.exports = {
 
                     // 🛡️ Stability: Safe deletion UI display
                     try {
-                        await interaction.editReply({
-                            embeds: [warningEmbed],
-                            components: [confirmRow],
-                        });
+                        if (interaction.isCommand && interaction.isCommand()) {
+                            // Slash command
+                            await interaction.editReply({
+                                embeds: [warningEmbed],
+                                components: [confirmRow],
+                            });
+                        } else {
+                            // Prefix command
+                            await interaction.reply({
+                                embeds: [warningEmbed],
+                                components: [confirmRow],
+                            });
+                        }
                     } catch (deleteError) {
                         console.error(`[PROFILE] Delete UI error:`, deleteError);
-                        await interaction.editReply({
+                        await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ Unable to display deletion confirmation. Please try again.',
                         });
                     }
