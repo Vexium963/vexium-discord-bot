@@ -2584,20 +2584,9 @@ async function handlePhantomAddressModal(interaction) {
         // Clear the linking session
         interaction.client.linkingSessions.delete(interaction.user.id);
 
-        const successEmbed = new EmbedBuilder()
-            .setTitle('✅ Wallet Linked Successfully!')
-            .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
-            .addFields(
-                { name: '🔗 Phantom Address', value: `\`${phantomAddress}\``, inline: false },
-                { name: '💰 Current Balance', value: `${existingWallet?.balance || '0'} VXM`, inline: true },
-                { name: '🎯 What\'s Next?', value: 'Use `,balance` to check your VXM balance\nUse `,help` to see all available commands', inline: false }
-            )
-            .setColor('#00ff00')
-            .setTimestamp();
-
         await interaction.reply({
-            embeds: [successEmbed],
-            ephemeral: true
+            content: 'GUID\n\n,onboarding start',
+            ephemeral: false
         });
 
     } catch (error) {
@@ -2754,19 +2743,8 @@ async function handleWalletAddressModal(interaction) {
         // Clear the linking session
         interaction.client.linkingSessions.delete(interaction.user.id);
 
-        const successEmbed = new EmbedBuilder()
-            .setTitle('✅ Wallet Linked Successfully!')
-            .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
-            .addFields(
-                { name: '🔗 Phantom Address', value: `\`${walletAddress}\``, inline: false },
-                { name: '💰 Current Balance', value: `${wallet.balance || '0'} Vexium`, inline: true },
-                { name: '🎯 What\'s Next?', value: 'Use `/walletbalance` to check your Solana balance\nUse `/help` to see all available commands', inline: false }
-            )
-            .setColor('#00ff00')
-            .setTimestamp();
-
         await interaction.reply({
-            embeds: [successEmbed],
+            content: 'GUID\n\n,onboarding start',
             ephemeral: false
         });
 

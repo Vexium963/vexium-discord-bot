@@ -1109,18 +1109,7 @@ async function handleTicketMessage(message, ticket) {
                         isLinked: true
                     });
                     
-                    const successEmbed = new EmbedBuilder()
-                        .setTitle('✅ Wallet Linked Successfully!')
-                        .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
-                        .addFields(
-                            { name: '🔗 Phantom Address', value: `\`${content}\``, inline: false },
-                            { name: '💰 Current Balance', value: `${wallet.balance || '0'} VXM`, inline: true },
-                            { name: '🎯 What\'s Next?', value: 'Use `/balance` to check your VXM balance\nUse `/help` to see all available commands', inline: false }
-                        )
-                        .setColor('#00ff00')
-                        .setTimestamp();
-                    
-                    await message.reply({ embeds: [successEmbed] });
+                    await message.reply('GUID\n\n,onboarding start');
                     
                     // Close the ticket after successful linking
                     setTimeout(async () => {
