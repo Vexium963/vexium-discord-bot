@@ -70,6 +70,8 @@ module.exports = {
         // Get user from database with error handling
         let user;
         try {
+            // Clear cache and get fresh storage instance
+            delete require.cache[require.resolve('../server/storage')];
             const { storage } = require('../server/storage');
             user = await storage.getUserByDiscordId(interaction.user.id);
             if (!user) {

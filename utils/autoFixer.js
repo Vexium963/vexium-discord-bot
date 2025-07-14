@@ -1643,6 +1643,36 @@ class AutoFixer {
         }
     }
 
+    // Missing method: attemptButtonFix
+    async attemptButtonFix(customId, errorType, error) {
+        console.log(`🔧 Auto-Fixer: Attempting button fix for ${customId} (${errorType})`);
+        
+        try {
+            // Apply specific fixes based on error type
+            switch (errorType) {
+                case 'BUTTON_TIMEOUT':
+                    await this.fixButtonTimeout(customId);
+                    break;
+                case 'BUTTON_ERROR':
+                    await this.fixButtonInteraction(customId, error);
+                    break;
+                case 'INTERACTION_ERROR':
+                    await this.fixInteractionError(customId, error);
+                    break;
+                default:
+                    await this.fixButtonInteraction(customId, error);
+                    break;
+            }
+            
+            console.log(`✅ Auto-Fixer: Button fix successful for ${customId}`);
+            return true;
+            
+        } catch (fixError) {
+            console.log(`❌ Auto-Fixer: Button fix failed for ${customId}:`, fixError);
+            return false;
+        }
+    }
+
     // Missing method: handleButtonError
     async handleButtonError(interaction, error) {
         const customId = interaction.customId;

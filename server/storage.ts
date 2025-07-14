@@ -476,7 +476,7 @@ export class DatabaseStorage implements IStorage {
 
     async updateUserBalance(userId: number, newBalance: number): Promise<void> {
         try {
-            await this.db.update(users)
+            await db.update(users)
                 .set({ balance: newBalance.toString() })
                 .where(eq(users.id, userId));
         } catch (error) {
@@ -487,17 +487,17 @@ export class DatabaseStorage implements IStorage {
 
     // Onboarding methods
     async getOnboardingProgress(userId: number) {
-        const progress = await this.db.select().from(onboardingProgress).where(eq(onboardingProgress.userId, userId));
+        const progress = await db.select().from(onboardingProgress).where(eq(onboardingProgress.userId, userId));
         return progress[0] || null;
     }
 
     async createOnboardingProgress(data: any) {
-        const inserted = await this.db.insert(onboardingProgress).values(data).returning();
+        const inserted = await db.insert(onboardingProgress).values(data).returning();
         return inserted[0];
     }
 
     async updateOnboardingProgress(userId: number, data: any) {
-        const updated = await this.db.update(onboardingProgress)
+        const updated = await db.update(onboardingProgress)
             .set({ ...data, updatedAt: new Date() })
             .where(eq(onboardingProgress.userId, userId))
             .returning();
@@ -506,7 +506,7 @@ export class DatabaseStorage implements IStorage {
 
     // Badge methods
     async getUserBadge(userId: number, badgeId: string) {
-        const badge = await this.db.select().from(userAchievementBadges)
+        const badge = await db.select().from(userAchievementBadges)
             .where(and(
                 eq(userAchievementBadges.userId, userId),
                 eq(userAchievementBadges.badgeId, badgeId)
@@ -515,12 +515,12 @@ export class DatabaseStorage implements IStorage {
     }
 
     async createUserBadge(data: any) {
-        const inserted = await this.db.insert(userAchievementBadges).values(data).returning();
+        const inserted = await db.insert(userAchievementBadges).values(data).returning();
         return inserted[0];
     }
 
     async getUserBadges(userId: number) {
-        const badges = await this.db.select().from(userAchievementBadges)
+        const badges = await db.select().from(userAchievementBadges)
             .where(eq(userAchievementBadges.userId, userId))
             .orderBy(desc(userAchievementBadges.awardedAt));
         return badges;
@@ -533,7 +533,7 @@ export class DatabaseStorage implements IStorage {
             if (!user) return null;
             
             // Check if milestone exists in user progression
-            const userProg = await this.db.select().from(userProgression)
+            const userProg = await db.select().from(userProgression)
                 .where(eq(userProgression.userId, user.id));
             
             if (!userProg || userProg.length === 0) return null;
@@ -561,11 +561,11 @@ export class DatabaseStorage implements IStorage {
             if (!user) throw new Error('User not found');
             
             // Get or create user progression
-            let userProg = await this.db.select().from(userProgression)
+            let userProg = await db.select().from(userProgression)
                 .where(eq(userProgression.userId, user.id));
             
             if (!userProg || userProg.length === 0) {
-                await this.db.insert(userProgression).values({
+                await db.insert(userProgression).values({
                     userId: user.id,
                     level: 1,
                     xp: 0,
@@ -576,7 +576,7 @@ export class DatabaseStorage implements IStorage {
                     updatedAt: new Date()
                 });
                 
-                userProg = await this.db.select().from(userProgression)
+                userProg = await db.select().from(userProgression)
                     .where(eq(userProgression.userId, user.id));
             }
             
@@ -600,7 +600,7 @@ export class DatabaseStorage implements IStorage {
             milestones.push(newMilestone);
             
             // Update user progression
-            await this.db.update(userProgression)
+            await db.update(userProgression)
                 .set({
                     milestones: JSON.stringify(milestones),
                     updatedAt: new Date()
