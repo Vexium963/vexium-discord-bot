@@ -944,7 +944,7 @@ async function handleSpecificButton(interaction, customId) {
 
 // Handle auto deposit modal submission
 async function handleAutoDepositModal(interaction) {
-    const storage = require('../server/storage');
+    const { storage } = require('../server/storage');
     const { EmbedBuilder } = require('discord.js');
     
     try {
@@ -1122,7 +1122,7 @@ async function showAutoFixerForModalError(interaction, error) {
 
 // Attempt to fix modal submission
 async function attemptModalFix(interaction, originalError) {
-    const storage = require('../server/storage');
+    const { storage } = require('../server/storage');
     
     try {
         // Re-attempt the modal submission based on modal ID
