@@ -286,8 +286,46 @@ class DatabaseStorage {
                 console.log('User activities table not found, skipping...');
             }
             
+            // Delete progression data
+            try {
+                await db.delete(userProgression).where(eq(userProgression.userId, userId));
+            } catch (error) {
+                console.log('User progression table not found, skipping...');
+            }
+            
+            // Delete security logs
+            try {
+                await db.delete(securityLogs).where(eq(securityLogs.userId, userId));
+            } catch (error) {
+                console.log('Security logs table not found, skipping...');
+            }
+            
+            // Delete trading relationships
+            try {
+                await db.delete(tradingRelationships).where(or(
+                    eq(tradingRelationships.followerId, userId),
+                    eq(tradingRelationships.followingId, userId)
+                ));
+            } catch (error) {
+                console.log('Trading relationships table not found, skipping...');
+            }
+            
+            // Delete escrow transactions
+            try {
+                await db.delete(escrowTransactions).where(or(
+                    eq(escrowTransactions.buyerId, userId),
+                    eq(escrowTransactions.sellerId, userId)
+                ));
+            } catch (error) {
+                console.log('Escrow transactions table not found, skipping...');
+            }
+            
             // Delete confetti preferences
-            await db.delete(confettiPreferences).where(eq(confettiPreferences.userId, userId));
+            try {
+                await db.delete(confettiPreferences).where(eq(confettiPreferences.userId, userId));
+            } catch (error) {
+                console.log('Confetti preferences table not found, skipping...');
+            }
             
             // Finally delete the user record
             await db.delete(users).where(eq(users.id, userId));

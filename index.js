@@ -68,17 +68,42 @@ client.on('interactionCreate', async interaction => {
     if (interaction.isButton()) {
         if (customId === 'confirm_account_deletion') {
             const session = client.deletionSessions?.get(user.id);
-            if (!session) return interaction.reply({ content: '❌ Session expired.', ephemeral: true });
+            if (!session) {
+                return interaction.reply({ content: '❌ Session expired. Please try again.', ephemeral: true });
+            }
 
-            const { storage } = require('./server/storage');
-            await storage.deleteAllUserData(session.userId);
-            client.deletionSessions.delete(user.id);
-            return interaction.reply({ content: '✅ Account deleted.', ephemeral: true });
+            try {
+                const { storage } = require('./server/storage');
+                console.log(`[DELETION] Deleting user data for userId: ${session.userId}`);
+                await storage.deleteUserData(session.userId);
+                client.deletionSessions.delete(user.id);
+                
+                const design = new (require('./utils/unifiedDesign'))();
+                const embed = design.createSuccessEmbed(
+                    'Account Deleted',
+                    'Your account and all associated data have been permanently deleted.'
+                );
+                
+                return interaction.reply({ embeds: [embed], ephemeral: true });
+            } catch (error) {
+                console.error('[DELETION] Error deleting user data:', error);
+                return interaction.reply({ 
+                    content: '❌ An error occurred while deleting your account. Please try again or contact support.',
+                    ephemeral: true 
+                });
+            }
         }
 
         if (customId === 'cancel_account_deletion') {
             client.deletionSessions?.delete(user.id);
-            return interaction.reply({ content: '❌ Deletion canceled.', ephemeral: true });
+            
+            const design = new (require('./utils/unifiedDesign'))();
+            const embed = design.createInfoEmbed(
+                'Deletion Canceled',
+                'Your account deletion has been canceled. Your data is safe.'
+            );
+            
+            return interaction.reply({ embeds: [embed], ephemeral: true });
         }
 
         // You can add more customId checks here for customize buttons, etc.
