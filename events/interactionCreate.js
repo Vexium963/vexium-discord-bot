@@ -373,6 +373,48 @@ async function handleButtonInteraction(interaction) {
             await handleMarketplaceButtons(interaction);
             return;
         }
+
+        // Handle account deletion buttons
+        if (customId === 'confirm_account_deletion') {
+            const session = interaction.client.deletionSessions?.get(interaction.user.id);
+            if (!session) {
+                return interaction.reply({ content: '❌ Session expired. Please try again.', ephemeral: true });
+            }
+
+            try {
+                console.log(`[DELETION] Deleting user data for userId: ${session.userId}`);
+                await storage.deleteUserData(session.userId);
+                interaction.client.deletionSessions.delete(interaction.user.id);
+                
+                const UnifiedDesign = require('../utils/unifiedDesign');
+                const design = new UnifiedDesign();
+                const embed = design.createSuccessEmbed(
+                    'Account Deleted',
+                    'Your account and all associated data have been permanently deleted.'
+                );
+                
+                return interaction.reply({ embeds: [embed], ephemeral: true });
+            } catch (error) {
+                console.error('[DELETION] Error deleting user data:', error);
+                return interaction.reply({ 
+                    content: '❌ An error occurred while deleting your account. Please try again or contact support.',
+                    ephemeral: true 
+                });
+            }
+        }
+
+        if (customId === 'cancel_account_deletion') {
+            interaction.client.deletionSessions?.delete(interaction.user.id);
+            
+            const UnifiedDesign = require('../utils/unifiedDesign');
+            const design = new UnifiedDesign();
+            const embed = design.createInfoEmbed(
+                'Deletion Canceled',
+                'Your account deletion has been canceled. Your data is safe.'
+            );
+            
+            return interaction.reply({ embeds: [embed], ephemeral: true });
+        }
         
         // Handle ticket system buttons
         if (customId.startsWith('start_verification') || customId === 'close_ticket') {
