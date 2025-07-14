@@ -414,10 +414,21 @@ module.exports = {
             
         } catch (error) {
             console.error('Error handling work button:', error);
-            await interaction.reply({
-                content: '❌ An error occurred while processing your work.',
-                ephemeral: true
-            });
+            try {
+                if (interaction.replied || interaction.deferred) {
+                    await interaction.followUp({
+                        content: '❌ An error occurred while processing your work.',
+                        ephemeral: true
+                    });
+                } else {
+                    await interaction.reply({
+                        content: '❌ An error occurred while processing your work.',
+                        ephemeral: true
+                    });
+                }
+            } catch (followUpError) {
+                console.error('Error sending error message:', followUpError);
+            }
         }
     }
 };
