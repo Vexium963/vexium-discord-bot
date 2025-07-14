@@ -46,53 +46,53 @@ for (const file of eventFiles) {
     }
 }
 
-// Handle Slash Command Execution with Auto-Fixer Integration
+// Handle All Interactions (Commands, Buttons, Modals) - Single Handler to Prevent Duplication
 client.on('interactionCreate', async interaction => {
-    if (!interaction.isChatInputCommand()) return;
+    // Handle slash commands
+    if (interaction.isChatInputCommand()) {
+        const command = client.commands.get(interaction.commandName);
+        if (!command) return;
 
-    const command = client.commands.get(interaction.commandName);
-    if (!command) return;
-
-    // Track command execution with auto-fixer
-    if (client.autoFixer) {
-        client.autoFixer.trackCommandExecution(interaction);
-    }
-
-    try {
-        await command.execute(interaction);
-        
-        // Clear timeout on successful execution
+        // Track command execution with auto-fixer
         if (client.autoFixer) {
-            client.autoFixer.clearCommandTimeout(interaction);
+            client.autoFixer.trackCommandExecution(interaction);
         }
-    } catch (error) {
-        console.error(`❌ Error in ${interaction.commandName}:`, error);
-        
-        // Clear timeout on error
-        if (client.autoFixer) {
-            client.autoFixer.clearCommandTimeout(interaction);
-            client.autoFixer.handleCommandError(interaction, error);
-        } else {
-            // Fallback error handling
-            try {
-                if (!interaction.replied && !interaction.deferred) {
-                    await interaction.reply({ 
-                        content: '❌ There was an error executing this command. The issue has been logged.',
-                        ephemeral: true 
-                    });
+
+        try {
+            await command.execute(interaction);
+            
+            // Clear timeout on successful execution
+            if (client.autoFixer) {
+                client.autoFixer.clearCommandTimeout(interaction);
+            }
+        } catch (error) {
+            console.error(`❌ Error in ${interaction.commandName}:`, error);
+            
+            // Clear timeout on error
+            if (client.autoFixer) {
+                client.autoFixer.clearCommandTimeout(interaction);
+                client.autoFixer.handleCommandError(interaction, error);
+            } else {
+                // Fallback error handling
+                try {
+                    if (!interaction.replied && !interaction.deferred) {
+                        await interaction.reply({ 
+                            content: '❌ There was an error executing this command. The issue has been logged.',
+                            ephemeral: true 
+                        });
+                    }
+                } catch (replyError) {
+                    console.error('Failed to send error reply:', replyError);
                 }
-            } catch (replyError) {
-                console.error('Failed to send error reply:', replyError);
             }
         }
+        return;
     }
-});
 
-// Handle Button, Modal, and Select Menu Logic for Custom Profile Support
-client.on('interactionCreate', async interaction => {
-    const { customId, user, client } = interaction;
-
+    // Handle button interactions
     if (interaction.isButton()) {
+        const { customId, user } = interaction;
+
         if (customId === 'confirm_account_deletion') {
             const session = client.deletionSessions?.get(user.id);
             if (!session) {
@@ -132,18 +132,10 @@ client.on('interactionCreate', async interaction => {
             
             return interaction.reply({ embeds: [embed], ephemeral: true });
         }
-
-        // You can add more customId checks here for customize buttons, etc.
-    }
-
-    if (interaction.isStringSelectMenu()) {
-        // Handle things like theme selection menus
-    }
-
-    if (interaction.isModalSubmit()) {
-        // Handle profile modals like 'create_profile_modal', 'edit_profile_modal'
     }
 });
+
+// Removed duplicate interaction handler - now consolidated above
 
 // Initialize NFT Handler
 const NFTHandler = require('./handlers/nftHandler');
