@@ -188,7 +188,11 @@ module.exports = {
                 await handleSellProperty(interaction, user, wallet, tatsuDesign);
                 break;
         }
-    }
+    },
+
+    // Export handlers for button interactions
+    handlePortfolio,
+    handleBusinessIncome
 };
 
 async function handleBrowseProperties(interaction, tatsuDesign) {
@@ -198,48 +202,46 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
         .setTitle('🏙️ Vexium Real Estate Marketplace')
         .setDescription('**Build Your Empire • Invest in Your Future**\n\n*Discover premium properties, luxury vehicles, and profitable businesses*')
         .setColor('#5865F2')
-        .setThumbnail('https://cdn.discordapp.com/emojis/1394059808969199616.webp') // Crown emoji
         .setTimestamp();
 
-    // Create attractive category cards
-    const categoryCards = Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
+    // Create simplified category overview with better spacing
+    const categoryOverview = Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
         const prices = category.items.map(i => i.price);
         const minPrice = Math.min(...prices);
         const maxPrice = Math.max(...prices);
-        const avgPrice = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
         
-        // Get average token cost for display
+        // Get token cost for display
         const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
         const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
         
         let categoryDescription = '';
         if (key === 'apartments') {
-            categoryDescription = 'Modern living spaces from cozy studios to luxury penthouses';
+            categoryDescription = 'Modern living spaces from studios to penthouses';
         } else if (key === 'houses') {
-            categoryDescription = 'Dream homes with gardens, pools, and expansive estates';
+            categoryDescription = 'Family homes with gardens and luxury estates';
         } else if (key === 'vehicles') {
-            categoryDescription = 'Premium transportation from sports cars to private jets';
+            categoryDescription = 'Cars, yachts, and private jets';
         } else if (key === 'businesses') {
-            categoryDescription = 'Income-generating businesses with monthly returns';
+            categoryDescription = 'Income-generating businesses';
         }
         
-        return {
-            name: `${category.emoji} ${category.name}`,
-            value: `${categoryDescription}\n\n💰 **Price Range:** $${minPrice.toLocaleString()} - $${maxPrice.toLocaleString()}\n🪙 **Tokens:** ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} Vexium\n📊 **Properties:** ${category.items.length} available`,
-            inline: true
-        };
-    });
+        return `${category.emoji} **${category.name}**\n${categoryDescription}\n💰 $${minPrice.toLocaleString()} - $${maxPrice.toLocaleString()} • ${category.items.length} available\n`;
+    }).join('\n');
 
-    embed.addFields(categoryCards);
-
-    // Add footer with investment benefits
     embed.addFields({
-        name: '🌟 Investment Benefits',
-        value: '• **Financing Available** - 25% down payment, 36-month terms\n• **Property Appreciation** - 0.5% monthly value increase\n• **Business Income** - Monthly returns up to $500\n• **Portfolio Growth** - Build your real estate empire',
+        name: '🏪 Available Categories',
+        value: categoryOverview,
         inline: false
     });
 
-    // Create enhanced category selection menu
+    // Add simplified investment benefits
+    embed.addFields({
+        name: '🌟 Why Invest?',
+        value: '• **Financing Available** - Only 25% down payment required\n• **Property Appreciation** - Values increase 0.5% monthly\n• **Business Income** - Earn up to $500/month\n• **Portfolio Growth** - Build your real estate empire',
+        inline: false
+    });
+
+    // Create category selection menu
     const categoryMenu = new StringSelectMenuBuilder()
         .setCustomId('realestate_category_select')
         .setPlaceholder('🎯 Choose your investment category...')
@@ -247,7 +249,6 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
             Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
                 const prices = category.items.map(i => i.price);
                 const minPrice = Math.min(...prices);
-                const maxPrice = Math.max(...prices);
                 
                 return {
                     label: category.name,
@@ -258,7 +259,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
             })
         );
 
-    // Add quick action buttons
+    // Add quick action buttons with better spacing
     const quickActions = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
@@ -268,12 +269,12 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
                 .setEmoji('📊'),
             new ButtonBuilder()
                 .setCustomId('realestate_filter_quick')
-                .setLabel('Advanced Filter')
+                .setLabel('Filter')
                 .setStyle(ButtonStyle.Secondary)
                 .setEmoji('🔍'),
             new ButtonBuilder()
                 .setCustomId('realestate_income_quick')
-                .setLabel('Income Report')
+                .setLabel('Income')
                 .setStyle(ButtonStyle.Secondary)
                 .setEmoji('💰')
         );

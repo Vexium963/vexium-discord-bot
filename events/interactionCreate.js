@@ -3097,19 +3097,49 @@ async function handleRealEstateButtons(interaction) {
 
     // Handle real estate quick action buttons
     if (customId === 'realestate_portfolio_quick') {
-        // Redirect to portfolio command
-        const { SlashCommandBuilder } = require('discord.js');
-        const realEstateCommand = require('../commands/realestate');
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        // Call portfolio handler directly
+        const TatsuDesignSystem = require('../utils/tatsuDesign');
+        const tatsuDesign = new TatsuDesignSystem(interaction.client);
         
-        // Create a fake interaction for portfolio subcommand
-        const fakeInteraction = {
+        // Import the portfolio handler
+        const realEstateCommand = require('../commands/realestate');
+        const { handlePortfolio } = realEstateCommand;
+        
+        // Create a proper interaction-like object with update method
+        const portfolioInteraction = {
             ...interaction,
-            options: {
-                getSubcommand: () => 'portfolio'
-            }
+            reply: interaction.update.bind(interaction)
         };
         
-        await realEstateCommand.execute(fakeInteraction);
+        try {
+            await handlePortfolio(portfolioInteraction, user, wallet, tatsuDesign);
+        } catch (error) {
+            console.error('Portfolio quick action error:', error);
+            await interaction.update({
+                content: 'Use `/realestate portfolio` to view your properties',
+                embeds: [],
+                components: []
+            });
+        }
         return;
     }
 
@@ -3158,19 +3188,49 @@ async function handleRealEstateButtons(interaction) {
     }
 
     if (customId === 'realestate_income_quick') {
-        // Redirect to income command
-        const { SlashCommandBuilder } = require('discord.js');
-        const realEstateCommand = require('../commands/realestate');
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        // Call income handler directly
+        const TatsuDesignSystem = require('../utils/tatsuDesign');
+        const tatsuDesign = new TatsuDesignSystem(interaction.client);
         
-        // Create a fake interaction for income subcommand
-        const fakeInteraction = {
+        // Import the income handler
+        const realEstateCommand = require('../commands/realestate');
+        const { handleBusinessIncome } = realEstateCommand;
+        
+        // Create a proper interaction-like object with update method
+        const incomeInteraction = {
             ...interaction,
-            options: {
-                getSubcommand: () => 'income'
-            }
+            reply: interaction.update.bind(interaction)
         };
         
-        await realEstateCommand.execute(fakeInteraction);
+        try {
+            await handleBusinessIncome(incomeInteraction, user, wallet, tatsuDesign);
+        } catch (error) {
+            console.error('Income quick action error:', error);
+            await interaction.update({
+                content: 'Use `/realestate income` to view your business income',
+                embeds: [],
+                components: []
+            });
+        }
         return;
     }
 
