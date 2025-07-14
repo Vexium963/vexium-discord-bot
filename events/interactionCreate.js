@@ -2046,95 +2046,40 @@ async function handleProfileCustomizationModals(interaction) {
 }
 
 async function handleHelpButtons(interaction) {
-    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
     const customId = interaction.customId;
     
     try {
         if (customId === 'help_back') {
-            // Show main help menu using the new design system
-            const VisualDesignSystem = require('../utils/visualDesign');
-            const design = new VisualDesignSystem(interaction.client.emojiManager);
-            const helpEmbed = design.createHelpMenu(interaction.user);
-
-            // Create category buttons with normal emojis
-            const row1 = new ActionRowBuilder()
-                .addComponents(
-                    new ButtonBuilder()
-                        .setCustomId('help_economy')
-                        .setLabel('💰 Economy')
-                        .setStyle(ButtonStyle.Success),
-                    new ButtonBuilder()
-                        .setCustomId('help_banking')
-                        .setLabel('🏦 Banking')
-                        .setStyle(ButtonStyle.Primary),
-                    new ButtonBuilder()
-                        .setCustomId('help_marketplace')
-                        .setLabel('🛒 Marketplace')
-                        .setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder()
-                        .setCustomId('help_profile')
-                        .setLabel('👤 Profile')
-                        .setStyle(ButtonStyle.Secondary)
-                );
-
-            const row2 = new ActionRowBuilder()
-                .addComponents(
-                    new ButtonBuilder()
-                        .setCustomId('help_risk')
-                        .setLabel('🎲 Risk')
-                        .setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder()
-                        .setCustomId('help_nft')
-                        .setLabel('🎨 NFT')
-                        .setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder()
-                        .setCustomId('help_utility')
-                        .setLabel('🔧 Utility')
-                        .setStyle(ButtonStyle.Secondary),
-                    new ButtonBuilder()
-                        .setCustomId('help_admin')
-                        .setLabel('⚙️ Admin')
-                        .setStyle(ButtonStyle.Danger)
-                );
-
-            await interaction.update({ embeds: [helpEmbed], components: [row1, row2] });
-        } else {
-            // Show category help
-            const category = customId.replace('help_', '');
-            const categoryHelp = getCategoryHelp(category);
-            
-            if (!categoryHelp) {
-                return await interaction.update({
-                    content: '❌ Invalid category. Please try again.',
-                    components: []
-                });
+            // Show main help using the new command system
+            const helpCommand = interaction.client.commands.get('help');
+            if (helpCommand) {
+                const mockInteraction = {
+                    ...interaction,
+                    options: { getString: () => null },
+                    args: [],
+                    replied: true,
+                    deferred: false,
+                    editReply: interaction.update.bind(interaction),
+                    reply: interaction.update.bind(interaction)
+                };
+                await helpCommand.execute(mockInteraction);
             }
-
-            const embed = new EmbedBuilder()
-                .setTitle(categoryHelp.title)
-                .setDescription(categoryHelp.description)
-                .setColor('#2f3136')
-                .setFooter({ text: 'Both /command and ,command formats work' });
-
-            // Add commands as fields
-            categoryHelp.commands.forEach(cmd => {
-                embed.addFields({
-                    name: `**${cmd.name}**`,
-                    value: `${cmd.description}\n\`${cmd.usage}\``,
-                    inline: false
-                });
-            });
-
-            // Add back button
-            const backButton = new ActionRowBuilder()
-                .addComponents(
-                    new ButtonBuilder()
-                        .setCustomId('help_back')
-                        .setLabel('🏠 Back to Categories')
-                        .setStyle(ButtonStyle.Primary)
-                );
-
-            await interaction.update({ embeds: [embed], components: [backButton] });
+        } else {
+            // Show category help using the new command system
+            const category = customId.replace('help_', '');
+            const helpCommand = interaction.client.commands.get('help');
+            if (helpCommand) {
+                const mockInteraction = {
+                    ...interaction,
+                    options: { getString: () => category },
+                    args: [category],
+                    replied: true,
+                    deferred: false,
+                    editReply: interaction.update.bind(interaction),
+                    reply: interaction.update.bind(interaction)
+                };
+                await helpCommand.execute(mockInteraction);
+            }
         }
     } catch (error) {
         console.error('Error handling help button:', error);
