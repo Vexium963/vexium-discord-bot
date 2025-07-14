@@ -192,46 +192,97 @@ module.exports = {
 };
 
 async function handleBrowseProperties(interaction, tatsuDesign) {
+    const tokenManager = interaction.client.tokenManager;
+    
     const embed = new EmbedBuilder()
-        .setTitle('🏠 Real Estate Marketplace')
-        .setDescription('Browse our premium selection of properties, vehicles, and businesses')
-        .setColor('#2B2D31')
+        .setTitle('🏙️ Vexium Real Estate Marketplace')
+        .setDescription('**Build Your Empire • Invest in Your Future**\n\n*Discover premium properties, luxury vehicles, and profitable businesses*')
+        .setColor('#5865F2')
+        .setThumbnail('https://cdn.discordapp.com/emojis/1394059808969199616.webp') // Crown emoji
         .setTimestamp();
 
-    // Add category overview
-    let categoryOverview = '';
-    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([key, category]) => {
-        const priceRange = category.items.length > 0 ? 
-            `$${Math.min(...category.items.map(i => i.price))} - $${Math.max(...category.items.map(i => i.price))}` : 
-            'Various';
-        categoryOverview += `${category.emoji} **${category.name}**\n`;
-        categoryOverview += `${category.items.length} properties • ${priceRange}\n\n`;
+    // Create attractive category cards
+    const categoryCards = Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
+        const prices = category.items.map(i => i.price);
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+        const avgPrice = Math.round(prices.reduce((a, b) => a + b, 0) / prices.length);
+        
+        // Get average token cost for display
+        const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
+        const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
+        
+        let categoryDescription = '';
+        if (key === 'apartments') {
+            categoryDescription = 'Modern living spaces from cozy studios to luxury penthouses';
+        } else if (key === 'houses') {
+            categoryDescription = 'Dream homes with gardens, pools, and expansive estates';
+        } else if (key === 'vehicles') {
+            categoryDescription = 'Premium transportation from sports cars to private jets';
+        } else if (key === 'businesses') {
+            categoryDescription = 'Income-generating businesses with monthly returns';
+        }
+        
+        return {
+            name: `${category.emoji} ${category.name}`,
+            value: `${categoryDescription}\n\n💰 **Price Range:** $${minPrice.toLocaleString()} - $${maxPrice.toLocaleString()}\n🪙 **Tokens:** ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} Vexium\n📊 **Properties:** ${category.items.length} available`,
+            inline: true
+        };
     });
 
+    embed.addFields(categoryCards);
+
+    // Add footer with investment benefits
     embed.addFields({
-        name: '🏪 Available Categories',
-        value: categoryOverview,
+        name: '🌟 Investment Benefits',
+        value: '• **Financing Available** - 25% down payment, 36-month terms\n• **Property Appreciation** - 0.5% monthly value increase\n• **Business Income** - Monthly returns up to $500\n• **Portfolio Growth** - Build your real estate empire',
         inline: false
     });
 
-    // Create category selection menu
+    // Create enhanced category selection menu
     const categoryMenu = new StringSelectMenuBuilder()
         .setCustomId('realestate_category_select')
-        .setPlaceholder('Select a category to browse...')
+        .setPlaceholder('🎯 Choose your investment category...')
         .addOptions(
-            Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => ({
-                label: category.name,
-                value: key,
-                description: `${category.items.length} properties available`,
-                emoji: category.emoji
-            }))
+            Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
+                const prices = category.items.map(i => i.price);
+                const minPrice = Math.min(...prices);
+                const maxPrice = Math.max(...prices);
+                
+                return {
+                    label: category.name,
+                    value: key,
+                    description: `From $${minPrice.toLocaleString()} • ${category.items.length} properties`,
+                    emoji: category.emoji
+                };
+            })
         );
 
-    const row = new ActionRowBuilder().addComponents(categoryMenu);
+    // Add quick action buttons
+    const quickActions = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('realestate_portfolio_quick')
+                .setLabel('My Portfolio')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('📊'),
+            new ButtonBuilder()
+                .setCustomId('realestate_filter_quick')
+                .setLabel('Advanced Filter')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🔍'),
+            new ButtonBuilder()
+                .setCustomId('realestate_income_quick')
+                .setLabel('Income Report')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('💰')
+        );
+
+    const selectRow = new ActionRowBuilder().addComponents(categoryMenu);
 
     await interaction.reply({
         embeds: [embed],
-        components: [row]
+        components: [selectRow, quickActions]
     });
 }
 

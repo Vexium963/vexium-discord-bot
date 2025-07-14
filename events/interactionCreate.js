@@ -3095,6 +3095,85 @@ async function handleRealEstateButtons(interaction) {
         return;
     }
 
+    // Handle real estate quick action buttons
+    if (customId === 'realestate_portfolio_quick') {
+        // Redirect to portfolio command
+        const { SlashCommandBuilder } = require('discord.js');
+        const realEstateCommand = require('../commands/realestate');
+        
+        // Create a fake interaction for portfolio subcommand
+        const fakeInteraction = {
+            ...interaction,
+            options: {
+                getSubcommand: () => 'portfolio'
+            }
+        };
+        
+        await realEstateCommand.execute(fakeInteraction);
+        return;
+    }
+
+    if (customId === 'realestate_filter_quick') {
+        // Show advanced filter embed
+        const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+        
+        const filterEmbed = new EmbedBuilder()
+            .setTitle('🔍 Advanced Property Filter')
+            .setDescription('Use the `/realestate filter` command for detailed filtering options')
+            .setColor('#5865F2')
+            .addFields(
+                { name: '📊 Available Filters', value: '• Category (apartments, houses, vehicles, businesses)\n• Price range ($50 - $10,000)\n• Property name search\n• Sort by price or name', inline: false },
+                { name: '💡 Quick Tip', value: 'Use `/realestate filter category:apartments min_price:100` to filter apartments above $100', inline: false }
+            );
+        
+        const filterButtons = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('filter_apartments')
+                    .setLabel('Apartments')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏢'),
+                new ButtonBuilder()
+                    .setCustomId('filter_houses')
+                    .setLabel('Houses')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏘️'),
+                new ButtonBuilder()
+                    .setCustomId('filter_vehicles')
+                    .setLabel('Vehicles')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🚗'),
+                new ButtonBuilder()
+                    .setCustomId('filter_businesses')
+                    .setLabel('Businesses')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏢')
+            );
+        
+        await interaction.update({
+            embeds: [filterEmbed],
+            components: [filterButtons]
+        });
+        return;
+    }
+
+    if (customId === 'realestate_income_quick') {
+        // Redirect to income command
+        const { SlashCommandBuilder } = require('discord.js');
+        const realEstateCommand = require('../commands/realestate');
+        
+        // Create a fake interaction for income subcommand
+        const fakeInteraction = {
+            ...interaction,
+            options: {
+                getSubcommand: () => 'income'
+            }
+        };
+        
+        await realEstateCommand.execute(fakeInteraction);
+        return;
+    }
+
     // Handle filter buttons
     if (customId.startsWith('filter_')) {
         const category = customId.split('_')[1];
