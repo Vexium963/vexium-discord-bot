@@ -3873,7 +3873,7 @@ async function handlePropertySellButtons(interaction) {
         
         // Convert USD to tokens
         const tokenManager = interaction.client.tokenManager;
-        const tokenAmount = tokenManager ? Math.floor(saleValue / tokenManager.getCurrentPrice()) : Math.floor(saleValue * 1000);
+        const tokenAmount = tokenManager ? tokenManager.usdToTokens(saleValue) : Math.floor(saleValue * 1000);
         
         // Update user's wallet balance
         const currentBalance = parseFloat(wallet.balance || 0);

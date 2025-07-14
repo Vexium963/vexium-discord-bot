@@ -325,6 +325,9 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Withdraw Command Fix**: Fixed `,withdraw amount` prefix command parsing in messageCreate.js event handler
 - **Price Protection**: Added minimum price safeguards to prevent real-world price volatility from breaking economy system
 - **Balance Normalization**: Corrected banking account balance and wallet balance to reasonable amounts after price fix
+- **Real Estate Price Updates**: Updated all real estate command pricing to use consistent minimum price fallbacks
+- **Token Conversion Fixes**: Fixed all USD-to-token conversions across real estate, marketplace, and economy commands
+- **Property Sell Fix**: Fixed property selling to use proper token manager conversion instead of direct price calculation
 
 ### July 13, 2025 - Tatsu-Inspired Design System Implementation
 - **Tatsu Design System**: Implemented comprehensive design system inspired by Tatsu Discord bot with professional card-based layouts

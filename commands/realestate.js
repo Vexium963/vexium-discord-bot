@@ -303,7 +303,7 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
         // Current balance
         const balance = parseFloat(wallet.balance || 0);
         const tokenManager = interaction.client.tokenManager;
-        const usdBalance = tokenManager ? (balance * tokenManager.getCurrentPrice()).toFixed(2) : '0.00';
+        const usdBalance = tokenManager ? tokenManager.tokensToUsd(balance).toFixed(2) : (balance * 0.001).toFixed(2);
         
         embed.addFields({
             name: '💳 Available Balance',
@@ -348,7 +348,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
 
     // Convert USD price to tokens
     const usdPrice = property.price;
-    const tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 220462; // fallback rate
+    const tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000; // fallback rate ($0.001 per token)
     const currentBalance = parseFloat(wallet.balance || 0);
 
     if (currentBalance < tokenPrice) {
@@ -651,7 +651,7 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
 
             // Add income projection
             const tokenManager = interaction.client.tokenManager;
-            const monthlyTokens = tokenManager ? tokenManager.usdToTokens(totalMonthlyIncome) : totalMonthlyIncome * 220462;
+            const monthlyTokens = tokenManager ? tokenManager.usdToTokens(totalMonthlyIncome) : totalMonthlyIncome * 1000;
             
             embed.addFields({
                 name: '💎 Token Projection',
@@ -663,7 +663,7 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
         // Current balance
         const balance = parseFloat(wallet.balance || 0);
         const tokenManager = interaction.client.tokenManager;
-        const usdBalance = tokenManager ? (balance * tokenManager.getCurrentPrice()).toFixed(2) : '0.00';
+        const usdBalance = tokenManager ? tokenManager.tokensToUsd(balance).toFixed(2) : (balance * 0.001).toFixed(2);
         
         embed.addFields({
             name: '💳 Current Balance',
