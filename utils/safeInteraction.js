@@ -17,7 +17,7 @@ class SafeInteractionHandler {
             } else if (interaction.deferred) {
                 return await interaction.editReply(options);
             } else {
-                return await interaction.followUp({ ...options, ephemeral: true });
+                return await interaction.followUp({ ...options, flags: 64 }); // 64 = ephemeral flag
             }
         } catch (error) {
             console.error('Safe interaction reply failed:', error);

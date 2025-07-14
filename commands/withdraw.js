@@ -44,7 +44,7 @@ module.exports = {
             } else {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please specify an amount to withdraw or use "all".\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
-                    ephemeral: true
+                    flags: 64
                 });
             }
             
@@ -68,7 +68,7 @@ module.exports = {
                 } else if (withdrawAmount === undefined) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid withdrawal amount greater than 0.\n**Usage:** `,withdraw <amount>` or `,withdraw all`',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 
@@ -76,7 +76,7 @@ module.exports = {
                 if (!withdrawAmount || withdrawAmount <= 0 || isNaN(withdrawAmount)) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid withdrawal amount greater than 0.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
             } else if (subcommand === 'all') {
@@ -85,7 +85,7 @@ module.exports = {
                 if (!withdrawAccount) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You don\'t have a bank account yet.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -93,7 +93,7 @@ module.exports = {
                 if (bankBalance <= 0) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You have no Vexium in your bank account to withdraw.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -110,7 +110,7 @@ module.exports = {
             if (!withdrawAccount) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a bank account yet.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -118,7 +118,7 @@ module.exports = {
             if (bankBalance < withdrawAmount) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Insufficient funds in your bank account.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -138,7 +138,7 @@ module.exports = {
             if (finalWithdrawAmount <= 0) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Invalid withdrawal amount after tax calculation.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -163,7 +163,7 @@ module.exports = {
                 });
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Withdrawal failed: ${addition.error}`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -211,7 +211,7 @@ module.exports = {
             if (!interaction.replied && !interaction.deferred) {
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your withdrawal. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         }

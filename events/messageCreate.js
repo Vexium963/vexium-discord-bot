@@ -464,7 +464,7 @@ async function handleGuildMessage(message) {
         }
 
         // Handle dep command
-        if (commandName === 'dep' && args[0] === 'all') {
+        if (commandName === 'dep') {
             const depCommand = message.client.commands.get('dep');
             if (depCommand) {
                 const depMockInteraction = {
@@ -497,7 +497,18 @@ async function handleGuildMessage(message) {
                         return await message.channel.sendTyping();
                     },
                     options: {
-                        getSubcommand: () => 'all'
+                        getSubcommand: () => {
+                            if (args[0] && args[0].toLowerCase() === 'all') {
+                                return 'all';
+                            }
+                            return 'amount';
+                        },
+                        getNumber: (name) => {
+                            if (name === 'amount') {
+                                return parseFloat(args[0]) || null;
+                            }
+                            return null;
+                        }
                     }
                 };
                 
