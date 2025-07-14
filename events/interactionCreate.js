@@ -620,7 +620,17 @@ async function handleSpecificButton(interaction, customId) {
                 ])
                 .setTimestamp();
             
-            await safeInteractionUpdate(interaction, { embeds: [embed], components: [] });
+            const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+            const dashboardButton = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('back_to_dashboard')
+                        .setLabel('Back to Dashboard')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🏦')
+                );
+            
+            await safeInteractionUpdate(interaction, { embeds: [embed], components: [dashboardButton] });
             return true;
         }
         
@@ -661,7 +671,17 @@ async function handleSpecificButton(interaction, customId) {
                 ])
                 .setTimestamp();
             
-            await safeInteractionUpdate(interaction, { embeds: [embed], components: [] });
+            const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+            const dashboardButton = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('back_to_dashboard')
+                        .setLabel('Back to Dashboard')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🏦')
+                );
+            
+            await safeInteractionUpdate(interaction, { embeds: [embed], components: [dashboardButton] });
             return true;
         }
         
@@ -763,6 +783,36 @@ async function handleSpecificButton(interaction, customId) {
                     { name: '🎯 Suggested Goals', value: '• Save 50,000 Vexium\n• Build emergency fund\n• Invest 25% of balance', inline: false },
                     { name: '📊 Progress', value: 'Use `/invest` and `/portfolio` to track progress', inline: false }
                 ])
+                .setTimestamp();
+            
+            const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+            const dashboardButton = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('back_to_dashboard')
+                        .setLabel('Back to Dashboard')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji('🏦')
+                );
+            
+            await safeInteractionUpdate(interaction, { embeds: [embed], components: [dashboardButton] });
+            return true;
+        }
+        
+        // Back to dashboard button
+        if (customId === 'back_to_dashboard') {
+            // Execute bankvisualization command to return to dashboard
+            const bankVisCommand = interaction.client.commands.get('bankvisualization');
+            if (bankVisCommand) {
+                await bankVisCommand.execute(interaction);
+                return true;
+            }
+            
+            // Fallback
+            const embed = new EmbedBuilder()
+                .setTitle('🏦 Banking Dashboard')
+                .setDescription('Use `/bankvisualization` to access the full banking dashboard.')
+                .setColor('#5865F2')
                 .setTimestamp();
             
             await safeInteractionUpdate(interaction, { embeds: [embed], components: [] });
