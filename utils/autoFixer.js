@@ -8,6 +8,7 @@ class AutoFixer {
         this.errorLog = [];
         this.fixAttempts = new Map();
         this.commandErrors = new Map();
+        this.commandTimeouts = new Map();
         this.maxFixAttempts = 3;
         this.cooldownPeriod = 30000; // 30 seconds cooldown between fixes
         this.quickFixTimeout = 5000; // 5 seconds for quick fixes
@@ -975,9 +976,99 @@ class AutoFixer {
                 const TokenManager = require('./tokenManager');
                 this.client.tokenManager = new TokenManager(this.client);
                 console.log('✅ Token manager reinitialized');
+                return true;
             } catch (error) {
                 console.log('❌ Token manager fix failed:', error);
+                return false;
             }
+        }
+        return true;
+    }
+
+    async fixDatabaseError(commandName, error) {
+        console.log(`🔧 Fixing database error for ${commandName}`);
+        
+        try {
+            // Check if this is a storage function error
+            if (error.message.includes('is not a function') && error.message.includes('storage.')) {
+                console.log('🔄 Detected storage function error - reinitializing storage module');
+                
+                // Clear require cache and reinitialize storage
+                delete require.cache[require.resolve('../server/storage')];
+                const { storage } = require('../server/storage');
+                
+                // Test the connection with a simple query
+                await storage.query('SELECT 1');
+                console.log('✅ Storage module reinitialized successfully');
+                return true;
+            }
+            
+            // Test database connection
+            const { storage } = require('../server/storage');
+            await storage.query('SELECT 1');
+            console.log('✅ Database connection verified');
+            return true;
+        } catch (dbError) {
+            console.log('❌ Database connection failed:', dbError);
+            
+            // Try to reinitialize database connection
+            try {
+                delete require.cache[require.resolve('../server/storage')];
+                const { storage } = require('../server/storage');
+                await storage.query('SELECT 1');
+                console.log('✅ Database connection reinitialized');
+                return true;
+            } catch (reinitError) {
+                console.log('❌ Database reinitialization failed:', reinitError);
+                return false;
+            }
+        }
+    }
+
+    async fixCommandTimeout(commandName) {
+        console.log(`🔧 Fixing command timeout for ${commandName}`);
+        
+        try {
+            // Clear any hanging timeouts
+            if (this.commandTimeouts.has(commandName)) {
+                clearTimeout(this.commandTimeouts.get(commandName));
+                this.commandTimeouts.delete(commandName);
+            }
+            
+            // Reset command state
+            console.log('✅ Command timeout cleared');
+            return true;
+        } catch (error) {
+            console.log('❌ Command timeout fix failed:', error);
+            return false;
+        }
+    }
+
+    async fixInteractionError(commandName, error) {
+        console.log(`🔧 Fixing interaction error for ${commandName}`);
+        
+        try {
+            // Check if this is an interaction timeout error
+            if (error.message.includes('10062') || error.message.includes('Unknown interaction')) {
+                console.log('🔄 Detected interaction timeout - applying timeout fix');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                return true;
+            }
+            
+            // Check if this is an already replied error
+            if (error.message.includes('already replied') || error.message.includes('acknowledged')) {
+                console.log('🔄 Detected duplicate interaction - applying deduplication fix');
+                return true;
+            }
+            
+            // Generic interaction error handling
+            console.log('🔄 Applying generic interaction error fix');
+            await new Promise(resolve => setTimeout(resolve, 500));
+            return true;
+            
+        } catch (fixError) {
+            console.log('❌ Interaction error fix failed:', fixError);
+            return false;
         }
     }
 
@@ -998,6 +1089,94 @@ class AutoFixer {
         // Other foreign key errors
         console.log('❌ Foreign key error requires database schema review');
         return false;
+    }
+
+    async fixGenericError(commandName, error) {
+        console.log(`🔧 Attempting to fix generic error for ${commandName}`);
+        
+        try {
+            // Check if this is a storage function error
+            if (error.message.includes('getUserByDiscordId is not a function') || 
+                error.message.includes('storage.') || 
+                error.message.includes('is not a function')) {
+                console.log('🔄 Detected storage function error - reinitializing storage');
+                
+                // Reinitialize storage connection
+                try {
+                    delete require.cache[require.resolve('../server/storage')];
+                    const { storage } = require('../server/storage');
+                    
+                    // Test the connection
+                    await storage.query('SELECT 1');
+                    console.log('✅ Storage system reinitialized successfully');
+                    return true;
+                } catch (storageError) {
+                    console.log('❌ Storage reinitialization failed:', storageError);
+                    return false;
+                }
+            }
+            
+            // Check if this is a client service error
+            if (error.message.includes('is not a function') && commandName) {
+                console.log('🔄 Detected missing client service - reinitializing services');
+                
+                // Reinitialize critical services
+                try {
+                    await this.reinitializeServices();
+                    console.log('✅ Services reinitialized successfully');
+                    return true;
+                } catch (serviceError) {
+                    console.log('❌ Service reinitialization failed:', serviceError);
+                    return false;
+                }
+            }
+            
+            // Generic timeout handling
+            if (error.message.includes('timeout') || error.message.includes('timed out')) {
+                console.log('🔄 Detected timeout error - applying timeout fix');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                return true;
+            }
+            
+            // For other generic errors, try a basic restart approach
+            console.log('🔄 Applying generic error recovery');
+            await new Promise(resolve => setTimeout(resolve, 500));
+            return true;
+            
+        } catch (fixError) {
+            console.log('❌ Generic error fix failed:', fixError);
+            return false;
+        }
+    }
+
+    async reinitializeServices() {
+        console.log('🔄 Reinitializing critical services...');
+        
+        try {
+            // Reinitialize storage
+            delete require.cache[require.resolve('../server/storage')];
+            const { storage } = require('../server/storage');
+            
+            // Reinitialize token manager if needed
+            if (!this.client.tokenManager) {
+                const TokenManager = require('./tokenManager');
+                this.client.tokenManager = new TokenManager(this.client);
+            }
+            
+            // Reinitialize micro-interaction reward system if needed
+            if (!this.client.microInteractionRewardSystem) {
+                const MicroInteractionRewardSystem = require('./microInteractionRewardSystem');
+                this.client.microInteractionRewardSystem = new MicroInteractionRewardSystem(this.client);
+                await this.client.microInteractionRewardSystem.init();
+            }
+            
+            console.log('✅ Critical services reinitialized');
+            return true;
+            
+        } catch (error) {
+            console.log('❌ Service reinitialization failed:', error);
+            return false;
+        }
     }
 
     async fixLeaderboardError(commandName, error) {

@@ -67,14 +67,25 @@ module.exports = {
         const subcommand = interaction.options.getSubcommand();
         const tatsuDesign = new TatsuDesignSystem(interaction.client);
 
-        // Get user from database
-        let user = await storage.getUserByDiscordId(interaction.user.id);
-        if (!user) {
-            user = await storage.createUser({
-                discordId: interaction.user.id,
-                username: interaction.user.username,
-                avatarUrl: interaction.user.displayAvatarURL()
+        // Get user from database with error handling
+        let user;
+        try {
+            const { storage } = require('../server/storage');
+            user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    avatarUrl: interaction.user.displayAvatarURL()
+                });
+            }
+        } catch (storageError) {
+            console.error('Storage error in leaderboards command:', storageError);
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: 'Database connection issue. Please try again in a moment.',
+                ephemeral: true
             });
+            return;
         }
 
         const socialTrading = interaction.client.socialTrading;
