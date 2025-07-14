@@ -118,20 +118,82 @@ async function handleProgressCheck(interaction, onboardingService) {
         });
     }
     
-    // Get user's badges for visualization
-    const badgesResult = await onboardingService.getUserBadges(interaction.user.id);
-    const earnedBadges = badgesResult.success ? badgesResult.badges : [];
+    // Get completed steps
+    const completedSteps = progressResult.progress.completedSteps || [];
+    const onboardingSteps = onboardingService.onboardingSteps;
     
-    // Create personalized progress visualization
-    const embed = onboardingService.visualization.createProgressVisualizationEmbed(
-        interaction.user.id, 
-        progressResult.progress, 
-        earnedBadges
+    // Create chronological progress display
+    const embed = new EmbedBuilder()
+        .setTitle('📋 Your Onboarding Journey')
+        .setDescription('Complete these tasks in order to become a Vexium expert!')
+        .setColor('#5865F2')
+        .setThumbnail(interaction.user.displayAvatarURL())
+        .setTimestamp();
+    
+    let progressText = '';
+    let nextStepFound = false;
+    let nextStepCommand = '';
+    
+    // Build chronological step display
+    for (let i = 0; i < onboardingSteps.length; i++) {
+        const step = onboardingSteps[i];
+        const isCompleted = completedSteps.includes(step.id);
+        const stepNumber = i + 1;
+        
+        if (isCompleted) {
+            progressText += `✅ **${stepNumber}. ${step.title}**\n`;
+            progressText += `   ${step.description}\n`;
+            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+        } else if (!nextStepFound) {
+            // This is the next step to complete
+            progressText += `🔄 **${stepNumber}. ${step.title}** ← *NEXT STEP*\n`;
+            progressText += `   ${step.description}\n`;
+            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+            nextStepFound = true;
+            nextStepCommand = getCommandForStep(step.id);
+        } else {
+            // Future step
+            progressText += `⏸️ **${stepNumber}. ${step.title}**\n`;
+            progressText += `   ${step.description}\n`;
+            progressText += `   *Reward: ${step.reward} Vexium*\n\n`;
+        }
+    }
+    
+    embed.setDescription(progressText);
+    
+    // Add progress summary
+    const completedCount = completedSteps.length;
+    const totalSteps = onboardingSteps.length;
+    const progressPercent = Math.round((completedCount / totalSteps) * 100);
+    
+    embed.addFields(
+        { name: '📊 Progress', value: `${completedCount}/${totalSteps} steps completed (${progressPercent}%)`, inline: true },
+        { name: '🎯 Next Action', value: nextStepCommand || 'All steps completed! 🎉', inline: true }
     );
+    
+    if (completedCount === totalSteps) {
+        embed.setColor('#57F287');
+        embed.addFields({ name: '🏆 Status', value: 'Onboarding Complete! Welcome to Vexium!', inline: false });
+    }
     
     await interaction.reply({
         embeds: [embed]
     });
+}
+
+// Helper function to get command for each step
+function getCommandForStep(stepId) {
+    const commandMap = {
+        'welcome': '`/onboarding start` (Already done!)',
+        'profile_setup': '`/profile create` - Set up your profile',
+        'daily_reward': '`/daily` - Claim your daily reward',
+        'work_experience': '`/work` - Complete your first work',
+        'bank_account': '`/acc` - Open your bank account',
+        'first_deposit': '`/deposit <amount>` - Make your first deposit',
+        'marketplace_visit': '`/marketplace` - Explore the marketplace',
+        'wallet_link': '`,linkwallet` - Link your Phantom wallet'
+    };
+    return commandMap[stepId] || 'Unknown step';
 }
 
 async function handleBadgeDisplay(interaction, onboardingService) {
