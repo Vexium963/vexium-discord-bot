@@ -1,0 +1,20 @@
+{
+  "timestamp": "2025-07-14T18:07:59.361Z",
+  "error": "this.fixGenericError is not a function",
+  "stack": "TypeError: this.fixGenericError is not a function\n    at AutoFixer.attemptCommandFix (/home/runner/workspace/utils/autoFixer.js:633:45)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:235:71)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:131:13)",
+  "context": {
+    "command": "onboarding",
+    "errorType": "AUTO_FIX_ERROR",
+    "attempted_fixes": 1,
+    "original_error": "SafeInteractionHandler is not defined",
+    "userId": "system",
+    "guildId": "system",
+    "timestamp": 1752516479361
+  },
+  "type": "TypeError",
+  "command": "onboarding",
+  "userId": "system",
+  "guildId": "system",
+  "attempted_fixes": 1,
+  "status": "UNRESOLVED"
+}

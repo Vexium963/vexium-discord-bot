@@ -1,0 +1,18 @@
+{
+  "timestamp": "2025-07-14T18:07:59.362Z",
+  "error": "SafeInteractionHandler is not defined",
+  "stack": "ReferenceError: SafeInteractionHandler is not defined\n    at Object.execute (/home/runner/workspace/commands/onboarding.js:52:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:210:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:131:13)",
+  "context": {
+    "command": "onboarding",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139",
+    "attempted_fixes": 0,
+    "timestamp": 1752516479360
+  },
+  "type": "ReferenceError",
+  "command": "onboarding",
+  "userId": "540958816863518750",
+  "guildId": "1393792700050047139",
+  "attempted_fixes": 0,
+  "status": "UNRESOLVED"
+}

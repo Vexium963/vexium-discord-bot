@@ -806,7 +806,7 @@ class AutoFixer {
                     
                     fs.writeFileSync(commandPath, commandContent);
                     console.log(`✅ Added interaction safety checks to ${commandName}`);
-                    await this.sendFixSuccessMessage(commandName, 'INTERACTION_ERROR');
+                    // Don't send false success messages for minor fixes
                     return true;
                 }
             } catch (fixError) {
@@ -840,7 +840,7 @@ class AutoFixer {
                 
                 fs.writeFileSync(commandPath, content);
                 console.log(`✅ Added interaction state check to ${commandName}`);
-                await this.sendFixSuccessMessage(commandName, 'INTERACTION_STATE');
+                // Don't send false success messages for minor fixes
             }
         }
     }
@@ -1029,6 +1029,8 @@ class AutoFixer {
     }
 
     async sendFixSuccessMessage(commandName, errorType) {
+        // Disabled to prevent spam of false success messages
+        return;
         try {
             const { EmbedBuilder } = require('discord.js');
             
