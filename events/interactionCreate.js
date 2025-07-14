@@ -882,6 +882,24 @@ async function handleWalletAddressModal(interaction) {
     const { EmbedBuilder } = require('discord.js');
     
     try {
+        // Check for active linking session
+        const session = interaction.client.linkingSessions.get(interaction.user.id);
+        if (!session) {
+            return await interaction.reply({
+                content: '❌ No active linking session found. Please start over by clicking the "Link Wallet" button.',
+                ephemeral: true
+            });
+        }
+
+        // Check if session is expired (10 minutes)
+        if (Date.now() - session.timestamp > 600000) {
+            interaction.client.linkingSessions.delete(interaction.user.id);
+            return await interaction.reply({
+                content: '❌ Linking session expired. Please start over by clicking the "Link Wallet" button.',
+                ephemeral: true
+            });
+        }
+
         // Validate wallet address format (Solana address is 32-44 characters)
         if (!walletAddress || walletAddress.length < 32 || walletAddress.length > 44) {
             return await interaction.reply({
@@ -920,6 +938,8 @@ async function handleWalletAddressModal(interaction) {
 
         // Check if wallet is already linked
         if (wallet.isLinked) {
+            // Clear the linking session
+            interaction.client.linkingSessions.delete(interaction.user.id);
             return await interaction.reply({
                 content: `❌ You already have a linked wallet: \`${wallet.phantomAddress}\``,
                 ephemeral: true
@@ -932,13 +952,16 @@ async function handleWalletAddressModal(interaction) {
             isLinked: true
         });
 
+        // Clear the linking session
+        interaction.client.linkingSessions.delete(interaction.user.id);
+
         const successEmbed = new EmbedBuilder()
             .setTitle('✅ Wallet Linked Successfully!')
             .setDescription('Your Phantom wallet has been successfully linked to your Vexium account!')
             .addFields(
                 { name: '🔗 Phantom Address', value: `\`${walletAddress}\``, inline: false },
-                { name: '💰 Current Balance', value: `${wallet.balance || '0'} VXM`, inline: true },
-                { name: '🎯 What\'s Next?', value: 'Use `/balance` to check your VXM balance\nUse `/help` to see all available commands', inline: false }
+                { name: '💰 Current Balance', value: `${wallet.balance || '0'} Vexium`, inline: true },
+                { name: '🎯 What\'s Next?', value: 'Use `/walletbalance` to check your Solana balance\nUse `/help` to see all available commands', inline: false }
             )
             .setColor('#00ff00')
             .setTimestamp();
@@ -1658,6 +1681,22 @@ async function handleWalletLinkButton(interaction) {
     const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
     
     try {
+        // Get user and create linking session
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.reply({
+                content: '❌ User not found. Please create an account first.',
+                ephemeral: true
+            });
+        }
+
+        // Create linking session
+        interaction.client.linkingSessions.set(interaction.user.id, {
+            userId: user.id,
+            timestamp: Date.now(),
+            stage: 'awaiting_address'
+        });
+
         const modal = new ModalBuilder()
             .setCustomId('wallet_address_modal')
             .setTitle('🔗 Link Phantom Wallet');
