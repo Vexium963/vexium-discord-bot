@@ -2,6 +2,129 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
 
+// User access control system
+async function checkUserAccess(userId, commandName) {
+    try {
+        // Always allow help and admin commands
+        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode'];
+        if (alwaysAllowed.includes(commandName)) {
+            return { allowed: true };
+        }
+        
+        // Check if user has started (has profile)
+        const user = await storage.getUserByDiscordId(userId);
+        if (!user) {
+            return {
+                allowed: false,
+                message: '🚫 You must first create your identity using `,start` before accessing Vexium features.'
+            };
+        }
+        
+        const profile = await storage.getProfile(user.id);
+        if (!profile) {
+            if (commandName === 'start') {
+                return { allowed: true };
+            }
+            return {
+                allowed: false,
+                message: '🚫 You must first create your identity using `,start` before accessing Vexium features.'
+            };
+        }
+        
+        // Check onboarding progress for progressive unlocking
+        const onboardingProgress = await storage.getOnboardingProgress(user.id);
+        const completedSteps = onboardingProgress ? (onboardingProgress.completedSteps || []) : [];
+        const isOnboardingComplete = onboardingProgress && onboardingProgress.completed;
+        
+        // Allow onboarding commands if profile exists
+        if (commandName === 'onboarding') {
+            return { allowed: true };
+        }
+        
+        // Progressive command unlocking based on onboarding steps
+        const commandUnlockMap = {
+            // Step 4: Daily rewards unlock
+            'daily': 'daily_reward',
+            // Step 5: Work commands unlock
+            'work': 'work_experience',
+            // Step 6: Banking commands unlock
+            'acc': 'bank_account',
+            'deposit': 'bank_account',
+            'withdraw': 'bank_account',
+            'bankvisualization': 'bank_account',
+            'interest': 'bank_account',
+            // Step 7: Deposit-related commands unlock
+            'dep': 'first_deposit',
+            'depall': 'first_deposit',
+            'loan': 'first_deposit',
+            'repay': 'first_deposit',
+            'invest': 'first_deposit',
+            'stake': 'first_deposit',
+            'investmentsell': 'first_deposit',
+            'stakesell': 'first_deposit',
+            // Step 8: Marketplace and advanced features unlock
+            'marketplace': 'marketplace_visit',
+            'rob': 'marketplace_visit',
+            'launder': 'marketplace_visit',
+            'slut': 'marketplace_visit',
+            'heist': 'marketplace_visit',
+            'steal': 'marketplace_visit',
+            'jail': 'marketplace_visit',
+            'leaderboard': 'marketplace_visit',
+            'leaderboards': 'marketplace_visit',
+            'market': 'marketplace_visit',
+            'realestate': 'marketplace_visit',
+            'portfolio': 'marketplace_visit',
+            'nft': 'marketplace_visit',
+            'nftmarketplace': 'marketplace_visit',
+            'treasury': 'marketplace_visit',
+            'economy': 'marketplace_visit',
+            'progression': 'marketplace_visit',
+            'badgeshowcase': 'marketplace_visit',
+            'badgedemo': 'marketplace_visit',
+            'estimate': 'marketplace_visit',
+            'hexcolor': 'marketplace_visit',
+            'createtoken': 'marketplace_visit',
+            'soundtest': 'marketplace_visit',
+            'demo': 'marketplace_visit',
+            'skeleton': 'marketplace_visit',
+            'purge': 'marketplace_visit',
+            'reset-onboarding': 'marketplace_visit'
+        };
+        
+        // Always allow wallet linking and profile commands
+        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile'];
+        if (alwaysAllowedAfterProfile.includes(commandName)) {
+            return { allowed: true };
+        }
+        
+        // Check if command requires specific onboarding step
+        const requiredStep = commandUnlockMap[commandName];
+        if (requiredStep) {
+            if (!completedSteps.includes(requiredStep)) {
+                const stepNames = {
+                    'daily_reward': 'daily rewards (Step 4)',
+                    'work_experience': 'work experience (Step 5)',
+                    'bank_account': 'bank account opening (Step 6)',
+                    'first_deposit': 'first deposit (Step 7)',
+                    'marketplace_visit': 'marketplace exploration (Step 8)'
+                };
+                
+                return {
+                    allowed: false,
+                    message: `🔒 This command unlocks after completing ${stepNames[requiredStep]}. Use \`,onboarding progress\` to see your next step.`
+                };
+            }
+        }
+        
+        return { allowed: true };
+        
+    } catch (error) {
+        console.error('Error checking user access:', error);
+        return { allowed: true }; // Default to allow if error
+    }
+}
+
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
@@ -48,6 +171,15 @@ async function handleSlashCommand(interaction) {
             
             return await interaction.reply({
                 content: `⏰ You're being rate limited. Please wait ${timeLeftSeconds} seconds before using commands again.`,
+                ephemeral: true
+            });
+        }
+        
+        // Check user progress and restrict access based on completion
+        const userAccessResult = await checkUserAccess(interaction.user.id, commandName);
+        if (!userAccessResult.allowed) {
+            return await interaction.reply({
+                content: userAccessResult.message,
                 ephemeral: true
             });
         }
@@ -1410,8 +1542,8 @@ async function handleCompleteIdentity(interaction) {
                 { name: '✅ Age', value: userSession.age.toString(), inline: true },
                 { name: '✅ Gender', value: userSession.gender, inline: true },
                 { name: '✅ Race/Ethnicity', value: userSession.race, inline: true },
-                { name: '💰 Starting Balance', value: '0 VXM', inline: true },
-                { name: '🎯 Next Steps', value: 'Use `,linkwallet` to connect your Phantom wallet\nUse `,help` to see all available commands' }
+                { name: '💰 Starting Balance', value: '0 Vexium', inline: true },
+                { name: '🎯 Next Steps', value: 'Start your onboarding journey to unlock economy features!' }
             )
             .setColor('#00ff00')
             .setTimestamp();
@@ -1419,6 +1551,29 @@ async function handleCompleteIdentity(interaction) {
         await interaction.reply({ 
             embeds: [completedEmbed]
         });
+
+        // Send onboarding prompt after 2 seconds
+        setTimeout(async () => {
+            try {
+                const onboardingEmbed = new EmbedBuilder()
+                    .setTitle('🚀 Ready to Start Your Vexium Journey?')
+                    .setDescription('Now that your identity is verified, let\'s get you started with Vexium!')
+                    .addFields(
+                        { name: '📋 What\'s Next?', value: 'Complete your onboarding to unlock economy commands step by step', inline: false },
+                        { name: '💡 How it Works', value: 'Each onboarding step unlocks new features:\n• Daily rewards\n• Work system\n• Banking features\n• Marketplace access', inline: false },
+                        { name: '🎯 Get Started', value: 'Use `,onboarding start` to begin your journey!', inline: false }
+                    )
+                    .setColor('#5865F2')
+                    .setThumbnail(interaction.user.displayAvatarURL())
+                    .setTimestamp();
+
+                await interaction.followUp({
+                    embeds: [onboardingEmbed]
+                });
+            } catch (error) {
+                console.error('Error sending onboarding prompt:', error);
+            }
+        }, 2000);
 
         // Close ticket after 10 seconds
         setTimeout(async () => {

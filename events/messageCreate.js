@@ -2,6 +2,129 @@ const { EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
 
+// Import the access control function from interactionCreate.js
+async function checkUserAccess(userId, commandName) {
+    try {
+        // Always allow help and admin commands
+        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode'];
+        if (alwaysAllowed.includes(commandName)) {
+            return { allowed: true };
+        }
+        
+        // Check if user has started (has profile)
+        const user = await storage.getUserByDiscordId(userId);
+        if (!user) {
+            return {
+                allowed: false,
+                message: '🚫 You must first create your identity using `,start` before accessing Vexium features.'
+            };
+        }
+        
+        const profile = await storage.getProfile(user.id);
+        if (!profile) {
+            if (commandName === 'start') {
+                return { allowed: true };
+            }
+            return {
+                allowed: false,
+                message: '🚫 You must first create your identity using `,start` before accessing Vexium features.'
+            };
+        }
+        
+        // Check onboarding progress for progressive unlocking
+        const onboardingProgress = await storage.getOnboardingProgress(user.id);
+        const completedSteps = onboardingProgress ? (onboardingProgress.completedSteps || []) : [];
+        const isOnboardingComplete = onboardingProgress && onboardingProgress.completed;
+        
+        // Allow onboarding commands if profile exists
+        if (commandName === 'onboarding') {
+            return { allowed: true };
+        }
+        
+        // Progressive command unlocking based on onboarding steps
+        const commandUnlockMap = {
+            // Step 4: Daily rewards unlock
+            'daily': 'daily_reward',
+            // Step 5: Work commands unlock
+            'work': 'work_experience',
+            // Step 6: Banking commands unlock
+            'acc': 'bank_account',
+            'deposit': 'bank_account',
+            'withdraw': 'bank_account',
+            'bankvisualization': 'bank_account',
+            'interest': 'bank_account',
+            // Step 7: Deposit-related commands unlock
+            'dep': 'first_deposit',
+            'depall': 'first_deposit',
+            'loan': 'first_deposit',
+            'repay': 'first_deposit',
+            'invest': 'first_deposit',
+            'stake': 'first_deposit',
+            'investmentsell': 'first_deposit',
+            'stakesell': 'first_deposit',
+            // Step 8: Marketplace and advanced features unlock
+            'marketplace': 'marketplace_visit',
+            'rob': 'marketplace_visit',
+            'launder': 'marketplace_visit',
+            'slut': 'marketplace_visit',
+            'heist': 'marketplace_visit',
+            'steal': 'marketplace_visit',
+            'jail': 'marketplace_visit',
+            'leaderboard': 'marketplace_visit',
+            'leaderboards': 'marketplace_visit',
+            'market': 'marketplace_visit',
+            'realestate': 'marketplace_visit',
+            'portfolio': 'marketplace_visit',
+            'nft': 'marketplace_visit',
+            'nftmarketplace': 'marketplace_visit',
+            'treasury': 'marketplace_visit',
+            'economy': 'marketplace_visit',
+            'progression': 'marketplace_visit',
+            'badgeshowcase': 'marketplace_visit',
+            'badgedemo': 'marketplace_visit',
+            'estimate': 'marketplace_visit',
+            'hexcolor': 'marketplace_visit',
+            'createtoken': 'marketplace_visit',
+            'soundtest': 'marketplace_visit',
+            'demo': 'marketplace_visit',
+            'skeleton': 'marketplace_visit',
+            'purge': 'marketplace_visit',
+            'reset-onboarding': 'marketplace_visit'
+        };
+        
+        // Always allow wallet linking and profile commands
+        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile'];
+        if (alwaysAllowedAfterProfile.includes(commandName)) {
+            return { allowed: true };
+        }
+        
+        // Check if command requires specific onboarding step
+        const requiredStep = commandUnlockMap[commandName];
+        if (requiredStep) {
+            if (!completedSteps.includes(requiredStep)) {
+                const stepNames = {
+                    'daily_reward': 'daily rewards (Step 4)',
+                    'work_experience': 'work experience (Step 5)',
+                    'bank_account': 'bank account opening (Step 6)',
+                    'first_deposit': 'first deposit (Step 7)',
+                    'marketplace_visit': 'marketplace exploration (Step 8)'
+                };
+                
+                return {
+                    allowed: false,
+                    message: `🔒 This command unlocks after completing ${stepNames[requiredStep]}. Use \`,onboarding progress\` to see your next step.`
+                };
+            }
+        }
+        
+        return { allowed: true };
+        
+    } catch (error) {
+        console.error('Error checking user access:', error);
+        return { allowed: true }; // Default to allow if error
+    }
+}
+
 module.exports = {
     name: 'messageCreate',
     async execute(message) {
@@ -90,6 +213,12 @@ async function handleGuildMessage(message) {
     // Check rate limiting
     if (!rateLimiter.isAllowed(userId, 'command')) {
         return await message.reply('⏰ You are being rate limited. Please wait before using another command.');
+    }
+    
+    // Check user access for prefix commands
+    const userAccessResult = await checkUserAccess(userId, commandName);
+    if (!userAccessResult.allowed) {
+        return await message.reply(userAccessResult.message);
     }
     
     try {

@@ -78,31 +78,26 @@ module.exports = {
                 status: 'open'
             });
 
-            // Create welcome embed for ticket
+            // Create simple welcome embed for ticket
             const welcomeEmbed = new EmbedBuilder()
-                .setTitle('🎫 Welcome to Your Identity Verification Ticket')
-                .setDescription('This is your private verification channel. Click the button below to start creating your identity.')
+                .setTitle('🆔 Create Your Vexium Identity')
+                .setDescription('Welcome to Vexium! Let\'s set up your profile in just a few steps.')
                 .addFields(
-                    { name: '📋 What You\'ll Provide', value: '• Full Name\n• Age\n• Gender\n• Race/Ethnicity\n• Location', inline: false },
-                    { name: '👛 After Verification', value: 'You can link your Phantom wallet using `,linkwallet`', inline: false },
-                    { name: '🔒 Privacy', value: 'This channel is private and secure', inline: false }
+                    { name: '📝 Quick Setup', value: 'We\'ll collect basic info to create your profile', inline: false },
+                    { name: '🔒 Private Channel', value: 'This is your secure verification space', inline: false }
                 )
-                .setColor('#9945ff')
+                .setColor('#5865F2')
+                .setThumbnail(interaction.user.displayAvatarURL())
                 .setTimestamp();
 
-            // Create action button
+            // Create simplified action button
             const actionRow = new ActionRowBuilder()
                 .addComponents(
                     new ButtonBuilder()
                         .setCustomId('create_identity')
-                        .setLabel('Create Your Identity')
+                        .setLabel('Get Started')
                         .setStyle(ButtonStyle.Primary)
-                        .setEmoji('🆔'),
-                    new ButtonBuilder()
-                        .setCustomId('close_ticket')
-                        .setLabel('Close Ticket')
-                        .setStyle(ButtonStyle.Danger)
-                        .setEmoji('❌')
+                        .setEmoji('🚀')
                 );
 
             // Send welcome message to ticket channel
@@ -114,7 +109,7 @@ module.exports = {
 
             // Reply to user with ticket link
             await interaction.reply({
-                content: `🎫 Your identity verification ticket has been created! Continue in ${ticketChannel}`,
+                content: `🚀 Your verification channel has been created! Continue in ${ticketChannel}`,
                 ephemeral: true
             });
 

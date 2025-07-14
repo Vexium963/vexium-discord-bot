@@ -406,6 +406,11 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Logical Flow**: Updated onboarding sequence to wallet → welcome → profile → daily → work → banking → deposit → marketplace
 - **Prerequisites Flow**: Restructured onboarding to welcome → profile → wallet linking, with token rewards starting only after wallet connection
 - **No Early Rewards**: Steps 1-2 (welcome, profile) have no Vexium rewards, rewards begin at step 3 (wallet linking) to encourage proper setup
+- **Progressive Command Unlocking**: Implemented step-by-step feature unlocking system where economy commands unlock as users complete onboarding tasks
+- **Guided Learning Experience**: Users must complete `,start` first, then onboarding steps progressively unlock: daily → work → banking → deposits → marketplace
+- **Access Control System**: Comprehensive user access validation in both slash and prefix command handlers preventing premature feature access
+- **Step-Based Unlocking**: Step 4 unlocks daily, Step 5 unlocks work, Step 6 unlocks banking, Step 7 unlocks deposits/loans, Step 8 unlocks marketplace/advanced features
+- **Onboarding Prompt**: After identity verification, users receive automatic prompt to start onboarding journey with clear explanation of progressive unlocks
 
 ### July 14, 2025 - Comprehensive Marketplace Security & Escrow System
 - **Fraud Prevention System**: Implemented comprehensive marketplace security service to prevent scamming and protect users
