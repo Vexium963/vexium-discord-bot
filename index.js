@@ -1,6 +1,6 @@
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
-const { readdirSync } = require('fs');
-const { join } = require('path');
+const fs = require('fs');
+const path = require('path');
+const { Client, Collection, GatewayIntentBits, Partials } = require('discord.js');
 require('dotenv').config();
 
 const client = new Client({
@@ -10,7 +10,8 @@ const client = new Client({
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.DirectMessages
-    ]
+    ],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
 });
 
 // Initialize collections
@@ -23,15 +24,19 @@ client.deletionSessions = new Collection();
 // Set bot prefix
 client.prefix = ',';
 
-// Load commands
-const commandFiles = readdirSync('./commands').filter(file => file.endsWith('.js'));
+// Load Slash Commands from /commands/
+const commandsPath = path.join(__dirname, 'commands');
+const commandFiles = fs.readdirSync(commandsPath).filter(file => file.endsWith('.js'));
+
 for (const file of commandFiles) {
     const command = require(`./commands/${file}`);
-    client.commands.set(command.data.name, command);
+    if (command.data && command.execute) {
+        client.commands.set(command.data.name, command);
+    }
 }
 
 // Load events
-const eventFiles = readdirSync('./events').filter(file => file.endsWith('.js'));
+const eventFiles = fs.readdirSync('./events').filter(file => file.endsWith('.js'));
 for (const file of eventFiles) {
     const event = require(`./events/${file}`);
     if (event.once) {
@@ -40,6 +45,53 @@ for (const file of eventFiles) {
         client.on(event.name, (...args) => event.execute(...args));
     }
 }
+
+// Handle Slash Command Execution
+client.on('interactionCreate', async interaction => {
+    if (!interaction.isChatInputCommand()) return;
+
+    const command = client.commands.get(interaction.commandName);
+    if (!command) return;
+
+    try {
+        await command.execute(interaction);
+    } catch (error) {
+        console.error(error);
+        await interaction.reply({ content: '❌ There was an error executing this command.', ephemeral: true });
+    }
+});
+
+// Handle Button, Modal, and Select Menu Logic for Custom Profile Support
+client.on('interactionCreate', async interaction => {
+    const { customId, user, client } = interaction;
+
+    if (interaction.isButton()) {
+        if (customId === 'confirm_account_deletion') {
+            const session = client.deletionSessions?.get(user.id);
+            if (!session) return interaction.reply({ content: '❌ Session expired.', ephemeral: true });
+
+            const { storage } = require('./server/storage');
+            await storage.deleteAllUserData(session.userId);
+            client.deletionSessions.delete(user.id);
+            return interaction.reply({ content: '✅ Account deleted.', ephemeral: true });
+        }
+
+        if (customId === 'cancel_account_deletion') {
+            client.deletionSessions?.delete(user.id);
+            return interaction.reply({ content: '❌ Deletion canceled.', ephemeral: true });
+        }
+
+        // You can add more customId checks here for customize buttons, etc.
+    }
+
+    if (interaction.isStringSelectMenu()) {
+        // Handle things like theme selection menus
+    }
+
+    if (interaction.isModalSubmit()) {
+        // Handle profile modals like 'create_profile_modal', 'edit_profile_modal'
+    }
+});
 
 // Initialize NFT Handler
 const NFTHandler = require('./handlers/nftHandler');

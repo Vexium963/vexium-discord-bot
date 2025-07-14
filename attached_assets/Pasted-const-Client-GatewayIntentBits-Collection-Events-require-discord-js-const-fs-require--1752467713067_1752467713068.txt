@@ -1,0 +1,87 @@
+const { Client, GatewayIntentBits, Collection, Events } = require('discord.js');
+const fs = require('fs');
+const path = require('path');
+require('dotenv').config();
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+client.commands = new Collection();
+const commandsPath = path.join(__dirname, 'commands');
+const commandFiles = fs.readdirSync(commandsPath).filter(file => file.endsWith('.js'));
+
+// Load commands
+for (const file of commandFiles) {
+    const filePath = path.join(commandsPath, file);
+    const command = require(filePath);
+    if ('data' in command && 'execute' in command) {
+        client.commands.set(command.data.name, command);
+    } else {
+        console.warn(`[WARNING] The command at ${filePath} is missing "data" or "execute".`);
+    }
+}
+
+client.once(Events.ClientReady, () => {
+    console.log(`✅ Logged in as ${client.user.tag}`);
+});
+
+// Interaction handler
+client.on(Events.InteractionCreate, async interaction => {
+    try {
+        // Slash commands
+        if (interaction.isChatInputCommand()) {
+            const command = client.commands.get(interaction.commandName);
+            if (!command) return;
+            await command.execute(interaction);
+        }
+
+        // Button interactions
+        else if (interaction.isButton()) {
+            switch (interaction.customId) {
+                case 'confirm_account_deletion':
+                    // Deletion confirmation logic here (optional: move to separate handler file)
+                    interaction.reply({ content: '✅ Account deletion confirmed (handle this in logic).', ephemeral: true });
+                    break;
+                case 'cancel_account_deletion':
+                    interaction.reply({ content: '❌ Account deletion cancelled.', ephemeral: true });
+                    break;
+                case 'customize_theme':
+                case 'customize_color':
+                case 'customize_title':
+                case 'customize_status':
+                case 'settings_privacy':
+                case 'settings_display':
+                case 'settings_social':
+                case 'badge_display':
+                case 'badge_progress':
+                    interaction.reply({ content: `🛠️ This button requires a handler in your logic (${interaction.customId}).`, ephemeral: true });
+                    break;
+            }
+        }
+
+        // Modal submissions
+        else if (interaction.isModalSubmit()) {
+            if (interaction.customId === 'create_profile_modal') {
+                interaction.reply({ content: '📋 Create profile modal submitted (add logic).', ephemeral: true });
+            } else if (interaction.customId === 'edit_profile_modal') {
+                interaction.reply({ content: '✏️ Edit profile modal submitted (add logic).', ephemeral: true });
+            }
+        }
+
+        // Select menu interactions
+        else if (interaction.isStringSelectMenu()) {
+            if (interaction.customId === 'theme_select') {
+                const selectedTheme = interaction.values[0];
+                interaction.reply({ content: `🎨 Theme selected: ${selectedTheme} (handle saving it in DB).`, ephemeral: true });
+            }
+        }
+    } catch (error) {
+        console.error('❌ Error handling interaction:', error);
+        if (interaction.replied || interaction.deferred) {
+            await interaction.followUp({ content: 'An error occurred while processing this interaction.', ephemeral: true });
+        } else {
+            await interaction.reply({ content: 'An error occurred while processing this interaction.', ephemeral: true });
+        }
+    }
+});
+
+client.login(process.env.TOKEN);
