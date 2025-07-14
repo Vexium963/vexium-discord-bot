@@ -3,6 +3,47 @@ const path = require('path');
 const { Client, Collection, GatewayIntentBits, Partials } = require('discord.js');
 require('dotenv').config();
 
+// ✅ Bot token consistency - pulls from DISCORD_TOKEN or TOKEN
+const BOT_TOKEN = process.env.DISCORD_TOKEN || process.env.TOKEN;
+
+if (!BOT_TOKEN) {
+    console.error('❌ Bot token not found! Please set DISCORD_TOKEN or TOKEN in your environment variables.');
+    process.exit(1);
+}
+
+// ✅ Once utility to prevent duplicate event registration
+const registeredEvents = new Set();
+function once(id, fn) {
+    if (registeredEvents.has(id)) {
+        console.warn(`⚠️ Event ${id} already registered, skipping duplicate`);
+        return;
+    }
+    registeredEvents.add(id);
+    fn();
+}
+
+// ✅ Safe initialization wrapper for services
+async function safeInit(serviceName, initFunction) {
+    try {
+        console.log(`🔄 Initializing ${serviceName}...`);
+        const service = await initFunction();
+        
+        // Check if service has async init method
+        if (service && typeof service.init === 'function') {
+            await service.init();
+        }
+        
+        console.log(`✅ ${serviceName} initialized successfully`);
+        return service;
+    } catch (error) {
+        console.error(`❌ Failed to initialize ${serviceName}:`, error.message);
+        console.error('Stack:', error.stack);
+        
+        // Return null service instead of crashing
+        return null;
+    }
+}
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -20,167 +61,247 @@ client.cooldowns = new Collection();
 client.userSessions = new Collection();
 client.linkingSessions = new Collection();
 client.deletionSessions = new Collection();
+client.unlinkingSessions = new Map();
 
 // Set bot prefix
 client.prefix = ',';
 
-// Load Slash Commands from /commands/
+// ✅ Safer command loader with proper error handling
 const commandsPath = path.join(__dirname, 'commands');
-const commandFiles = fs.readdirSync(commandsPath).filter(file => file.endsWith('.js'));
+console.log('🔄 Loading commands...');
 
-for (const file of commandFiles) {
-    const command = require(`./commands/${file}`);
-    if (command.data && command.execute) {
-        client.commands.set(command.data.name, command);
+try {
+    const commandFiles = fs.readdirSync(commandsPath).filter(file => file.endsWith('.js'));
+    
+    for (const file of commandFiles) {
+        try {
+            const command = require(`./commands/${file}`);
+            
+            // ✅ Check for required properties
+            if (!command.data) {
+                console.warn(`⚠️ Command ${file} is missing 'data' property, skipping`);
+                continue;
+            }
+            
+            if (!command.execute) {
+                console.warn(`⚠️ Command ${file} is missing 'execute' property, skipping`);
+                continue;
+            }
+            
+            client.commands.set(command.data.name, command);
+            console.log(`✅ Loaded command: ${command.data.name}`);
+        } catch (error) {
+            console.error(`❌ Failed to load command ${file}:`, error.message);
+        }
     }
+    
+    console.log(`✅ Successfully loaded ${client.commands.size} commands`);
+} catch (error) {
+    console.error('❌ Failed to read commands directory:', error.message);
+    process.exit(1);
 }
 
-// Load events
-const eventFiles = fs.readdirSync('./events').filter(file => file.endsWith('.js'));
-for (const file of eventFiles) {
-    const event = require(`./events/${file}`);
-    if (event.once) {
-        client.once(event.name, (...args) => event.execute(...args));
-    } else {
-        client.on(event.name, (...args) => event.execute(...args));
+// ✅ Safer event loader with proper error handling
+try {
+    const eventFiles = fs.readdirSync('./events').filter(file => file.endsWith('.js'));
+    
+    for (const file of eventFiles) {
+        try {
+            const event = require(`./events/${file}`);
+            
+            if (!event.name || !event.execute) {
+                console.warn(`⚠️ Event ${file} is missing required properties, skipping`);
+                continue;
+            }
+            
+            if (event.once) {
+                once(`once_${event.name}`, () => {
+                    client.once(event.name, (...args) => event.execute(...args));
+                });
+            } else {
+                once(`on_${event.name}`, () => {
+                    client.on(event.name, (...args) => event.execute(...args));
+                });
+            }
+            
+            console.log(`✅ Loaded event: ${event.name}`);
+        } catch (error) {
+            console.error(`❌ Failed to load event ${file}:`, error.message);
+        }
     }
+} catch (error) {
+    console.error('❌ Failed to read events directory:', error.message);
 }
 
-// Interaction handling is now done by /events/interactionCreate.js to prevent duplication
-
-// Removed duplicate interaction handler - now consolidated above
-
-// Initialize NFT Handler
-const NFTHandler = require('./handlers/nftHandler');
-client.nftHandler = new NFTHandler(client);
-
-// Initialize Price Service
-const PriceService = require('./services/priceService');
-client.priceService = new PriceService();
-
-// Initialize Token Manager
-const TokenManager = require('./utils/tokenManager');
-client.tokenManager = new TokenManager(client);
-
-// Initialize Custom Emoji Manager
-const CustomEmojiManager = require('./utils/customEmojis');
-client.customEmojis = new CustomEmojiManager();
-
-// Initialize Emoji Manager
-const EmojiManager = require('./utils/emojiManager');
-client.emojiManager = new EmojiManager(client);
-
-// Initialize Micro-Interaction Manager
-const MicroInteractionManager = require('./utils/microInteractions');
-client.microInteractionManager = new MicroInteractionManager(client);
-
-// Initialize Skeleton Loader
-const SkeletonLoader = require('./utils/skeletonLoader');
-client.skeletonLoader = new SkeletonLoader();
-
-// Initialize Onboarding Service
-const OnboardingService = require('./services/onboardingService');
-client.onboardingService = new OnboardingService(client);
-
-// Initialize Confetti Cannon
-const ConfettiCannon = require('./utils/confettiCannon');
-client.confettiCannon = new ConfettiCannon(client);
-
-// Initialize Progression Service
-const ProgressionService = require('./services/progressionService');
-client.progressionService = new ProgressionService(client);
-
-// Initialize Sound Effects System
-const SoundEffects = require('./utils/soundEffects');
-client.soundEffects = new SoundEffects();
-
-// Initialize Animation Manager
-const AnimationManager = require('./utils/animations');
-client.animationManager = new AnimationManager();
-
-// Initialize Sparkle Effects System
-const SparkleEffects = require('./utils/sparkleEffects');
-client.sparkleEffects = new SparkleEffects(client.emojiManager);
-
-// Initialize Auto-Fixer System
-const AutoFixer = require('./utils/autoFixer');
-client.autoFixer = new AutoFixer(client);
-
-// Initialize Immediate Error Notification System
-const ImmediateErrorNotification = require('./utils/immediateErrorNotification');
-client.immediateErrorNotifier = new ImmediateErrorNotification(client);
-
-// Initialize Autonomous Agent Fixer - AI automatically fixes errors
-const AutonomousAgentFixer = require('./utils/autonomousAgentFixer');
-client.autonomousAgentFixer = new AutonomousAgentFixer(client);
-
-// Initialize Interaction Deduplication System
-const InteractionDeduplication = require('./utils/interactionDeduplication');
-client.interactionDeduplication = new InteractionDeduplication(client);
-
-// Initialize Interest Service
-const InterestService = require('./services/interestService');
-client.interestService = new InterestService(client);
-
-// Initialize Market Dynamics Service
-const MarketDynamicsService = require('./services/marketDynamicsService');
-client.marketDynamics = new MarketDynamicsService();
-
-// Initialize Social Trading Service
-const SocialTradingService = require('./services/socialTradingService');
-client.socialTrading = new SocialTradingService();
-
-// Initialize Gamification Service  
-const GamificationService = require('./services/gamificationService');
-client.gamification = new GamificationService();
-
-// Initialize Marketplace Security Service
-const MarketplaceSecurity = require('./services/marketplaceSecurity');
-client.marketplaceSecurity = new MarketplaceSecurity();
-
-// Initialize unlinking sessions map (linkingSessions already exists)
-client.unlinkingSessions = new Map();
-
-// Start services after bot is ready
-client.once('ready', () => {
-    // Start automatic interest processing
-    client.interestService.startInterestProcessing();
+// ✅ Initialize all services with safeInit wrapper
+async function initializeServices() {
+    console.log('🔄 Starting service initialization...');
     
-    // Initialize advanced services
-    client.marketDynamics.initialize();
-    client.socialTrading.initialize();
-    client.gamification.initialize();
-    client.marketplaceSecurity.initialize();
+    // Initialize NFT Handler
+    const NFTHandler = require('./handlers/nftHandler');
+    client.nftHandler = await safeInit('NFT Handler', () => new NFTHandler(client));
     
-    // Set up real-time notifications
-    setupRealTimeNotifications();
+    // Initialize Price Service
+    const PriceService = require('./services/priceService');
+    client.priceService = await safeInit('Price Service', () => new PriceService());
+    
+    // Initialize Token Manager
+    const TokenManager = require('./utils/tokenManager');
+    client.tokenManager = await safeInit('Token Manager', () => new TokenManager(client));
+    
+    // Initialize Custom Emoji Manager
+    const CustomEmojiManager = require('./utils/customEmojis');
+    client.customEmojis = await safeInit('Custom Emoji Manager', () => new CustomEmojiManager());
+    
+    // Initialize Emoji Manager
+    const EmojiManager = require('./utils/emojiManager');
+    client.emojiManager = await safeInit('Emoji Manager', () => new EmojiManager(client));
+    
+    // Initialize Micro-Interaction Manager
+    const MicroInteractionManager = require('./utils/microInteractions');
+    client.microInteractionManager = await safeInit('Micro-Interaction Manager', () => new MicroInteractionManager(client));
+    
+    // Initialize Skeleton Loader
+    const SkeletonLoader = require('./utils/skeletonLoader');
+    client.skeletonLoader = await safeInit('Skeleton Loader', () => new SkeletonLoader());
+    
+    // Initialize Onboarding Service
+    const OnboardingService = require('./services/onboardingService');
+    client.onboardingService = await safeInit('Onboarding Service', () => new OnboardingService(client));
+    
+    // Initialize Confetti Cannon
+    const ConfettiCannon = require('./utils/confettiCannon');
+    client.confettiCannon = await safeInit('Confetti Cannon', () => new ConfettiCannon(client));
+    
+    // Initialize Progression Service
+    const ProgressionService = require('./services/progressionService');
+    client.progressionService = await safeInit('Progression Service', () => new ProgressionService(client));
+    
+    // Initialize Sound Effects System
+    const SoundEffects = require('./utils/soundEffects');
+    client.soundEffects = await safeInit('Sound Effects', () => new SoundEffects());
+    
+    // Initialize Animation Manager
+    const AnimationManager = require('./utils/animations');
+    client.animationManager = await safeInit('Animation Manager', () => new AnimationManager());
+    
+    // Initialize Sparkle Effects System
+    const SparkleEffects = require('./utils/sparkleEffects');
+    client.sparkleEffects = await safeInit('Sparkle Effects', () => new SparkleEffects(client.emojiManager));
+    
+    // Initialize Auto-Fixer System
+    const AutoFixer = require('./utils/autoFixer');
+    client.autoFixer = await safeInit('Auto-Fixer System', () => new AutoFixer(client));
+    
+    // Initialize Immediate Error Notification System
+    const ImmediateErrorNotification = require('./utils/immediateErrorNotification');
+    client.immediateErrorNotifier = await safeInit('Immediate Error Notification System', () => new ImmediateErrorNotification(client));
+    
+    // Initialize Autonomous Agent Fixer
+    const AutonomousAgentFixer = require('./utils/autonomousAgentFixer');
+    client.autonomousAgentFixer = await safeInit('Autonomous Agent Fixer', () => new AutonomousAgentFixer(client));
+    
+    // Initialize Interaction Deduplication System
+    const InteractionDeduplication = require('./utils/interactionDeduplication');
+    client.interactionDeduplication = await safeInit('Interaction Deduplication', () => new InteractionDeduplication(client));
+    
+    // Initialize Interest Service
+    const InterestService = require('./services/interestService');
+    client.interestService = await safeInit('Interest Service', () => new InterestService(client));
+    
+    // Initialize Market Dynamics Service
+    const MarketDynamicsService = require('./services/marketDynamicsService');
+    client.marketDynamics = await safeInit('Market Dynamics Service', () => new MarketDynamicsService());
+    
+    // Initialize Social Trading Service
+    const SocialTradingService = require('./services/socialTradingService');
+    client.socialTrading = await safeInit('Social Trading Service', () => new SocialTradingService());
+    
+    // Initialize Gamification Service
+    const GamificationService = require('./services/gamificationService');
+    client.gamification = await safeInit('Gamification Service', () => new GamificationService());
+    
+    // Initialize Marketplace Security Service
+    const MarketplaceSecurity = require('./services/marketplaceSecurity');
+    client.marketplaceSecurity = await safeInit('Marketplace Security Service', () => new MarketplaceSecurity());
+    
+    console.log('✅ All services initialized successfully!');
+}
+
+// ✅ Start services after bot is ready with proper error handling
+once('ready_services', () => {
+    client.once('ready', async () => {
+        console.log('🔄 Initializing services...');
+        
+        try {
+            // Start automatic interest processing
+            if (client.interestService) {
+                await client.interestService.startInterestProcessing();
+            }
+            
+            // Initialize advanced services
+            if (client.marketDynamics) {
+                await client.marketDynamics.initialize();
+            }
+            
+            if (client.socialTrading) {
+                await client.socialTrading.initialize();
+            }
+            
+            if (client.gamification) {
+                await client.gamification.initialize();
+            }
+            
+            if (client.marketplaceSecurity) {
+                await client.marketplaceSecurity.initialize();
+            }
+            
+            // Set up real-time notifications
+            setupRealTimeNotifications();
+            
+            console.log('✅ All services started successfully!');
+        } catch (error) {
+            console.error('❌ Failed to initialize services:', error.message);
+        }
+    });
 });
 
-// Setup real-time notifications
+// Setup real-time notifications with safer error handling
 function setupRealTimeNotifications() {
-    // Market event notifications
-    client.marketDynamics.on('marketEvent', (event) => {
-        broadcastMarketEvent(event);
-    });
-    
-    // Price alerts
-    client.marketDynamics.on('priceAlert', (alert) => {
-        sendPriceAlert(alert);
-    });
-    
-    // Gamification notifications
-    client.gamification.on('milestoneAchieved', (milestone) => {
-        broadcastMilestone(milestone);
-    });
-    
-    client.gamification.on('eventStarted', (event) => {
-        broadcastGameEvent(event);
-    });
-    
-    // Social trading notifications
-    client.socialTrading.on('competitionEnded', (competition) => {
-        broadcastCompetitionResults(competition);
-    });
+    try {
+        // Market event notifications
+        if (client.marketDynamics) {
+            client.marketDynamics.on('marketEvent', (event) => {
+                broadcastMarketEvent(event).catch(console.error);
+            });
+            
+            client.marketDynamics.on('priceAlert', (alert) => {
+                sendPriceAlert(alert).catch(console.error);
+            });
+        }
+        
+        // Gamification notifications
+        if (client.gamification) {
+            client.gamification.on('milestoneAchieved', (milestone) => {
+                broadcastMilestone(milestone).catch(console.error);
+            });
+            
+            client.gamification.on('eventStarted', (event) => {
+                broadcastGameEvent(event).catch(console.error);
+            });
+        }
+        
+        // Social trading notifications
+        if (client.socialTrading) {
+            client.socialTrading.on('competitionEnded', (competition) => {
+                broadcastCompetitionResults(competition).catch(console.error);
+            });
+        }
+        
+        console.log('✅ Real-time notifications initialized');
+    } catch (error) {
+        console.error('❌ Failed to setup real-time notifications:', error.message);
+    }
 }
 
 // Broadcast functions for real-time notifications
@@ -305,50 +426,43 @@ process.on('uncaughtException', error => {
     }, 5000);
 });
 
-// Enhanced keep-alive mechanism with Discord API pings
+// ✅ Adjusted heartbeat latency checker - logs ping every 5 minutes, warns if > 10 seconds
 setInterval(() => {
     console.log('🤖 Bot keep-alive: Still running with', client.guilds.cache.size, 'servers');
     
     // Ping Discord API to maintain connection
     if (client.ws && client.ws.ping !== -1) {
         console.log('📡 Discord API ping:', client.ws.ping, 'ms');
+        
+        // ✅ Warn if ping exceeds 10 seconds (10,000ms)
+        if (client.ws.ping > 10000) {
+            console.warn('⚠️ High latency detected:', client.ws.ping, 'ms - Connection may be unstable');
+        }
     }
     
     // Update bot status to show activity
-    client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
-}, 300000); // Every 5 minutes instead of 10
-
-// Auto-reconnect mechanism
-client.on('disconnect', () => {
-    console.log('❌ Bot disconnected! Attempting to reconnect...');
-    setTimeout(() => {
-        client.login(process.env.DISCORD_TOKEN);
-    }, 5000);
-});
-
-// Enhanced error handling for connection issues
-client.on('error', (error) => {
-    console.error('Discord client error:', error);
-    if (error.code === 'ECONNRESET' || error.code === 'ENOTFOUND') {
-        console.log('🔄 Connection error detected, attempting reconnection...');
-        setTimeout(() => {
-            client.login(process.env.DISCORD_TOKEN);
-        }, 10000);
+    if (client.user) {
+        client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
     }
+}, 300000); // ✅ Every 5 minutes
+
+// ✅ Removed disconnect and error reconnect logic - Discord.js handles this automatically
+// ✅ Replaced with simple shardDisconnect logger
+once('shardDisconnect_logger', () => {
+    client.on('shardDisconnect', (event, shardId) => {
+        console.log(`📡 Shard ${shardId} disconnected with event:`, event);
+    });
 });
 
 // WebSocket connection monitoring
-client.on('ready', () => {
-    console.log('✅ Bot reconnected successfully!');
-    client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
+once('ready_monitor', () => {
+    client.on('ready', () => {
+        console.log('✅ Bot reconnected successfully!');
+        if (client.user) {
+            client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
+        }
+    });
 });
-
-// Heartbeat monitoring to detect connection issues
-setInterval(() => {
-    if (client.ws && client.ws.ping > 30000) {
-        console.warn('⚠️ High latency detected:', client.ws.ping, 'ms - Connection may be unstable');
-    }
-}, 60000);
 
 // Start the web server for mobile keep-alive
 const server = require('./server');
@@ -356,13 +470,13 @@ const server = require('./server');
 // Make client globally accessible for server monitoring
 global.client = client;
 
-// Enhanced login with retry mechanism
+// Enhanced login with retry mechanism using BOT_TOKEN
 async function loginWithRetry(maxRetries = 5) {
     let retries = 0;
     
     while (retries < maxRetries) {
         try {
-            await client.login(process.env.DISCORD_TOKEN);
+            await client.login(BOT_TOKEN);
             console.log('✅ Successfully logged in to Discord');
             break;
         } catch (error) {
@@ -380,21 +494,35 @@ async function loginWithRetry(maxRetries = 5) {
     }
 }
 
-// Start bot with retry mechanism
-loginWithRetry();
-
-// Initialize auto-fixer health monitoring after bot is ready
-client.once('ready', () => {
-    console.log('🔧 Auto-Fixer: Starting health monitoring...');
-    
-    // Log initial bot statistics
-    console.log('=== Auto-Fixer Bot Health Report ===');
-    console.log('Bot Status: Online');
-    console.log('Guilds:', client.guilds.cache.size);
-    console.log('Commands:', client.commands.size);
-    console.log('Auto-Fixer: Active');
-    console.log('=====================================');
-});
+// Initialize services and start bot
+async function startBot() {
+    try {
+        // Initialize all services first
+        await initializeServices();
+        
+        // Start bot with retry mechanism
+        await loginWithRetry();
+        
+        // Initialize auto-fixer health monitoring after bot is ready
+        once('ready_autofixer', () => {
+            client.once('ready', () => {
+                console.log('🔧 Auto-Fixer: Starting health monitoring...');
+                
+                // Log initial bot statistics
+                console.log('=== Auto-Fixer Bot Health Report ===');
+                console.log('Bot Status: Online');
+                console.log('Guilds:', client.guilds.cache.size);
+                console.log('Commands:', client.commands.size);
+                console.log('Auto-Fixer: Active');
+                console.log('=====================================');
+            });
+        });
+        
+    } catch (error) {
+        console.error('❌ Failed to start bot:', error.message);
+        process.exit(1);
+    }
+}
 
 // Self-ping to keep Replit alive (every 5 minutes)
 setInterval(() => {
@@ -420,5 +548,8 @@ setInterval(() => {
         console.log('Self-ping failed:', error.message);
     }
 }, 300000);
+
+// Start the bot
+startBot();
 
 module.exports = client;

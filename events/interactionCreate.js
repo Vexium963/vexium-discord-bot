@@ -200,6 +200,11 @@ async function handleStatsButtons(interaction) {
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
+        // ✅ Guard against duplicate interaction handling
+        if (interaction.client.isHandling) return;
+        interaction.client.isHandling = true;
+        
+        try {
         // console.log('Interaction received:', interaction.type, interaction.customId || 'no-customId');
         
         // Handle slash commands
@@ -241,6 +246,11 @@ module.exports = {
         // Handle select menu interactions
         if (interaction.isStringSelectMenu()) {
             await handleSelectMenu(interaction);
+        }
+        
+        } finally {
+            // ✅ Reset handling flag to allow future interactions
+            interaction.client.isHandling = false;
         }
     }
 };
