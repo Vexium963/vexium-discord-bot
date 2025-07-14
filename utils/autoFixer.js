@@ -65,62 +65,149 @@ class AutoFixer {
             userId: context.userId,
             guildId: context.guildId,
             attempted_fixes: context.attempted_fixes || 0,
-            status: 'UNRESOLVED'
+            status: 'UNRESOLVED',
+            fix_suggestions: this.generateFixSuggestions(error, context)
         };
 
-        // Console error report with detailed formatting
-        console.error(`\n🚨 CRITICAL ERROR REPORT - REQUIRES DEVELOPER ATTENTION 🚨`);
+        // IMMEDIATE DEVELOPER NOTIFICATION - Enhanced with fix suggestions
+        console.error(`\n🚨 IMMEDIATE DEVELOPER NOTIFICATION - AUTO-FIX REQUIRED 🚨`);
         console.error(`Time: ${timestamp}`);
         console.error(`Error: ${error.message}`);
         console.error(`Type: ${error.name}`);
         console.error(`Command: ${context.command || 'Unknown'}`);
         console.error(`User: ${context.userId || 'Unknown'}`);
-        console.error(`Guild: ${context.guildId || 'Unknown'}`);
+        console.error(`Guild: ${context.guildId || 'DM'}`);
         console.error(`Fix Attempts: ${context.attempted_fixes || 0}`);
-        console.error(`Context: ${JSON.stringify(context, null, 2)}`);
-        console.error(`Stack: ${error.stack}`);
-        console.error(`Status: ❌ UNRESOLVED - AUTO-FIXER FAILED`);
-        console.error(`Action Required: DEVELOPER INTERVENTION NEEDED`);
-        console.error(`═══════════════════════════════════════════════════════\n`);
+        console.error(`Stack Trace: ${error.stack}`);
+        console.error(`\n📝 SUGGESTED FIXES:`);
+        errorReport.fix_suggestions.forEach((fix, index) => {
+            console.error(`${index + 1}. ${fix.action} - ${fix.description}`);
+        });
+        console.error(`\n🔧 STATUS: AWAITING IMMEDIATE DEVELOPER INTERVENTION`);
+        console.error(`═══════════════════════════════════════════════════════════════\n`);
 
-        // Write to error log file
-        await this.writeErrorLogFile(errorReport);
+        // Save error report to file for persistent tracking
+        await this.saveErrorReport(errorReport);
 
-        // Send to error reporting webhook if configured
-        await this.sendErrorToWebhook(errorReport);
+        // Attempt immediate auto-fix if possible
+        const autoFixResult = await this.attemptImmediateFix(error, context);
+        if (autoFixResult.success) {
+            console.log(`✅ AUTO-FIX SUCCESSFUL: ${autoFixResult.fixApplied}`);
+        } else {
+            console.error(`❌ AUTO-FIX FAILED: ${autoFixResult.reason}`);
+        }
 
         return errorReport;
     }
 
-    async writeErrorLogFile(errorReport) {
+    // Generate specific fix suggestions based on error type and context
+    generateFixSuggestions(error, context) {
+        const suggestions = [];
+        const errorMessage = error.message.toLowerCase();
+        const errorType = error.name?.toLowerCase() || 'unknown';
+
+        // Database-related errors
+        if (errorMessage.includes('database') || errorMessage.includes('storage') || errorMessage.includes('connection')) {
+            suggestions.push({
+                action: 'Restart Database Connection',
+                description: 'Reinitialize storage connection and test database connectivity'
+            });
+            suggestions.push({
+                action: 'Check Database Schema',
+                description: 'Verify all required tables exist and have correct column types'
+            });
+        }
+
+        // Interaction-related errors
+        if (errorMessage.includes('interaction') || errorMessage.includes('unknown interaction') || errorMessage.includes('already replied')) {
+            suggestions.push({
+                action: 'Fix Interaction Handler',
+                description: 'Check for duplicate event listeners and interaction state management'
+            });
+            suggestions.push({
+                action: 'Implement Interaction Deduplication',
+                description: 'Add SafeInteractionHandler to prevent duplicate responses'
+            });
+        }
+
+        // Command execution errors
+        if (context.command) {
+            suggestions.push({
+                action: `Review ${context.command} Command`,
+                description: 'Check command execution logic, imports, and error handling'
+            });
+            suggestions.push({
+                action: 'Validate Command Dependencies',
+                description: 'Ensure all required services and handlers are properly initialized'
+            });
+        }
+
+        // Button interaction errors
+        if (context.customId) {
+            suggestions.push({
+                action: 'Fix Button Handler',
+                description: 'Check button interaction logic and event handling in interactionCreate.js'
+            });
+        }
+
+        // Wallet-related errors
+        if (errorMessage.includes('wallet') || errorMessage.includes('linking')) {
+            suggestions.push({
+                action: 'Reinitialize Wallet Services',
+                description: 'Restart wallet handler and check session management'
+            });
+        }
+
+        // Token-related errors
+        if (errorMessage.includes('token') || errorMessage.includes('solana') || errorMessage.includes('mint')) {
+            suggestions.push({
+                action: 'Check Token Configuration',
+                description: 'Verify token manager initialization and Solana connection'
+            });
+        }
+
+        // Generic fallback suggestions
+        if (suggestions.length === 0) {
+            suggestions.push({
+                action: 'Restart Bot Services',
+                description: 'Reinitialize all core services and handlers'
+            });
+            suggestions.push({
+                action: 'Check Recent Code Changes',
+                description: 'Review recent modifications that might have caused this error'
+            });
+        }
+
+        return suggestions;
+    }
+
+    // Save error report to file for persistent tracking
+    async saveErrorReport(errorReport) {
         try {
-            const logsDir = path.join(process.cwd(), 'logs');
+            const logsDir = path.join(__dirname, '..', 'logs');
             if (!fs.existsSync(logsDir)) {
                 fs.mkdirSync(logsDir, { recursive: true });
             }
 
-            const logFile = path.join(logsDir, `error-${new Date().toISOString().split('T')[0]}.log`);
-            const logEntry = `${errorReport.timestamp} - ${errorReport.error}\n${errorReport.stack}\n${'='.repeat(80)}\n`;
+            const today = new Date().toISOString().split('T')[0];
+            const logFile = path.join(logsDir, `error-reports-${today}.json`);
             
-            fs.appendFileSync(logFile, logEntry);
-            
-            // Also create a detailed JSON report
-            const jsonFile = path.join(logsDir, `error-report-${Date.now()}.json`);
-            fs.writeFileSync(jsonFile, JSON.stringify(errorReport, null, 2));
-            
-            console.log(`📝 Error report saved to: ${jsonFile}`);
-        } catch (writeError) {
-            console.error('Failed to write error log:', writeError);
-        }
-    }
+            let existingReports = [];
+            if (fs.existsSync(logFile)) {
+                const fileContent = fs.readFileSync(logFile, 'utf8');
+                try {
+                    existingReports = JSON.parse(fileContent);
+                } catch (parseError) {
+                    existingReports = [];
+                }
+            }
 
-    async sendErrorToWebhook(errorReport) {
-        try {
-            // This could be enhanced to send to Discord webhooks, Slack, etc.
-            // For now, we'll just log it prominently
-            console.log(`🔔 Error report ready for webhook transmission`);
-        } catch (webhookError) {
-            console.error('Failed to send error to webhook:', webhookError);
+            existingReports.push(errorReport);
+            fs.writeFileSync(logFile, JSON.stringify(existingReports, null, 2));
+            
+            console.log(`📝 Error report saved to: ${logFile}`);
+        } catch (saveError) {
+            console.error('Failed to save error report:', saveError);
         }
     }
 

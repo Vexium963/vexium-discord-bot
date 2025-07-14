@@ -144,6 +144,21 @@ module.exports = {
             
         } catch (error) {
             console.error('Error handling message:', error);
+            
+            // IMMEDIATE ERROR NOTIFICATION FOR PREFIX COMMANDS
+            if (message.client.immediateErrorNotifier) {
+                try {
+                    await message.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
+                        type: 'PREFIX_COMMAND_ERROR',
+                        command: message.content.split(' ')[0]?.replace(',', ''),
+                        userId: message.author.id,
+                        guildId: message.guild?.id || 'DM',
+                        timestamp: Date.now()
+                    });
+                } catch (notifyError) {
+                    console.error('Failed to send immediate error notification for prefix command:', notifyError);
+                }
+            }
         }
     }
 };

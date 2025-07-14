@@ -106,6 +106,10 @@ client.sparkleEffects = new SparkleEffects(client.emojiManager);
 const AutoFixer = require('./utils/autoFixer');
 client.autoFixer = new AutoFixer(client);
 
+// Initialize Immediate Error Notification System
+const ImmediateErrorNotification = require('./utils/immediateErrorNotification');
+client.immediateErrorNotifier = new ImmediateErrorNotification(client);
+
 // Initialize Interaction Deduplication System
 const InteractionDeduplication = require('./utils/interactionDeduplication');
 client.interactionDeduplication = new InteractionDeduplication(client);

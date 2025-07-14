@@ -142,6 +142,22 @@ module.exports = {
                 await handleModalSubmit(interaction);
             } catch (error) {
                 console.error('Modal submission error:', error);
+                
+                // IMMEDIATE ERROR NOTIFICATION FOR MODAL SUBMISSIONS
+                if (interaction.client.immediateErrorNotifier) {
+                    try {
+                        await interaction.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
+                            type: 'MODAL_SUBMISSION_ERROR',
+                            customId: interaction.customId,
+                            userId: interaction.user.id,
+                            guildId: interaction.guild?.id || 'DM',
+                            timestamp: Date.now()
+                        });
+                    } catch (notifyError) {
+                        console.error('Failed to send immediate error notification for modal:', notifyError);
+                    }
+                }
+                
                 await showAutoFixerForModalError(interaction, error);
             }
         }
@@ -219,6 +235,21 @@ async function handleSlashCommand(interaction) {
         
     } catch (error) {
         console.error('Error executing command:', error);
+        
+        // IMMEDIATE ERROR NOTIFICATION TO DEVELOPER
+        if (interaction.client.immediateErrorNotifier) {
+            try {
+                await interaction.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
+                    type: 'COMMAND_EXECUTION_ERROR',
+                    command: interaction.commandName,
+                    userId: interaction.user.id,
+                    guildId: interaction.guild?.id || 'DM',
+                    timestamp: Date.now()
+                });
+            } catch (notifyError) {
+                console.error('Failed to send immediate error notification:', notifyError);
+            }
+        }
         
         // Enhanced error reporting to auto-fixer
         if (interaction.client.autoFixer) {
@@ -552,6 +583,21 @@ async function handleButtonInteraction(interaction) {
         
     } catch (error) {
         console.error('Error handling button interaction:', error);
+        
+        // IMMEDIATE ERROR NOTIFICATION FOR BUTTON INTERACTIONS
+        if (interaction.client.immediateErrorNotifier) {
+            try {
+                await interaction.client.immediateErrorNotifier.notifyDeveloperImmediately(error, {
+                    type: 'BUTTON_INTERACTION_ERROR',
+                    customId: interaction.customId,
+                    userId: interaction.user.id,
+                    guildId: interaction.guild?.id || 'DM',
+                    timestamp: Date.now()
+                });
+            } catch (notifyError) {
+                console.error('Failed to send immediate error notification for button:', notifyError);
+            }
+        }
         
         // Enhanced error reporting for button interactions
         if (interaction.client.autoFixer) {
