@@ -6,7 +6,7 @@ const { rateLimiter } = require('../utils/security');
 async function checkUserAccess(userId, commandName) {
     try {
         // Always allow help and admin commands
-        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode', 'start'];
+        const alwaysAllowed = ['help', 'admin', 'configure', 'testmode', 'start', 'purge'];
         if (alwaysAllowed.includes(commandName)) {
             return { allowed: true };
         }
