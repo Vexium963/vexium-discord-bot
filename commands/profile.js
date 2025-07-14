@@ -1,6 +1,17 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 
+// XP Progress Bar Generator
+function generateProgressBar(currentXP, level) {
+    const xpForNext = (level + 1) * 100;
+    const progress = Math.min(1, currentXP / xpForNext);
+    const barLength = 20;
+    const filledLength = Math.round(progress * barLength);
+
+    const bar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength);
+    return `\`${bar}\`\n${currentXP}/${xpForNext} XP`;
+}
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('profile')
@@ -113,6 +124,9 @@ module.exports = {
                 console.log('Wallet data for verification:', wallet);
                 const isVerified = wallet && wallet.isLinked && wallet.phantomAddress;
                 
+                // Generate XP progress bar
+                const xpBar = generateProgressBar(user.xp || 0, user.level || 1);
+                
                 // Theme-based customization
                 const themes = {
                     ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
@@ -144,6 +158,28 @@ module.exports = {
                     { name: '🌍 Race', value: profile.race || 'Not set', inline: true },
                     { name: '📍 Location', value: profile.location || 'Not set', inline: true },
                     { name: `${isVerified ? '✅' : '❌'} Verified`, value: isVerified ? 'Wallet Linked' : 'Link Wallet', inline: true }
+                );
+
+                // Add XP and VEXIUM balance
+                profileEmbed.addFields(
+                    { name: '📈 Level', value: `Level ${user.level || 1}`, inline: true },
+                    { name: '⚡ XP', value: xpBar, inline: false },
+                    { name: '💰 VEXIUM Balance', value: `${wallet?.balance?.toLocaleString() || '0'} VXM`, inline: true }
+                );
+
+                // Add verified wallet link
+                if (isVerified) {
+                    profileEmbed.addFields({
+                        name: '🔗 Phantom Wallet',
+                        value: `[View Wallet](https://solscan.io/account/${wallet.phantomAddress})`,
+                        inline: false
+                    });
+                }
+
+                // Add Discord timestamps
+                profileEmbed.addFields(
+                    { name: '📆 Discord Join', value: `<t:${Math.floor(targetUser.createdTimestamp / 1000)}:D>`, inline: true },
+                    { name: '📥 Server Join', value: `<t:${Math.floor(interaction.member.joinedTimestamp / 1000)}:D>`, inline: true }
                 );
 
                 // Add custom status if available
