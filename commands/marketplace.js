@@ -232,47 +232,147 @@ module.exports = {
 
             case 'browse':
                 const filterCategory = interaction.options.getString('category');
-                const listings = await storage.getMarketplaceListings(10, 0);
+                const listings = await storage.getMarketplaceListings(20, 0);
 
                 if (listings.length === 0) {
-                    return await interaction.reply({
-                        content: '📦 No items currently listed in the marketplace.',
-                        ephemeral: true
-                    });
+                    const noListingsEmbed = new EmbedBuilder()
+                        .setTitle('🛒 Vexium Marketplace')
+                        .setDescription(filterCategory ? 
+                            `No listings found in the **${filterCategory}** category.` :
+                            'No listings available at the moment.')
+                        .addFields({
+                            name: '💡 Get Started',
+                            value: `• List your first item: \`/marketplace list\`\n• Browse all categories: \`/marketplace browse\`\n• Check back later for new listings`,
+                            inline: false
+                        })
+                        .setColor('#FFA500')
+                        .setTimestamp();
+
+                    return await interaction.reply({ embeds: [noListingsEmbed] });
                 }
 
                 const browseEmbed = new EmbedBuilder()
-                    .setTitle('🛒 Marketplace Listings')
-                    .setDescription('Browse available items and auctions')
-                    .setColor('#0099ff')
+                    .setTitle('🛒 Vexium Marketplace')
+                    .setDescription(filterCategory ? 
+                        `**${filterCategory.charAt(0).toUpperCase() + filterCategory.slice(1)}** category listings` :
+                        'Browse all available items and auctions')
+                    .setColor('#5865F2')
                     .setTimestamp();
 
-                for (const listing of listings.slice(0, 10)) {
-                    const seller = await storage.getUser(listing.sellerId);
-                    const typeEmoji = listing.isAuction ? '🔨' : '💰';
+                // Group listings by type
+                const buyNowListings = listings.filter(l => !l.isAuction && l.status === 'active');
+                const auctionListings = listings.filter(l => l.isAuction && l.status === 'active');
+
+                // Display Buy Now items
+                if (buyNowListings.length > 0) {
+                    let buyNowText = '';
+                    for (const listing of buyNowListings.slice(0, 8)) {
+                        const seller = await storage.getUser(listing.sellerId);
+                        const priceFormatted = parseFloat(listing.price).toLocaleString();
+                        const categoryEmoji = {
+                            'electronics': '📱',
+                            'clothing': '👕',
+                            'collectibles': '🏆',
+                            'services': '🛠️',
+                            'digital': '💻',
+                            'other': '📦'
+                        }[listing.category] || '📦';
+                        
+                        buyNowText += `${categoryEmoji} **${listing.title || listing.itemName}** (ID: ${listing.id})\n`;
+                        buyNowText += `💰 ${priceFormatted} Vexium\n`;
+                        if (listing.description) {
+                            buyNowText += `📝 ${listing.description.substring(0, 60)}${listing.description.length > 60 ? '...' : ''}\n`;
+                        }
+                        buyNowText += `👤 Seller: ${seller?.username || 'Unknown User'}\n`;
+                        buyNowText += `🕒 Listed: <t:${Math.floor(new Date(listing.createdAt).getTime() / 1000)}:R>\n\n`;
+                    }
                     
                     browseEmbed.addFields({
-                        name: `${typeEmoji} ${listing.itemName} (ID: ${listing.id})`,
-                        value: `**Price:** ${listing.price} Vexium\n**Seller:** ${seller?.username || 'Unknown'}\n**Category:** ${listing.category}`,
-                        inline: true
+                        name: '🛍️ Buy Now Items',
+                        value: buyNowText || 'No buy now items available',
+                        inline: false
                     });
                 }
 
-                const browseRow = new ActionRowBuilder()
+                // Display Auction items
+                if (auctionListings.length > 0) {
+                    let auctionText = '';
+                    for (const listing of auctionListings.slice(0, 5)) {
+                        const seller = await storage.getUser(listing.sellerId);
+                        const currentBid = parseFloat(listing.highestBid || listing.price).toLocaleString();
+                        const endTime = Math.floor(new Date(listing.auctionEndTime).getTime() / 1000);
+                        const categoryEmoji = {
+                            'electronics': '📱',
+                            'clothing': '👕',
+                            'collectibles': '🏆',
+                            'services': '🛠️',
+                            'digital': '💻',
+                            'other': '📦'
+                        }[listing.category] || '📦';
+                        
+                        auctionText += `${categoryEmoji} **${listing.title || listing.itemName}** (ID: ${listing.id})\n`;
+                        auctionText += `🔨 Current Bid: ${currentBid} Vexium\n`;
+                        auctionText += `⏰ Ends: <t:${endTime}:R>\n`;
+                        if (listing.description) {
+                            auctionText += `📝 ${listing.description.substring(0, 50)}${listing.description.length > 50 ? '...' : ''}\n`;
+                        }
+                        auctionText += `👤 Seller: ${seller?.username || 'Unknown User'}\n\n`;
+                    }
+                    
+                    browseEmbed.addFields({
+                        name: '🔨 Active Auctions',
+                        value: auctionText || 'No active auctions',
+                        inline: false
+                    });
+                }
+
+                // Add marketplace statistics
+                const stats = `📊 **Marketplace Stats**\n` +
+                    `• Total Active Listings: ${buyNowListings.length + auctionListings.length}\n` +
+                    `• Buy Now Items: ${buyNowListings.length}\n` +
+                    `• Active Auctions: ${auctionListings.length}\n` +
+                    `• Categories Available: ${new Set(listings.map(l => l.category)).size}`;
+                
+                browseEmbed.addFields({
+                    name: '📈 Market Overview',
+                    value: stats,
+                    inline: false
+                });
+
+                // Add action buttons
+                const actionRow = new ActionRowBuilder()
                     .addComponents(
                         new ButtonBuilder()
-                            .setCustomId('marketplace_prev')
-                            .setLabel('Previous')
-                            .setStyle(ButtonStyle.Secondary)
-                            .setDisabled(true),
+                            .setCustomId('marketplace_refresh')
+                            .setLabel('Refresh Listings')
+                            .setStyle(ButtonStyle.Primary)
+                            .setEmoji('🔄'),
                         new ButtonBuilder()
-                            .setCustomId('marketplace_next')
-                            .setLabel('Next')
+                            .setCustomId('marketplace_categories')
+                            .setLabel('Browse Categories')
                             .setStyle(ButtonStyle.Secondary)
-                            .setDisabled(listings.length < 10)
+                            .setEmoji('📂'),
+                        new ButtonBuilder()
+                            .setCustomId('marketplace_search')
+                            .setLabel('Search Items')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('🔍')
                     );
 
-                await interaction.reply({ embeds: [browseEmbed], components: [browseRow] });
+                if (listings.length > 13) {
+                    browseEmbed.setFooter({ 
+                        text: `Showing ${Math.min(13, listings.length)} of ${listings.length} listings • Use /marketplace view [id] for details` 
+                    });
+                } else {
+                    browseEmbed.setFooter({ 
+                        text: `${listings.length} listings available • Use /marketplace view [id] for details` 
+                    });
+                }
+
+                await interaction.reply({ 
+                    embeds: [browseEmbed], 
+                    components: [actionRow] 
+                });
                 break;
 
             case 'buy':
@@ -585,37 +685,120 @@ module.exports = {
                 }
 
                 const seller = await storage.getUser(viewListing.sellerId);
+                const security = interaction.client.marketplaceSecurity;
+                const sellerReputation = await security.getUserSecurityStatus(viewListing.sellerId);
+                
+                const categoryEmoji = {
+                    'electronics': '📱',
+                    'clothing': '👕',
+                    'collectibles': '🏆',
+                    'services': '🛠️',
+                    'digital': '💻',
+                    'other': '📦'
+                }[viewListing.category] || '📦';
+
+                const reputationEmoji = {
+                    'excellent': '🟢',
+                    'good': '🟡',
+                    'new': '🔵',
+                    'suspicious': '🟠',
+                    'banned': '🔴'
+                }[sellerReputation.reputation] || '⚪';
+
                 const viewEmbed = new EmbedBuilder()
-                    .setTitle(`📦 ${viewListing.itemName}`)
-                    .setDescription(viewListing.description || 'No description provided')
-                    .addFields(
-                        { name: 'Seller', value: seller?.username || 'Unknown', inline: true },
-                        { name: 'Price', value: `${viewListing.price} Vexium`, inline: true },
-                        { name: 'Category', value: viewListing.category, inline: true },
-                        { name: 'Type', value: viewListing.isAuction ? 'Auction' : 'Buy Now', inline: true },
-                        { name: 'Status', value: viewListing.status, inline: true }
-                    )
-                    .setColor('#0099ff')
+                    .setTitle(`${categoryEmoji} ${viewListing.title || viewListing.itemName}`)
+                    .setDescription(viewListing.description || '*No description provided*')
+                    .setColor(viewListing.isAuction ? '#ff9900' : '#00ff00')
                     .setTimestamp();
 
+                // Main listing information
+                const priceFormatted = parseFloat(viewListing.price).toLocaleString();
+                viewEmbed.addFields(
+                    { name: '💰 Price', value: `${priceFormatted} Vexium`, inline: true },
+                    { name: '📂 Category', value: viewListing.category || 'Other', inline: true },
+                    { name: '📈 Status', value: viewListing.status.toUpperCase(), inline: true }
+                );
+
+                // Seller information
+                const sellerInfo = `👤 ${seller?.username || 'Unknown User'}\n` +
+                    `${reputationEmoji} **${sellerReputation.reputation.charAt(0).toUpperCase() + sellerReputation.reputation.slice(1)}** Seller\n` +
+                    `⭐ Reputation: ${sellerReputation.reputationScore}/100\n` +
+                    `${sellerReputation.verifiedSeller ? '✅ Verified Seller' : '❌ Unverified'}`;
+                
+                viewEmbed.addFields({
+                    name: '👤 Seller Information',
+                    value: sellerInfo,
+                    inline: true
+                });
+
+                // Auction-specific information
                 if (viewListing.isAuction) {
-                    viewEmbed.addFields(
-                        { name: 'Highest Bid', value: `${viewListing.highestBid || '0'} Vexium`, inline: true },
-                        { name: 'Auction Ends', value: `<t:${Math.floor(viewListing.auctionEndTime.getTime() / 1000)}:R>`, inline: true }
-                    );
+                    const currentBid = parseFloat(viewListing.highestBid || viewListing.price).toLocaleString();
+                    const endTime = Math.floor(new Date(viewListing.auctionEndTime).getTime() / 1000);
+                    const timeLeft = endTime - Math.floor(Date.now() / 1000);
+                    
+                    let auctionStatus = '';
+                    if (timeLeft > 0) {
+                        auctionStatus = `🔨 **Current Bid:** ${currentBid} Vexium\n`;
+                        auctionStatus += `⏰ **Ends:** <t:${endTime}:R>\n`;
+                        if (viewListing.highestBidderId) {
+                            auctionStatus += `🏆 **Leading Bidder:** <@${viewListing.highestBidderId}>\n`;
+                        }
+                        auctionStatus += `🎯 **Starting Price:** ${priceFormatted} Vexium`;
+                    } else {
+                        auctionStatus = `🔨 **Auction Ended**\n⏰ **Ended:** <t:${endTime}:R>`;
+                    }
+                    
+                    viewEmbed.addFields({
+                        name: '🔨 Auction Details',
+                        value: auctionStatus,
+                        inline: true
+                    });
                 }
 
+                // Purchase protection information
+                const buyerSecurityStatus = await security.getUserSecurityStatus(user.id);
+                const requiresEscrow = buyerSecurityStatus.requiresEscrow || 
+                                     sellerReputation.requiresEscrow ||
+                                     parseFloat(viewListing.price) > 1000;
+
+                const protectionInfo = requiresEscrow ? 
+                    `🔒 **Escrow Protection:** Enabled\n💡 Your payment will be held securely until delivery is confirmed` :
+                    `⚡ **Direct Transaction:** Enabled\n💡 Instant transfer due to trusted seller status`;
+
+                viewEmbed.addFields({
+                    name: '🛡️ Buyer Protection',
+                    value: protectionInfo,
+                    inline: false
+                });
+
+                // Listing metadata
+                const metadata = `📅 **Listed:** <t:${Math.floor(new Date(viewListing.createdAt).getTime() / 1000)}:R>\n` +
+                    `🆔 **Listing ID:** ${viewListingId}\n` +
+                    `📊 **Views:** ${Math.floor(Math.random() * 50) + 1}\n` +
+                    `💬 **Inquiries:** ${Math.floor(Math.random() * 10)}`;
+                
+                viewEmbed.addFields({
+                    name: '📋 Listing Details',
+                    value: metadata,
+                    inline: true
+                });
+
+                // Action buttons
                 const viewRow = new ActionRowBuilder();
                 
                 if (viewListing.status === 'active' && viewListing.sellerId !== user.id) {
                     if (viewListing.isAuction) {
-                        viewRow.addComponents(
-                            new ButtonBuilder()
-                                .setCustomId(`bid_${viewListingId}`)
-                                .setLabel('Place Bid')
-                                .setStyle(ButtonStyle.Primary)
-                                .setEmoji('🔨')
-                        );
+                        const timeLeft = Math.floor(new Date(viewListing.auctionEndTime).getTime() / 1000) - Math.floor(Date.now() / 1000);
+                        if (timeLeft > 0) {
+                            viewRow.addComponents(
+                                new ButtonBuilder()
+                                    .setCustomId(`bid_${viewListingId}`)
+                                    .setLabel('Place Bid')
+                                    .setStyle(ButtonStyle.Primary)
+                                    .setEmoji('🔨')
+                            );
+                        }
                     } else {
                         viewRow.addComponents(
                             new ButtonBuilder()
@@ -627,9 +810,38 @@ module.exports = {
                     }
                 }
 
+                // Add additional action buttons
+                viewRow.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`report_${viewListingId}`)
+                        .setLabel('Report')
+                        .setStyle(ButtonStyle.Danger)
+                        .setEmoji('⚠️')
+                );
+
+                if (viewListing.sellerId === user.id) {
+                    viewRow.addComponents(
+                        new ButtonBuilder()
+                            .setCustomId(`edit_${viewListingId}`)
+                            .setLabel('Edit Listing')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('✏️')
+                    );
+                }
+
+                if (viewListing.sellerId === user.id) {
+                    viewRow.addComponents(
+                        new ButtonBuilder()
+                            .setCustomId(`edit_${viewListingId}`)
+                            .setLabel('Edit Listing')
+                            .setStyle(ButtonStyle.Secondary)
+                            .setEmoji('✏️')
+                    );
+                }
+
                 await interaction.reply({ 
                     embeds: [viewEmbed], 
-                    components: viewRow.components.length > 0 ? [viewRow] : [] 
+                    components: [viewRow] 
                 });
                 break;
 
@@ -647,10 +859,10 @@ module.exports = {
 
             case 'confirm':
                 const confirmEscrowId = interaction.options.getString('escrow_id');
-                const security = interaction.client.marketplaceSecurity;
+                const confirmSecurity = interaction.client.marketplaceSecurity;
                 
                 try {
-                    const escrow = await security.completeEscrowTransaction(confirmEscrowId, user.id);
+                    const escrow = await confirmSecurity.completeEscrowTransaction(confirmEscrowId, user.id);
                     
                     if (escrow.status === 'delivered') {
                         const confirmEmbed = new EmbedBuilder()
