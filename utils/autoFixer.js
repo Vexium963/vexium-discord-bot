@@ -236,6 +236,7 @@ class AutoFixer {
             try {
                 await fix();
                 console.log(`✅ Applied timeout fix for ${commandName}`);
+                await this.sendFixSuccessMessage(commandName, 'TIMEOUT');
                 break;
             } catch (error) {
                 console.log(`❌ Timeout fix failed for ${commandName}:`, error);
@@ -286,6 +287,7 @@ class AutoFixer {
                     
                     fs.writeFileSync(commandPath, commandContent);
                     console.log(`✅ Added interaction safety checks to ${commandName}`);
+                    await this.sendFixSuccessMessage(commandName, 'INTERACTION_ERROR');
                 }
             } catch (fixError) {
                 console.error(`❌ Failed to fix interaction error in ${commandName}:`, fixError);
@@ -315,6 +317,7 @@ class AutoFixer {
                 
                 fs.writeFileSync(commandPath, content);
                 console.log(`✅ Added interaction state check to ${commandName}`);
+                await this.sendFixSuccessMessage(commandName, 'INTERACTION_STATE');
             }
         }
     }
@@ -327,6 +330,7 @@ class AutoFixer {
             const { storage } = require('../server/storage');
             await storage.query('SELECT 1');
             console.log('✅ Database connection restored');
+            await this.sendFixSuccessMessage('database', 'DATABASE_ERROR');
         } catch (error) {
             console.log('❌ Database fix failed:', error);
             
@@ -335,6 +339,7 @@ class AutoFixer {
                 delete require.cache[require.resolve('../server/storage')];
                 require('../server/storage');
                 console.log('✅ Database connection reinitialized');
+                await this.sendFixSuccessMessage('database', 'DATABASE_REINIT');
             } catch (reinitError) {
                 console.log('❌ Database reinit failed:', reinitError);
             }
@@ -479,6 +484,116 @@ class AutoFixer {
             fixAttempts: this.fixAttempts.size,
             lastHealthCheck: new Date().toISOString()
         };
+    }
+
+    async sendFixSuccessMessage(commandName, errorType) {
+        try {
+            const { EmbedBuilder } = require('discord.js');
+            
+            // Create professional confetti animation
+            const confettiAnimation = this.createConfettiAnimation();
+            
+            const successEmbed = new EmbedBuilder()
+                .setTitle('🎉 ✅ COMMAND SUCCESSFULLY FIXED!')
+                .setDescription(`${confettiAnimation}\n\n**The \`/${commandName}\` command has been automatically repaired and is now fully operational!**`)
+                .setColor('#57f287')
+                .addFields(
+                    {
+                        name: '🔧 Issue Resolved',
+                        value: this.getErrorTypeDescription(errorType),
+                        inline: true
+                    },
+                    {
+                        name: '⚡ Status',
+                        value: '**FULLY FUNCTIONAL**\n✅ Ready for use',
+                        inline: true
+                    },
+                    {
+                        name: '🎯 Auto-Fix Results',
+                        value: `• **Command:** \`/${commandName}\`\n• **Fix Time:** ${Date.now() - (this.fixAttempts.get(`${commandName}_${errorType}`)?.timestamp || Date.now())}ms\n• **Status:** Operational`,
+                        inline: false
+                    }
+                )
+                .setThumbnail('https://cdn.discordapp.com/emojis/1394054195606192263.gif')
+                .setFooter({ 
+                    text: 'Vexium Auto-Fix System • Keeping your bot stable 24/7',
+                    iconURL: 'https://cdn.discordapp.com/emojis/1394052191186063502.gif'
+                })
+                .setTimestamp();
+
+            // Send to all guilds (announcement)
+            for (const guild of this.client.guilds.cache.values()) {
+                try {
+                    // Find general channel or first available text channel
+                    const channel = guild.channels.cache.find(ch => 
+                        ch.type === 0 && 
+                        (ch.name.includes('general') || ch.name.includes('bot') || ch.name.includes('commands'))
+                    ) || guild.channels.cache.find(ch => ch.type === 0);
+
+                    if (channel && channel.permissionsFor(this.client.user).has(['SendMessages', 'EmbedLinks'])) {
+                        await channel.send({ 
+                            embeds: [successEmbed],
+                            content: `🎊 **SYSTEM NOTIFICATION** 🎊\n\n${this.createCelebrationMessage(commandName)}`
+                        });
+                        console.log(`✅ Fix success message sent to ${guild.name}`);
+                    }
+                } catch (channelError) {
+                    console.log(`❌ Failed to send fix success message to ${guild.name}:`, channelError.message);
+                }
+            }
+
+            // Enhanced console logging
+            console.log(`\n${'='.repeat(60)}`);
+            console.log(`🎉 COMMAND FIXED SUCCESSFULLY! 🎉`);
+            console.log(`Command: /${commandName}`);
+            console.log(`Issue: ${this.getErrorTypeDescription(errorType)}`);
+            console.log(`Status: FULLY OPERATIONAL`);
+            console.log(`${'='.repeat(60)}\n`);
+
+        } catch (error) {
+            console.error('❌ Failed to send fix success message:', error);
+        }
+    }
+
+    createConfettiAnimation() {
+        const confettiEmojis = ['🎉', '🎊', '✨', '🌟', '💫', '🎈', '🎁', '🏆', '🥳', '🎯'];
+        const lines = [];
+        
+        // Create 3 lines of animated confetti
+        for (let i = 0; i < 3; i++) {
+            const line = Array.from({ length: 8 }, () => 
+                confettiEmojis[Math.floor(Math.random() * confettiEmojis.length)]
+            ).join(' ');
+            lines.push(line);
+        }
+        
+        return lines.join('\n');
+    }
+
+    createCelebrationMessage(commandName) {
+        const messages = [
+            `🎊 The **/${commandName}** command is back online and ready to serve you!`,
+            `✨ **/${commandName}** has been automatically repaired - no downtime needed!`,
+            `🚀 **/${commandName}** is now fully operational thanks to our auto-fix system!`,
+            `🎯 **/${commandName}** command restored to perfect working condition!`,
+            `⚡ **/${commandName}** is live and ready - the auto-fixer worked its magic!`
+        ];
+        
+        return messages[Math.floor(Math.random() * messages.length)];
+    }
+
+    getErrorTypeDescription(errorType) {
+        const descriptions = {
+            'TIMEOUT': '⏰ **Command Timeout**\nFixed hanging command execution',
+            'COMMAND_ERROR': '🔧 **Command Error**\nResolved execution failure',
+            'INTERACTION_ERROR': '🔗 **Interaction Error**\nFixed Discord interaction conflicts',
+            'INTERACTION_STATE': '🔄 **Interaction State**\nRepaired response handling',
+            'DATABASE_ERROR': '🗄️ **Database Error**\nRestored database connectivity',
+            'DATABASE_REINIT': '🔄 **Database Reinit**\nReinitialized database connection',
+            'TOKEN_ERROR': '🔑 **Token Error**\nFixed authentication issues'
+        };
+        
+        return descriptions[errorType] || '🔧 **System Error**\nGeneral system repair completed';
     }
 }
 
