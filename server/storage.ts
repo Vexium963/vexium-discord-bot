@@ -389,6 +389,30 @@ export class DatabaseStorage implements IStorage {
         };
     }
 
+    async getGuildProgressionLeaderboard(guildId: string, field: string, limit: number = 50): Promise<any[]> {
+        // Get all users in the guild with their progression data
+        const result = await db
+            .select({
+                userId: userProgression.userId,
+                level: userProgression.level,
+                totalXp: userProgression.totalXp,
+                streakDays: userProgression.streakDays,
+                prestigeLevel: userProgression.prestigeLevel,
+                achievements: userProgression.achievements,
+                unlockedFeatures: userProgression.unlockedFeatures
+            })
+            .from(userProgression)
+            .orderBy(desc(userProgression[field]))
+            .limit(limit);
+
+        return result.map(row => ({
+            ...row,
+            [field]: row[field] || 0,
+            achievements: JSON.parse(row.achievements || '[]'),
+            unlockedFeatures: JSON.parse(row.unlockedFeatures || '[]')
+        }));
+    }
+
     async createUserProgression(userId: string, progressionData: any): Promise<any> {
         const user = await this.getUserByDiscordId(userId);
         if (!user) throw new Error('User not found');
