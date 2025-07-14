@@ -254,34 +254,37 @@ class DatabaseStorage {
             await db.delete(profiles).where(eq(profiles.userId, userId));
             await db.delete(tickets).where(eq(tickets.userId, userId));
             
-            // Delete portfolio-related data
-            await db.delete(portfolioInvestments).where(eq(portfolioInvestments.userId, userId));
-            await db.delete(portfolios).where(eq(portfolios.userId, userId));
+            // Delete portfolio-related data (if tables exist)
+            try {
+                await db.delete(portfolioInvestments).where(eq(portfolioInvestments.userId, userId));
+                await db.delete(portfolios).where(eq(portfolios.userId, userId));
+            } catch (error) {
+                console.log('Portfolio tables not found, skipping...');
+            }
             
             // Delete progression and onboarding data
-            await db.delete(userProgression).where(eq(userProgression.userId, userId));
             await db.delete(onboardingProgress).where(eq(onboardingProgress.userId, userId));
             await db.delete(userAchievementBadges).where(eq(userAchievementBadges.userId, userId));
             
-            // Delete profile customization data
-            await db.delete(profileCustomizations).where(eq(profileCustomizations.userId, userId));
-            await db.delete(userBadges).where(eq(userBadges.userId, userId));
+            // Delete profile customization data (wrap in try-catch for missing tables)
+            try {
+                await db.delete(profileCustomizations).where(eq(profileCustomizations.userId, userId));
+            } catch (error) {
+                console.log('Profile customizations table not found, skipping...');
+            }
             
-            // Delete activity tracking data
-            await db.delete(userActivities).where(eq(userActivities.userId, userId));
-            await db.delete(securityLogs).where(eq(securityLogs.userId, userId));
+            try {
+                await db.delete(userBadges).where(eq(userBadges.userId, userId));
+            } catch (error) {
+                console.log('User badges table not found, skipping...');
+            }
             
-            // Delete social trading data
-            await db.delete(tradingRelationships).where(or(
-                eq(tradingRelationships.followerId, userId),
-                eq(tradingRelationships.followingId, userId)
-            ));
-            
-            // Delete marketplace security data
-            await db.delete(escrowTransactions).where(or(
-                eq(escrowTransactions.buyerId, userId),
-                eq(escrowTransactions.sellerId, userId)
-            ));
+            // Delete activity tracking data (wrap in try-catch for missing tables)
+            try {
+                await db.delete(userActivities).where(eq(userActivities.userId, userId));
+            } catch (error) {
+                console.log('User activities table not found, skipping...');
+            }
             
             // Delete confetti preferences
             await db.delete(confettiPreferences).where(eq(confettiPreferences.userId, userId));

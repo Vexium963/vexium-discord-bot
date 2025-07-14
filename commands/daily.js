@@ -263,7 +263,7 @@ module.exports = {
                     await interaction.client.sparkleEffects.triggerMilestoneSparkle(
                         interaction, 
                         'first_daily', 
-                        { reward: `${usdAmount.toFixed(2)} USD (${tokenAmount.toFixed(2)} Vexium)` },
+                        { reward: `${totalUsdReward.toFixed(2)} USD (${totalReward.toFixed(2)} Vexium)` },
                         storage
                     );
                 }
