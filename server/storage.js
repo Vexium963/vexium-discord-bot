@@ -777,6 +777,14 @@ class DatabaseStorage {
             console.error('Error recording milestone:', error);
         }
     }
+
+    async getUserPurchases(userId) {
+        const purchases = await this.db.query.marketplaceListings.findMany({
+            where: { buyerId: userId },
+            orderBy: { createdAt: 'desc' }
+        });
+        return purchases || [];
+    }
 }
 
 const storage = new DatabaseStorage();

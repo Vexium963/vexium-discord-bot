@@ -109,6 +109,41 @@ module.exports = {
             subcommand
                 .setName('mylistings')
                 .setDescription('View your active listings')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('confirm')
+                .setDescription('Confirm delivery of item (for sellers)')
+                .addStringOption(option =>
+                    option.setName('escrow_id')
+                        .setDescription('Escrow transaction ID')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('dispute')
+                .setDescription('Dispute an escrow transaction')
+                .addStringOption(option =>
+                    option.setName('escrow_id')
+                        .setDescription('Escrow transaction ID')
+                        .setRequired(true)
+                )
+                .addStringOption(option =>
+                    option.setName('reason')
+                        .setDescription('Reason for dispute')
+                        .setRequired(true)
+                )
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('status')
+                .setDescription('Check escrow transaction status')
+                .addStringOption(option =>
+                    option.setName('escrow_id')
+                        .setDescription('Escrow transaction ID')
+                        .setRequired(true)
+                )
         ),
 
     async execute(interaction) {
@@ -291,44 +326,130 @@ module.exports = {
                     });
                 }
 
-                // Process the purchase using real tokens
-                const transfer = await tokenManager.transferTokens(
-                    interaction.user.id,
-                    buyListing.sellerId,
-                    purchasePrice,
-                    `Purchase of ${buyListing.itemName}`
-                );
+                try {
+                    // Get security service
+                    const security = interaction.client.marketplaceSecurity;
+                    
+                    // Check if escrow is required
+                    const buyerSecurityStatus = await security.getUserSecurityStatus(user.id);
+                    const sellerSecurityStatus = await security.getUserSecurityStatus(buyListing.sellerId);
+                    
+                    const requiresEscrow = buyerSecurityStatus.requiresEscrow || 
+                                         sellerSecurityStatus.requiresEscrow ||
+                                         purchasePrice > 1000; // High value transactions require escrow
 
-                if (!transfer.success) {
-                    return await interaction.reply({
-                        content: `❌ Purchase failed: ${transfer.error}`,
+                    if (requiresEscrow) {
+                        // Create escrow transaction
+                        const escrow = await security.createEscrowTransaction(
+                            user.id,
+                            buyListing.sellerId,
+                            listingId,
+                            purchasePrice
+                        );
+
+                        // Update listing to show it's in escrow
+                        await storage.updateMarketplaceListing(listingId, {
+                            status: 'in_escrow',
+                            buyerId: user.id
+                        });
+
+                        const escrowEmbed = new EmbedBuilder()
+                            .setTitle('🔒 Secure Transaction Started')
+                            .setDescription(`Your purchase of **${buyListing.title}** is now in secure escrow!`)
+                            .addFields(
+                                { name: '💰 Amount Held', value: `${purchasePrice.toLocaleString()} Vexium`, inline: true },
+                                { name: '🆔 Escrow ID', value: escrow.id, inline: true },
+                                { name: '⏰ Expires', value: `<t:${Math.floor(escrow.expiresAt / 1000)}:R>`, inline: true },
+                                { name: '📋 Next Steps', value: `
+                                **For Seller (<@${buyListing.sellerId}>):**
+                                • Deliver the item/service
+                                • Use \`/marketplace confirm ${escrow.id}\` when delivered
+                                
+                                **For Buyer:**
+                                • You'll be notified when seller confirms delivery
+                                • You have 24 hours to confirm receipt
+                                • If no response, funds auto-release to seller
+                                • Use \`/marketplace dispute ${escrow.id}\` if there's an issue
+                                `, inline: false }
+                            )
+                            .setColor('#FFA500')
+                            .setFooter({ text: '🔒 Your funds are safely held in escrow' })
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [escrowEmbed] });
+                        
+                        // Notify seller
+                        try {
+                            const seller = await interaction.client.users.fetch(buyListing.sellerId);
+                            const sellerNotifyEmbed = new EmbedBuilder()
+                                .setTitle('🛒 New Purchase - Secure Escrow')
+                                .setDescription(`<@${user.id}> has purchased your item **${buyListing.title}**!`)
+                                .addFields(
+                                    { name: '💰 Amount', value: `${purchasePrice.toLocaleString()} Vexium (held in escrow)`, inline: true },
+                                    { name: '🆔 Escrow ID', value: escrow.id, inline: true },
+                                    { name: '📋 What to do', value: `
+                                    1. Deliver the item/service to the buyer
+                                    2. Use \`/marketplace confirm ${escrow.id}\` when delivered
+                                    3. Buyer has 24 hours to confirm receipt
+                                    4. Funds will be released to you automatically
+                                    `, inline: false }
+                                )
+                                .setColor('#57F287')
+                                .setTimestamp();
+                            
+                            await seller.send({ embeds: [sellerNotifyEmbed] });
+                        } catch (error) {
+                            console.error('Failed to notify seller:', error);
+                        }
+                    } else {
+                        // Direct transaction for trusted users
+                        const transfer = await tokenManager.transferTokens(
+                            interaction.user.id,
+                            buyListing.sellerId,
+                            purchasePrice,
+                            `Purchase of ${buyListing.title}`
+                        );
+
+                        if (!transfer.success) {
+                            return await interaction.reply({
+                                content: `❌ Purchase failed: ${transfer.error}`,
+                                ephemeral: true
+                            });
+                        }
+
+                        await storage.updateMarketplaceListing(listingId, {
+                            status: 'sold',
+                            buyerId: user.id
+                        });
+
+                        const purchaseEmbed = new EmbedBuilder()
+                            .setTitle('✅ Purchase Successful')
+                            .setDescription(`You have successfully purchased **${buyListing.title}**!`)
+                            .addFields(
+                                { name: 'Price Paid', value: `${purchasePrice} Vexium`, inline: true },
+                                { name: 'Your New Balance', value: `${transfer.senderBalance.toFixed(2)} Vexium`, inline: true },
+                                { name: '🛡️ Transaction Type', value: 'Direct (Trusted User)', inline: true }
+                            )
+                            .setColor('#00ff00')
+                            .setTimestamp();
+
+                        if (transfer.txHash && !transfer.txHash.startsWith('simulated_')) {
+                            purchaseEmbed.addFields({
+                                name: '🔗 Transaction', 
+                                value: `[View on Solscan](${transfer.explorerUrl})`,
+                                inline: false
+                            });
+                        }
+
+                        await interaction.reply({ embeds: [purchaseEmbed] });
+                    }
+                } catch (error) {
+                    console.error('Marketplace buy error:', error);
+                    await interaction.reply({
+                        content: '❌ An error occurred during the purchase. Please try again.',
                         ephemeral: true
                     });
                 }
-
-                await storage.updateMarketplaceListing(listingId, {
-                    status: 'sold'
-                });
-
-                const purchaseEmbed = new EmbedBuilder()
-                    .setTitle('✅ Purchase Successful')
-                    .setDescription(`You have successfully purchased **${buyListing.itemName}**!`)
-                    .addFields(
-                        { name: 'Price Paid', value: `${purchasePrice} Vexium`, inline: true },
-                        { name: 'Your New Balance', value: `${transfer.senderBalance.toFixed(2)} Vexium`, inline: true }
-                    )
-                    .setColor('#00ff00')
-                    .setTimestamp();
-
-                if (transfer.txHash && !transfer.txHash.startsWith('simulated_')) {
-                    purchaseEmbed.addFields({
-                        name: '🔗 Transaction', 
-                        value: `[View on Solscan](${transfer.explorerUrl})`,
-                        inline: false
-                    });
-                }
-
-                await interaction.reply({ embeds: [purchaseEmbed] });
                 break;
 
             case 'bid':
@@ -522,6 +643,167 @@ module.exports = {
                     .setTimestamp();
 
                 await interaction.reply({ embeds: [myListingsEmbed], ephemeral: true });
+                break;
+
+            case 'confirm':
+                const confirmEscrowId = interaction.options.getString('escrow_id');
+                const security = interaction.client.marketplaceSecurity;
+                
+                try {
+                    const escrow = await security.completeEscrowTransaction(confirmEscrowId, user.id);
+                    
+                    if (escrow.status === 'delivered') {
+                        const confirmEmbed = new EmbedBuilder()
+                            .setTitle('✅ Delivery Confirmed')
+                            .setDescription('You have confirmed delivery of the item. The buyer now has 24 hours to confirm receipt.')
+                            .addFields(
+                                { name: '🆔 Escrow ID', value: confirmEscrowId, inline: true },
+                                { name: '💰 Amount', value: `${escrow.amount.toLocaleString()} Vexium`, inline: true },
+                                { name: '⏰ Auto-release', value: '<t:' + Math.floor((Date.now() + 24 * 60 * 60 * 1000) / 1000) + ':R>', inline: true }
+                            )
+                            .setColor('#57F287')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [confirmEmbed] });
+                        
+                        // Notify buyer
+                        try {
+                            const buyer = await interaction.client.users.fetch(escrow.buyerId);
+                            const buyerNotifyEmbed = new EmbedBuilder()
+                                .setTitle('📦 Item Delivered')
+                                .setDescription(`The seller has confirmed delivery of your purchase!`)
+                                .addFields(
+                                    { name: '🆔 Escrow ID', value: confirmEscrowId, inline: true },
+                                    { name: '💰 Amount', value: `${escrow.amount.toLocaleString()} Vexium`, inline: true },
+                                    { name: '📋 Action Required', value: `
+                                    • Confirm receipt: \`/marketplace confirm ${confirmEscrowId}\`
+                                    • Report issues: \`/marketplace dispute ${confirmEscrowId}\`
+                                    • Auto-release: <t:${Math.floor((Date.now() + 24 * 60 * 60 * 1000) / 1000)}:R>
+                                    `, inline: false }
+                                )
+                                .setColor('#FFA500')
+                                .setTimestamp();
+                            
+                            await buyer.send({ embeds: [buyerNotifyEmbed] });
+                        } catch (error) {
+                            console.error('Failed to notify buyer:', error);
+                        }
+                    } else if (escrow.status === 'completed') {
+                        const completedEmbed = new EmbedBuilder()
+                            .setTitle('✅ Transaction Completed')
+                            .setDescription('The escrow transaction has been completed successfully!')
+                            .addFields(
+                                { name: '🆔 Escrow ID', value: confirmEscrowId, inline: true },
+                                { name: '💰 Amount Released', value: `${escrow.amount.toLocaleString()} Vexium`, inline: true },
+                                { name: '✅ Status', value: 'Completed', inline: true }
+                            )
+                            .setColor('#00FF00')
+                            .setTimestamp();
+
+                        await interaction.reply({ embeds: [completedEmbed] });
+                    }
+                } catch (error) {
+                    console.error('Confirm delivery error:', error);
+                    await interaction.reply({
+                        content: `❌ Error: ${error.message}`,
+                        ephemeral: true
+                    });
+                }
+                break;
+
+            case 'dispute':
+                const disputeEscrowId = interaction.options.getString('escrow_id');
+                const disputeReason = interaction.options.getString('reason');
+                const disputeSecurity = interaction.client.marketplaceSecurity;
+                
+                try {
+                    const dispute = await disputeSecurity.createDispute(
+                        disputeEscrowId,
+                        user.id,
+                        disputeReason,
+                        'User initiated dispute'
+                    );
+                    
+                    const disputeEmbed = new EmbedBuilder()
+                        .setTitle('⚠️ Dispute Created')
+                        .setDescription('Your dispute has been submitted and is now under review.')
+                        .addFields(
+                            { name: '🆔 Escrow ID', value: disputeEscrowId, inline: true },
+                            { name: '📋 Dispute ID', value: dispute.id, inline: true },
+                            { name: '📝 Reason', value: disputeReason, inline: false },
+                            { name: '📞 Next Steps', value: `
+                            • An admin will review your dispute
+                            • You may be contacted for additional information
+                            • Funds will remain in escrow until resolution
+                            `, inline: false }
+                        )
+                        .setColor('#ED4245')
+                        .setTimestamp();
+
+                    await interaction.reply({ embeds: [disputeEmbed] });
+                } catch (error) {
+                    console.error('Dispute creation error:', error);
+                    await interaction.reply({
+                        content: `❌ Error: ${error.message}`,
+                        ephemeral: true
+                    });
+                }
+                break;
+
+            case 'status':
+                const statusEscrowId = interaction.options.getString('escrow_id');
+                const statusSecurity = interaction.client.marketplaceSecurity;
+                
+                try {
+                    const escrowTransactions = statusSecurity.escrowTransactions;
+                    const escrow = escrowTransactions.get(statusEscrowId);
+                    
+                    if (!escrow) {
+                        return await interaction.reply({
+                            content: '❌ Escrow transaction not found.',
+                            ephemeral: true
+                        });
+                    }
+                    
+                    if (escrow.buyerId !== user.id && escrow.sellerId !== user.id) {
+                        return await interaction.reply({
+                            content: '❌ You are not authorized to view this escrow transaction.',
+                            ephemeral: true
+                        });
+                    }
+                    
+                    const statusEmbed = new EmbedBuilder()
+                        .setTitle('🔍 Escrow Transaction Status')
+                        .setDescription(`Status details for escrow transaction ${statusEscrowId}`)
+                        .addFields(
+                            { name: '💰 Amount', value: `${escrow.amount.toLocaleString()} Vexium`, inline: true },
+                            { name: '📈 Status', value: escrow.status.toUpperCase(), inline: true },
+                            { name: '⏰ Expires', value: `<t:${Math.floor(escrow.expiresAt / 1000)}:R>`, inline: true },
+                            { name: '👤 Buyer', value: `<@${escrow.buyerId}>`, inline: true },
+                            { name: '🏪 Seller', value: `<@${escrow.sellerId}>`, inline: true },
+                            { name: '📦 Buyer Deposited', value: escrow.buyerDeposited ? '✅ Yes' : '❌ No', inline: true },
+                            { name: '🚚 Seller Delivered', value: escrow.sellerDelivered ? '✅ Yes' : '❌ No', inline: true }
+                        )
+                        .setColor(escrow.status === 'completed' ? '#00FF00' : 
+                                escrow.status === 'disputed' ? '#ED4245' : '#FFA500')
+                        .setTimestamp();
+
+                    if (escrow.disputes && escrow.disputes.length > 0) {
+                        statusEmbed.addFields({
+                            name: '⚠️ Disputes',
+                            value: `${escrow.disputes.length} active dispute(s)`,
+                            inline: false
+                        });
+                    }
+
+                    await interaction.reply({ embeds: [statusEmbed], ephemeral: true });
+                } catch (error) {
+                    console.error('Status check error:', error);
+                    await interaction.reply({
+                        content: '❌ Error checking escrow status.',
+                        ephemeral: true
+                    });
+                }
                 break;
         }
     }

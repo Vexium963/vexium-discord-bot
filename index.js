@@ -105,6 +105,10 @@ client.socialTrading = new SocialTradingService();
 const GamificationService = require('./services/gamificationService');
 client.gamification = new GamificationService();
 
+// Initialize Marketplace Security Service
+const MarketplaceSecurity = require('./services/marketplaceSecurity');
+client.marketplaceSecurity = new MarketplaceSecurity();
+
 // Start services after bot is ready
 client.once('ready', () => {
     // Start automatic interest processing
@@ -114,6 +118,7 @@ client.once('ready', () => {
     client.marketDynamics.initialize();
     client.socialTrading.initialize();
     client.gamification.initialize();
+    client.marketplaceSecurity.initialize();
     
     // Set up real-time notifications
     setupRealTimeNotifications();
