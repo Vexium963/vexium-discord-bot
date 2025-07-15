@@ -43,6 +43,7 @@ export interface IStorage {
     getBankingAccount(userId: number): Promise<BankingAccount | undefined>;
     createBankingAccount(insertAccount: InsertBankingAccount): Promise<BankingAccount>;
     updateBankingAccount(userId: number, updates: Partial<InsertBankingAccount>): Promise<BankingAccount | undefined>;
+    getCreditScore(userId: number): Promise<number>;
     
     // Loan operations
     getLoan(id: number): Promise<Loan | undefined>;
@@ -179,6 +180,14 @@ export class DatabaseStorage implements IStorage {
     async updateBankingAccount(userId: number, updates: Partial<InsertBankingAccount>): Promise<BankingAccount | undefined> {
         const [account] = await db.update(bankingAccounts).set(updates).where(eq(bankingAccounts.userId, userId)).returning();
         return account || undefined;
+    }
+
+    async getCreditScore(userId: number): Promise<number> {
+        const account = await this.getBankingAccount(userId);
+        if (!account) {
+            return 300; // Default credit score for new accounts
+        }
+        return account.creditScore || 300;
     }
 
     // Loan operations

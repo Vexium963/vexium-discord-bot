@@ -620,6 +620,12 @@ The bot is designed to be scalable and maintainable with clear separation of con
 - **Enhanced User Experience**: Removed distracting tips and suggestions to create cleaner, more professional command outputs
 - **Maintained Professional Branding**: Kept legitimate branding footers while removing instructional content
 
+### July 15, 2025 - ACC Command Fix & Ultimate Bot Stability System
+- **🔧 ACC Command Fix**: Fixed missing `getCreditScore` method in storage.ts that was causing `/acc` command failures
+- **✅ Storage Method Addition**: Added `getCreditScore(userId: number): Promise<number>` method to banking operations with default score of 300
+- **🛠️ Database Integration**: getCreditScore method properly queries banking accounts and returns credit score or default value
+- **📊 Command Restoration**: /acc command now fully operational with credit score display and account information
+
 ### July 15, 2025 - Ultimate 100% Guarantee Bot Stability System
 - **🛡️ Ultimate Watchdog System**: Created watchdog.js with 50 restart attempts and comprehensive health monitoring
 - **🔄 Single Process Management**: Eliminated duplicate bot instances - only one monitored process runs
