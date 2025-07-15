@@ -188,6 +188,14 @@ class DatabaseStorage {
         return account || undefined;
     }
 
+    async getCreditScore(userId) {
+        const account = await this.getBankingAccount(userId);
+        if (!account) {
+            return 300; // Default credit score for new accounts
+        }
+        return account.creditScore || 300;
+    }
+
     // Loan operations
     async getLoan(id) {
         const [loan] = await db.select().from(loans).where(eq(loans.id, id));

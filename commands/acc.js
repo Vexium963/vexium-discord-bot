@@ -1,7 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
-const { storage } = require('../server/storage');
+const { storage } = require('../server/storage.js');
 
 module.exports = {
   data: new SlashCommandBuilder()
