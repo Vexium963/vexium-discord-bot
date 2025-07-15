@@ -13,24 +13,11 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Discord Bot"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "install_dependencies"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
 args = "Ultimate Watchdog"
-
-[[workflows.workflow]]
-name = "Discord Bot"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node index.js"
-waitForPort = 5000
 
 [[workflows.workflow]]
 name = "install_dependencies"

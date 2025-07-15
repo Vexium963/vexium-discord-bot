@@ -19,15 +19,21 @@ let consecutiveFailures = 0;
 
 const CONFIG = {
     MAX_WATCHDOG_RESTARTS: 50,
-    HEALTH_CHECK_INTERVAL: 10000,  // 10 seconds
-    PROCESS_CHECK_INTERVAL: 5000,  // 5 seconds
-    RESTART_DELAY: 2000,           // 2 seconds
-    HEALTH_CHECK_TIMEOUT: 5000,    // 5 seconds
-    MAX_CONSECUTIVE_FAILURES: 3
+    HEALTH_CHECK_INTERVAL: 30000,  // 30 seconds - increased to reduce spam
+    PROCESS_CHECK_INTERVAL: 20000,  // 20 seconds - increased to reduce spam
+    RESTART_DELAY: 5000,           // 5 seconds
+    HEALTH_CHECK_TIMEOUT: 10000,    // 10 seconds
+    MAX_CONSECUTIVE_FAILURES: 5    // Increased tolerance
 };
 
-// Enhanced process monitoring
+// Enhanced process monitoring with duplicate prevention
 function startMonitor() {
+    // Check if bot is already running
+    if (monitorProcess && !monitorProcess.killed) {
+        console.log('⚠️ Bot process already running, skipping duplicate start');
+        return;
+    }
+
     console.log(`🔄 Starting bot directly... (Watchdog restart: ${watchdogRestarts})`);
     
     monitorProcess = spawn('node', ['index.js'], {
@@ -37,10 +43,11 @@ function startMonitor() {
     });
 
     monitorProcess.on('close', (code) => {
-        console.log(`🛑 Monitor process exited with code ${code}`);
+        console.log(`🛑 Bot process exited with code ${code}`);
+        monitorProcess = null;
         
         if (code !== 0 && watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS) {
-            console.log(`🔄 Restarting monitor in ${CONFIG.RESTART_DELAY / 1000} seconds...`);
+            console.log(`🔄 Restarting bot in ${CONFIG.RESTART_DELAY / 1000} seconds...`);
             setTimeout(() => {
                 watchdogRestarts++;
                 startMonitor();
@@ -52,7 +59,9 @@ function startMonitor() {
     });
 
     monitorProcess.on('error', (error) => {
-        console.error('❌ Monitor process error:', error);
+        console.error('❌ Bot process error:', error);
+        monitorProcess = null;
+        
         setTimeout(() => {
             watchdogRestarts++;
             startMonitor();
@@ -126,13 +135,13 @@ async function healthMonitor() {
     }
 }
 
-// Process existence check
+// Process existence check with duplicate prevention
 function processCheck() {
     if (monitorProcess && !monitorProcess.killed) {
         console.log('💓 Bot process: Active');
     } else {
         console.warn('⚠️ Bot process: Not detected, restarting...');
-        if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS) {
+        if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS && !monitorProcess) {
             watchdogRestarts++;
             startMonitor();
         }
