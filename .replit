@@ -23,6 +23,10 @@ args = "install_dependencies"
 task = "workflow.run"
 args = "Discord Bot Monitor"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Ultimate Watchdog"
+
 [[workflows.workflow]]
 name = "Discord Bot"
 author = "agent"
@@ -47,6 +51,18 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "node monitor.js"
+
+[[workflows.workflow]]
+name = "Ultimate Watchdog"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "node watchdog.js"
+
+[[ports]]
+localPort = 3000
+externalPort = 3000
 
 [[ports]]
 localPort = 5000

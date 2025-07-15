@@ -8,8 +8,8 @@ console.log('🚀 Starting Vexium Bot Monitor...');
 
 let botProcess = null;
 let restartCount = 0;
-const MAX_RESTARTS = 10;
-const RESTART_DELAY = 5000; // 5 seconds
+const MAX_RESTARTS = 100; // Increased from 10 to 100
+const RESTART_DELAY = 3000; // Reduced from 5 to 3 seconds
 
 function startBot() {
     console.log(`🔄 Starting bot process... (Restart count: ${restartCount})`);
@@ -70,7 +70,7 @@ process.on('SIGINT', () => {
 // Start the bot
 startBot();
 
-// Health check every 30 seconds
+// Enhanced health check every 15 seconds
 setInterval(() => {
     if (botProcess && !botProcess.killed) {
         console.log('💓 Bot monitor heartbeat: Process is running');
@@ -81,4 +81,21 @@ setInterval(() => {
             startBot();
         }
     }
-}, 30000);
+}, 15000); // Reduced from 30 to 15 seconds
+
+// Additional process verification
+setInterval(() => {
+    if (botProcess) {
+        try {
+            // Send signal 0 to check if process exists
+            process.kill(botProcess.pid, 0);
+            console.log('✅ Bot process verification: Alive');
+        } catch (error) {
+            console.warn('⚠️ Bot process verification failed, restarting...');
+            if (restartCount < MAX_RESTARTS) {
+                restartCount++;
+                startBot();
+            }
+        }
+    }
+}, 10000); // Every 10 seconds
