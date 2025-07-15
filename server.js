@@ -150,33 +150,47 @@ app.get('/ping', (req, res) => {
     });
 });
 
-// Health check endpoint for monitoring
+// Comprehensive health check endpoint
 app.get('/health', (req, res) => {
-    const botRunning = global.client && global.client.readyAt !== null;
+    const botStatus = global.client ? {
+        ready: global.client.isReady(),
+        guilds: global.client.guilds?.cache?.size || 0,
+        ping: global.client.ws?.ping || -1,
+        uptime: global.client.uptime || 0
+    } : { ready: false, guilds: 0, ping: -1, uptime: 0 };
     
     res.json({
         status: 'healthy',
-        botRunning: botRunning,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        bot: botStatus
     });
 });
 
-// External ping endpoint for uptime monitoring services
+// Detailed status endpoint for monitoring
 app.get('/status', (req, res) => {
+    const memUsage = process.memoryUsage();
     res.json({
         service: 'Vexium Discord Bot',
         status: 'operational',
         timestamp: new Date().toISOString(),
-        environment: process.env.NODE_ENV || 'production'
-    });
-});
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-    res.json({ 
-        status: 'healthy',
-        botRunning: true,
-        timestamp: new Date().toISOString()
+        environment: process.env.NODE_ENV || 'production',
+        process: {
+            pid: process.pid,
+            uptime: process.uptime(),
+            memory: {
+                rss: Math.round(memUsage.rss / 1024 / 1024) + ' MB',
+                heapUsed: Math.round(memUsage.heapUsed / 1024 / 1024) + ' MB',
+                heapTotal: Math.round(memUsage.heapTotal / 1024 / 1024) + ' MB'
+            }
+        },
+        bot: global.client ? {
+            ready: global.client.isReady(),
+            guilds: global.client.guilds?.cache?.size || 0,
+            commands: global.client.commands?.size || 0,
+            ping: global.client.ws?.ping || -1,
+            uptime: global.client.uptime || 0
+        } : null
     });
 });
 

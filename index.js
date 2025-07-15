@@ -418,16 +418,53 @@ async function broadcastCompetitionResults(competition) {
 
 // Enhanced error handling for bot stability
 process.on('unhandledRejection', error => {
-    console.error('Unhandled promise rejection:', error);
-    // Don't exit, just log the error
+    console.error('🚨 Unhandled promise rejection:', error);
+    console.error('Stack:', error.stack);
+    // Don't exit, just log the error - bot continues running
+    
+    // Report to error notification system if available
+    if (client.immediateErrorNotification) {
+        client.immediateErrorNotification.reportError(error, 'UNHANDLED_REJECTION', null);
+    }
 });
 
 process.on('uncaughtException', error => {
-    console.error('Uncaught exception:', error);
+    console.error('🚨 Uncaught exception:', error);
+    console.error('Stack:', error.stack);
+    
+    // Report to error notification system if available
+    if (client.immediateErrorNotification) {
+        client.immediateErrorNotification.reportError(error, 'UNCAUGHT_EXCEPTION', null);
+    }
+    
     // Don't exit immediately, give bot a chance to recover
-    setTimeout(() => {
-        process.exit(1);
-    }, 5000);
+    console.log('🔄 Bot attempting to recover from uncaught exception...');
+    
+    // Try to restart services after a brief delay
+    setTimeout(async () => {
+        try {
+            console.log('🔄 Attempting service recovery...');
+            await initializeServices();
+            console.log('✅ Service recovery successful');
+        } catch (recoveryError) {
+            console.error('❌ Service recovery failed:', recoveryError);
+            // Only exit if recovery fails
+            process.exit(1);
+        }
+    }, 3000);
+});
+
+// Handle process termination signals
+process.on('SIGTERM', () => {
+    console.log('🛑 SIGTERM received, shutting down gracefully...');
+    client.destroy();
+    process.exit(0);
+});
+
+process.on('SIGINT', () => {
+    console.log('🛑 SIGINT received, shutting down gracefully...');
+    client.destroy();
+    process.exit(0);
 });
 
 // ✅ Adjusted heartbeat latency checker - logs ping every 5 minutes, warns if > 10 seconds
@@ -536,33 +573,74 @@ setInterval(() => {
             hostname: 'localhost',
             port: 5000,
             path: '/ping',
-            method: 'GET'
+            method: 'GET',
+            timeout: 5000
         };
         
         const req = http.request(options, (res) => {
-            console.log('🔄 Keep-alive ping successful, status:', res.statusCode);
+            console.log('🔄 Self-ping successful, status:', res.statusCode);
         });
         
         req.on('error', (error) => {
-            console.log('Keep-alive ping error (normal):', error.message);
+            console.log('Self-ping error (normal):', error.message);
+        });
+        
+        req.on('timeout', () => {
+            console.log('Self-ping timeout (normal)');
+            req.abort();
         });
         
         req.end();
     } catch (error) {
-        console.log('Keep-alive ping failed:', error.message);
+        console.log('Self-ping failed:', error.message);
     }
 }, 240000); // Every 4 minutes for better reliability
 
-// Additional health check ping
+// Additional health check ping with enhanced monitoring
 setInterval(() => {
     console.log('🤖 Bot health check: Online and operational');
     console.log('📊 Stats: Guilds:', client.guilds?.cache?.size || 0, '| Commands:', client.commands?.size || 0);
+    
+    // Check if bot is still connected to Discord
+    if (client.ws && client.ws.status === 0) {
+        console.log('✅ Discord WebSocket: Connected');
+    } else {
+        console.warn('⚠️ Discord WebSocket: Disconnected or unstable');
+    }
     
     // Ensure bot activity is always set
     if (client.user) {
         client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
     }
+    
+    // Memory usage check
+    const memUsage = process.memoryUsage();
+    console.log('💾 Memory:', Math.round(memUsage.heapUsed / 1024 / 1024), 'MB');
 }, 120000); // Every 2 minutes
+
+// Enhanced process monitoring
+setInterval(() => {
+    if (client.isReady()) {
+        console.log('✅ Bot status: Ready and operational');
+    } else {
+        console.warn('⚠️ Bot status: Not ready - attempting reconnection');
+        
+        // Try to reconnect if bot loses connection
+        setTimeout(async () => {
+            try {
+                if (!client.isReady()) {
+                    console.log('🔄 Attempting bot reconnection...');
+                    await client.destroy();
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    await client.login(BOT_TOKEN);
+                    console.log('✅ Bot reconnection successful');
+                }
+            } catch (error) {
+                console.error('❌ Bot reconnection failed:', error.message);
+            }
+        }, 10000);
+    }
+}, 60000); // Every minute
 
 // Start the bot
 startBot();

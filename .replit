@@ -19,6 +19,10 @@ args = "Discord Bot"
 task = "workflow.run"
 args = "install_dependencies"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Discord Bot Monitor"
+
 [[workflows.workflow]]
 name = "Discord Bot"
 author = "agent"
@@ -35,6 +39,14 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm install discord.js drizzle-orm @neondatabase/serverless ws dotenv tweetnacl @solana/web3.js"
+
+[[workflows.workflow]]
+name = "Discord Bot Monitor"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "node monitor.js"
 
 [[ports]]
 localPort = 5000
