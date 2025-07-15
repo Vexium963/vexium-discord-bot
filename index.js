@@ -528,7 +528,7 @@ async function startBot() {
     }
 }
 
-// Self-ping to keep Replit alive (every 5 minutes)
+// Enhanced keep-alive system for 24/7 operation
 setInterval(() => {
     try {
         const http = require('http');
@@ -540,18 +540,29 @@ setInterval(() => {
         };
         
         const req = http.request(options, (res) => {
-            console.log('🔄 Self-ping successful, status:', res.statusCode);
+            console.log('🔄 Keep-alive ping successful, status:', res.statusCode);
         });
         
         req.on('error', (error) => {
-            console.log('Self-ping error (normal):', error.message);
+            console.log('Keep-alive ping error (normal):', error.message);
         });
         
         req.end();
     } catch (error) {
-        console.log('Self-ping failed:', error.message);
+        console.log('Keep-alive ping failed:', error.message);
     }
-}, 300000);
+}, 240000); // Every 4 minutes for better reliability
+
+// Additional health check ping
+setInterval(() => {
+    console.log('🤖 Bot health check: Online and operational');
+    console.log('📊 Stats: Guilds:', client.guilds?.cache?.size || 0, '| Commands:', client.commands?.size || 0);
+    
+    // Ensure bot activity is always set
+    if (client.user) {
+        client.user.setActivity('Economy & Trading | 24/7 Online', { type: 'PLAYING' });
+    }
+}, 120000); // Every 2 minutes
 
 // Start the bot
 startBot();

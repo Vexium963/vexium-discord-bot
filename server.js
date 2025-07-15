@@ -140,11 +140,24 @@ app.get('/ping', (req, res) => {
         uptime: global.client.readyAt ? Date.now() - global.client.readyAt : 0
     } : { online: false };
     
+    console.log('🔄 Keep-alive ping received - Bot status:', botStatus.online ? 'Online' : 'Offline');
+    
     res.json({ 
         status: 'alive', 
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
         bot: botStatus
+    });
+});
+
+// Health check endpoint for monitoring
+app.get('/health', (req, res) => {
+    const botRunning = global.client && global.client.readyAt !== null;
+    
+    res.json({
+        status: 'healthy',
+        botRunning: botRunning,
+        timestamp: new Date().toISOString()
     });
 });
 
