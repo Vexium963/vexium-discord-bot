@@ -144,7 +144,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
                         inline: false
                     }
                 )
-                .setFooter({ text: 'Tip: You can always check your progress with ,onboarding progress' })
+                .setFooter({ text: 'You can always check your progress with ,onboarding progress' })
                 .setTimestamp();
             
             await interaction.followUp({

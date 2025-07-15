@@ -61,14 +61,7 @@ module.exports = {
             .setFooter({ text: 'Interest is calculated on your full bank balance and paid automatically' })
             .setTimestamp();
 
-        // Add warning if balance is low
-        if (currentBalance < 10) {
-            interestEmbed.addFields({
-                name: '💡 Pro Tip',
-                value: 'Deposit more Vexium to earn higher interest payments! Use `/deposit` or `/depall` to add funds.',
-                inline: false
-            });
-        }
+        // Clean embed without tips
 
         await SafeInteractionHandler.safeReply(interaction, { embeds: [interestEmbed], ephemeral: true });
     }

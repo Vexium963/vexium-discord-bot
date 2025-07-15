@@ -488,8 +488,7 @@ module.exports = {
                 { name: '💰 Amount', value: `${amount} Vexium`, inline: true },
                 { name: '💳 New Balance', value: `${newBalance.toFixed(2)} Vexium`, inline: true },
                 { name: '📊 Portfolio Value', value: `${totalValue.toFixed(2)} Vexium`, inline: true },
-                { name: '🔄 New Allocation', value: `${currentAllocation[assetType].toFixed(1)}%`, inline: true },
-                { name: '💡 Tip', value: 'Use `/portfolio rebalance` to optimize allocation', inline: true }
+                { name: '🔄 New Allocation', value: `${currentAllocation[assetType].toFixed(1)}%`, inline: true }
             )
             .setColor('#00ff88')
             .setTimestamp();

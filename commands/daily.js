@@ -64,8 +64,7 @@ module.exports = {
                     .setDescription('You\'ve already claimed your daily reward today!')
                     .addFields(
                         { name: '🔄 Next Claim', value: `${hours}h ${minutes}m`, inline: true },
-                        { name: `${sparkleEmoji} Current Streak`, value: `${currentStreak} days`, inline: true },
-                        { name: '💡 Tip', value: 'Come back tomorrow for more rewards!', inline: true }
+                        { name: `${sparkleEmoji} Current Streak`, value: `${currentStreak} days`, inline: true }
                     )
                     .setColor('#ffa500')
                     .setTimestamp();

@@ -279,8 +279,7 @@ module.exports = {
                         .setTitle('⏰ Still On Cooldown')
                         .setDescription(`You're still recovering from ${activity.name}!`)
                         .addFields(
-                            { name: '⏱️ Time Left', value: `${hours}h ${minutes}m`, inline: true },
-                            { name: '💡 Tip', value: 'Try a different job or come back later!', inline: true }
+                            { name: '⏱️ Time Left', value: `${hours}h ${minutes}m`, inline: true }
                         )
                         .setColor('#ffa500');
                     
