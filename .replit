@@ -21,10 +21,6 @@ args = "install_dependencies"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Discord Bot Monitor"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "Ultimate Watchdog"
 
 [[workflows.workflow]]
@@ -43,14 +39,6 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm install discord.js drizzle-orm @neondatabase/serverless ws dotenv tweetnacl @solana/web3.js"
-
-[[workflows.workflow]]
-name = "Discord Bot Monitor"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node monitor.js"
 
 [[workflows.workflow]]
 name = "Ultimate Watchdog"

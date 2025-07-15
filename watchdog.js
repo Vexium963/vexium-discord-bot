@@ -28,9 +28,9 @@ const CONFIG = {
 
 // Enhanced process monitoring
 function startMonitor() {
-    console.log(`🔄 Starting monitor process... (Watchdog restart: ${watchdogRestarts})`);
+    console.log(`🔄 Starting bot directly... (Watchdog restart: ${watchdogRestarts})`);
     
-    monitorProcess = spawn('node', ['monitor.js'], {
+    monitorProcess = spawn('node', ['index.js'], {
         stdio: 'inherit',
         cwd: __dirname,
         env: { ...process.env, WATCHDOG_ACTIVE: 'true' }
@@ -46,8 +46,8 @@ function startMonitor() {
                 startMonitor();
             }, CONFIG.RESTART_DELAY);
         } else if (watchdogRestarts >= CONFIG.MAX_WATCHDOG_RESTARTS) {
-            console.error('❌ Maximum watchdog restarts reached. Attempting direct bot restart...');
-            startDirectBot();
+            console.error('❌ Maximum watchdog restarts reached. Bot will stay offline.');
+            process.exit(1);
         }
     });
 
@@ -60,30 +60,7 @@ function startMonitor() {
     });
 }
 
-// Direct bot startup as fallback
-function startDirectBot() {
-    console.log('🚀 Starting bot directly (bypass monitor)...');
-    
-    const botProcess = spawn('node', ['index.js'], {
-        stdio: 'inherit',
-        cwd: __dirname,
-        env: { ...process.env, DIRECT_MODE: 'true' }
-    });
-
-    botProcess.on('close', (code) => {
-        console.log(`🛑 Direct bot process exited with code ${code}`);
-        setTimeout(() => {
-            startDirectBot();
-        }, CONFIG.RESTART_DELAY);
-    });
-
-    botProcess.on('error', (error) => {
-        console.error('❌ Direct bot process error:', error);
-        setTimeout(() => {
-            startDirectBot();
-        }, CONFIG.RESTART_DELAY);
-    });
-}
+// Removed direct bot startup to prevent duplicate processes
 
 // Health check system
 function performHealthCheck() {
@@ -135,6 +112,7 @@ async function healthMonitor() {
             // Kill existing processes
             if (monitorProcess) {
                 monitorProcess.kill('SIGKILL');
+                monitorProcess = null;
             }
             
             // Force restart
@@ -151,10 +129,13 @@ async function healthMonitor() {
 // Process existence check
 function processCheck() {
     if (monitorProcess && !monitorProcess.killed) {
-        console.log('💓 Process monitor: Active');
+        console.log('💓 Bot process: Active');
     } else {
-        console.warn('⚠️ Process monitor: Not detected, restarting...');
-        startMonitor();
+        console.warn('⚠️ Bot process: Not detected, restarting...');
+        if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS) {
+            watchdogRestarts++;
+            startMonitor();
+        }
     }
 }
 
