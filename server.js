@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 
 // Create Express app
 const app = express();
@@ -70,6 +71,22 @@ app.get('/', (req, res) => {
                 margin-top: 20px;
                 font-size: 1.1em;
             }
+            .download-btn {
+                display: inline-block;
+                background: #28a745;
+                color: white;
+                padding: 15px 30px;
+                text-decoration: none;
+                border-radius: 10px;
+                font-size: 18px;
+                margin: 20px 0;
+                transition: background 0.3s;
+                border: 2px solid #28a745;
+            }
+            .download-btn:hover {
+                background: #218838;
+                border-color: #218838;
+            }
         </style>
     </head>
     <body>
@@ -84,6 +101,8 @@ app.get('/', (req, res) => {
             <div class="info">
                 Uptime: <span id="uptime">Calculating...</span>
             </div>
+            <a href="/download" class="download-btn">📦 Download Bot Package (410KB)</a>
+            <div class="info">Complete bot with all 38 commands, autonomous systems included</div>
             <div class="mobile-tip">
                 📱 <strong>Mobile Users:</strong><br>
                 Keep this page open in your mobile browser to keep the bot running!<br>
@@ -129,6 +148,22 @@ app.get('/', (req, res) => {
     </body>
     </html>
     `);
+});
+
+// Download endpoint for the bot package
+app.get('/download', (req, res) => {
+    const filePath = path.join(__dirname, 'vexium-discord-bot.zip');
+    
+    if (fs.existsSync(filePath)) {
+        res.download(filePath, 'vexium-discord-bot.zip', (err) => {
+            if (err) {
+                console.error('Download error:', err);
+                res.status(500).send('Download failed');
+            }
+        });
+    } else {
+        res.status(404).send('File not found');
+    }
 });
 
 // Enhanced keep-alive endpoint with bot status
