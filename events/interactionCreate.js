@@ -2175,8 +2175,9 @@ async function createGenericButtonFallback(interaction, customId) {
 async function handleModalSubmit(interaction) {
     const customId = interaction.customId;
     
-    // Handle wallet address modal submission
+    // Handle wallet address modal submission (new simplified system)
     if (customId === 'wallet_address_modal') {
+        console.log('[WALLET] Processing wallet address modal submission');
         const walletAddress = interaction.fields.getTextInputValue('wallet_address_input');
         
         try {
@@ -2202,19 +2203,37 @@ async function handleModalSubmit(interaction) {
                 });
             }
 
-            // Basic validation
-            if (!walletAddress || walletAddress.length < 32 || walletAddress.length > 44) {
+            // Enhanced validation
+            if (!walletAddress || walletAddress.trim().length === 0) {
+                return await interaction.reply({
+                    content: '❌ Please enter a wallet address.',
+                    ephemeral: true
+                });
+            }
+
+            const trimmedAddress = walletAddress.trim();
+            if (trimmedAddress.length < 32 || trimmedAddress.length > 44) {
                 return await interaction.reply({
                     content: '❌ Invalid wallet address format. Phantom addresses are typically 32-44 characters long.',
                     ephemeral: true
                 });
             }
 
+            // Basic format validation (Solana addresses are Base58)
+            if (!/^[1-9A-HJ-NP-Za-km-z]+$/.test(trimmedAddress)) {
+                return await interaction.reply({
+                    content: '❌ Invalid wallet address format. Please enter a valid Phantom wallet address.',
+                    ephemeral: true
+                });
+            }
+
             // Update wallet with new address
             await storage.updateWallet(user.id, {
-                phantomAddress: walletAddress,
+                phantomAddress: trimmedAddress,
                 isLinked: true
             });
+
+            console.log(`[WALLET] Successfully linked wallet for user ${user.id}: ${trimmedAddress}`);
 
             const { COLORS } = require('../utils/constants');
             const successEmbed = new EmbedBuilder()
@@ -2223,7 +2242,7 @@ async function handleModalSubmit(interaction) {
                 .addFields([
                     {
                         name: '🔗 Linked Address',
-                        value: `\`${walletAddress}\``,
+                        value: `\`${trimmedAddress}\``,
                         inline: false
                     },
                     {
@@ -2286,12 +2305,7 @@ async function handleModalSubmit(interaction) {
             return;
         }
         
-        // Handle new wallet address modal
-        if (customId === 'wallet_address_modal') {
-            console.log('[WALLET] Handling wallet address modal submission');
-            await handleWalletAddressModal(interaction);
-            return;
-        }
+        // Handle new wallet address modal (handled above, this is duplicate)
         
         // Handle token configuration modal
         if (customId === 'token_config_modal') {
