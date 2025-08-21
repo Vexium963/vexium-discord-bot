@@ -16,6 +16,30 @@ class DatabaseStorage {
 
     async createUser(insertUser) {
         const [user] = await db.insert(users).values(insertUser).returning();
+        
+        // Auto-create wallet and banking account for new users
+        try {
+            // Create wallet first
+            await this.createWallet({
+                userId: user.id,
+                phantomAddress: null,
+                balance: '0',
+                isLinked: false
+            });
+
+            // Create banking account
+            const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+            await this.createBankingAccount({
+                userId: user.id,
+                accountNumber,
+                balance: '0',
+                interestRate: '0.05',
+                creditScore: 600
+            });
+        } catch (error) {
+            console.error('Error auto-creating user accounts:', error);
+        }
+        
         return user;
     }
 

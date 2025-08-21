@@ -108,8 +108,18 @@ module.exports = {
         
             let withdrawAccount = await storage.getBankingAccount(user.id);
             if (!withdrawAccount) {
+                // Auto-create banking account like in acc.js
+                const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+                withdrawAccount = await storage.createBankingAccount({
+                    userId: user.id,
+                    accountNumber,
+                    balance: '0',
+                    interestRate: '0.05',
+                    creditScore: 600
+                });
+                
                 return await SafeInteractionHandler.safeReply(interaction, {
-                    content: '❌ You don\'t have a bank account yet.',
+                    content: '🏦 Banking account created! You have 0 VXM to withdraw. Use `,dep all` first.',
                     flags: 64
                 });
             }

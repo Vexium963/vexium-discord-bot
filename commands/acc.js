@@ -23,8 +23,30 @@ module.exports = {
         });
       }
 
-      const wallet = await storage.getWallet(user.id);
-      const bank = await storage.getBankingAccount(user.id);
+      // Ensure wallet exists
+      let wallet = await storage.getWallet(user.id);
+      if (!wallet) {
+        wallet = await storage.createWallet({
+          userId: user.id,
+          phantomAddress: null,
+          balance: '0',
+          isLinked: false
+        });
+      }
+
+      // Ensure banking account exists - CREATE AUTOMATICALLY
+      let bank = await storage.getBankingAccount(user.id);
+      if (!bank) {
+        const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+        bank = await storage.createBankingAccount({
+          userId: user.id,
+          accountNumber,
+          balance: '0',
+          interestRate: '0.05',
+          creditScore: 600
+        });
+      }
+
       const creditScore = await storage.getCreditScore(user.id);
 
       const totalWealth = parseFloat(wallet?.balance || 0) + parseFloat(bank?.balance || 0);

@@ -40,9 +40,14 @@ module.exports = {
 
         let loanAccount = await storage.getBankingAccount(user.id);
         if (!loanAccount) {
-            return await SafeInteractionHandler.safeReply(interaction, {
-                content: '❌ You need to create a bank account first.',
-                flags: 64
+            // Auto-create banking account
+            const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+            loanAccount = await storage.createBankingAccount({
+                userId: user.id,
+                accountNumber,
+                balance: '0',
+                interestRate: '0.05',
+                creditScore: 600
             });
         }
 

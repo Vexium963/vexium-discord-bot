@@ -123,7 +123,7 @@ export const bankingAccounts = pgTable('banking_accounts', {
 // Loans
 export const loans = pgTable('loans', {
     id: serial('id').primaryKey(),
-    borrowerId: integer('borrower_id').references(() => users.id).notNull(),
+    userId: integer('user_id').references(() => users.id).notNull(),
     lenderId: integer('lender_id').references(() => users.id),
     amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
     interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).notNull(),
@@ -210,7 +210,7 @@ export const bankingAccountsRelations = relations(bankingAccounts, ({ one }) => 
 }));
 
 export const loansRelations = relations(loans, ({ one }) => ({
-    borrower: one(users, { fields: [loans.borrowerId], references: [users.id] }),
+    user: one(users, { fields: [loans.userId], references: [users.id] }),
     lender: one(users, { fields: [loans.lenderId], references: [users.id] })
 }));
 
@@ -513,13 +513,13 @@ export const insuranceClaims = pgTable('insurance_claims', {
 export const onboardingProgress = pgTable('onboarding_progress', {
     id: serial('id').primaryKey(),
     userId: integer('user_id').references(() => users.id).unique().notNull(),
-    currentStep: varchar('current_step', { length: 50 }).notNull(),
-    completedSteps: jsonb('completed_steps').default([]),
-    totalSteps: integer('total_steps').default(8),
+    currentStep: integer('current_step').notNull().default(0),
+    isCompleted: boolean('is_completed').default(false),
+    stepsCompleted: text('steps_completed').notNull().default('[]'), // JSON array
+    badgesEarned: text('badges_earned').notNull().default('[]'), // JSON array
     startedAt: timestamp('started_at').defaultNow(),
     completedAt: timestamp('completed_at'),
     skipped: boolean('skipped').default(false),
-    badges: jsonb('badges').default([]),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });
@@ -577,20 +577,7 @@ export const insuranceClaimsRelations = relations(insuranceClaims, ({ one }) => 
     approvedBy: one(users, { fields: [insuranceClaims.approvedBy], references: [users.id] })
 }));
 
-// Onboarding Progress Tracking
-export const onboardingProgress = pgTable('onboarding_progress', {
-    id: serial('id').primaryKey(),
-    userId: integer('user_id').references(() => users.id).notNull().unique(),
-    currentStep: varchar('current_step', { length: 100 }).notNull(),
-    stepsCompleted: text('steps_completed').notNull().default('[]'), // JSON array
-    badgesEarned: text('badges_earned').notNull().default('[]'), // JSON array
-    completed: boolean('completed').default(false),
-    skipped: boolean('skipped').default(false),
-    startedAt: timestamp('started_at').defaultNow(),
-    completedAt: timestamp('completed_at'),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow()
-});
+// Note: onboardingProgress table already defined above
 
 export const onboardingProgressRelations = relations(onboardingProgress, ({ one }) => ({
     user: one(users, { fields: [onboardingProgress.userId], references: [users.id] })
