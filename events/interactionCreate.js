@@ -2713,45 +2713,98 @@ async function handlePhantomAddressModal(interaction) {
     const { EmbedBuilder } = require('discord.js');
     
     try {
-        // Get linking session
-        const session = interaction.client.linkingSessions.get(interaction.user.id);
-        if (!session) {
-            return await interaction.reply({
-                content: '❌ No active linking session found. Please start over with `,linkwallet`.',
-                flags: 64
+        console.log('[WALLET] Processing phantom address modal (verification ticket)');
+        
+        // Get user directly (no sessions needed)
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                discriminator: interaction.user.discriminator,
+                isVerified: false
             });
         }
 
-        // Basic validation of Phantom address (Solana address is 32-44 characters)
-        if (!phantomAddress || phantomAddress.length < 32 || phantomAddress.length > 44) {
-            return await interaction.reply({
-                content: '❌ Invalid Phantom wallet address format. Please check and try again.',
-                flags: 64
+        // Get wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0',
+                phantomAddress: null,
+                isLinked: false
             });
         }
 
-        // Check if address is already linked to another user
-        const existingWallet = await storage.getWallet(session.userId);
-        if (existingWallet && existingWallet.phantomAddress === phantomAddress) {
+        // Enhanced validation
+        if (!phantomAddress || phantomAddress.trim().length === 0) {
             return await interaction.reply({
-                content: '❌ This wallet address is already linked to your account.',
-                flags: 64
+                content: '❌ Please enter a wallet address.',
+                ephemeral: true
             });
         }
 
-        // For simplicity, we'll directly link the wallet without signature verification
-        // In a production environment, you'd implement proper signature verification
-        await storage.updateWallet(session.userId, {
-            phantomAddress: phantomAddress,
+        const trimmedAddress = phantomAddress.trim();
+        if (trimmedAddress.length < 32 || trimmedAddress.length > 44) {
+            return await interaction.reply({
+                content: '❌ Invalid wallet address format. Phantom addresses are typically 32-44 characters long.',
+                ephemeral: true
+            });
+        }
+
+        // Basic format validation (Solana addresses are Base58)
+        if (!/^[1-9A-HJ-NP-Za-km-z]+$/.test(trimmedAddress)) {
+            return await interaction.reply({
+                content: '❌ Invalid wallet address format. Please enter a valid Phantom wallet address.',
+                ephemeral: true
+            });
+        }
+
+        // Check if wallet is already linked
+        if (wallet.isLinked && wallet.phantomAddress === trimmedAddress) {
+            return await interaction.reply({
+                content: `✅ This wallet address is already linked to your account: \`${trimmedAddress}\``,
+                ephemeral: true
+            });
+        }
+
+        // Update wallet with new address
+        await storage.updateWallet(user.id, {
+            phantomAddress: trimmedAddress,
             isLinked: true
         });
 
-        // Clear the linking session
-        interaction.client.linkingSessions.delete(interaction.user.id);
+        console.log(`[WALLET] Successfully linked wallet in verification ticket for user ${user.id}: ${trimmedAddress}`);
+
+        const { COLORS } = require('../utils/constants');
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Wallet Successfully Linked!')
+            .setDescription('Your Phantom wallet has been connected to your Vexium account!')
+            .addFields([
+                {
+                    name: '🔗 Linked Address',
+                    value: `\`${trimmedAddress}\``,
+                    inline: false
+                },
+                {
+                    name: '🎉 Next Steps',
+                    value: '• Use `/daily` to claim your rewards\n• Use `/work` to earn tokens\n• Use `/bank` to access banking features',
+                    inline: false
+                },
+                {
+                    name: '💡 Ready to Go!',
+                    value: 'Your wallet is now linked and you can access all Vexium features!',
+                    inline: false
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setThumbnail('https://phantom.app/img/phantom-icon.png')
+            .setTimestamp();
 
         await interaction.reply({
-            content: 'GUID\n\n,onboarding start',
-            ephemeral: false
+            embeds: [successEmbed],
+            ephemeral: true
         });
 
     } catch (error) {
@@ -2831,18 +2884,20 @@ async function handleWalletAddressModal(interaction) {
     const { EmbedBuilder } = require('discord.js');
     
     try {
-        // Check for active linking session
-        console.log('[WALLET] Checking for session for user:', interaction.user.id);
-        console.log('[WALLET] Current sessions:', interaction.client.linkingSessions.size);
-        const session = interaction.client.linkingSessions.get(interaction.user.id);
-        if (!session) {
-            console.log('[WALLET] No session found for user:', interaction.user.id);
-            return await interaction.reply({
-                content: '❌ No active linking session found. Please start over by clicking the "Link Wallet" button.',
-                flags: 64
-            });
-        }
-        console.log('[WALLET] Session found for user:', interaction.user.id, 'session data:', session);
+        console.log('[WALLET] Processing wallet address modal (old handler - should not be used)');
+        
+        // This function is deprecated and replaced by the handleModalSubmit function
+        // Redirect to the new simplified system
+        return await handleModalSubmit(interaction);
+        
+    } catch (error) {
+        console.error('Error in deprecated wallet address modal handler:', error);
+        await interaction.reply({
+            content: '❌ Failed to process wallet linking. Please try again or contact support.',
+            ephemeral: true
+        });
+    }
+}
 
         // Check if session is expired (10 minutes)
         if (Date.now() - session.timestamp > 600000) {
