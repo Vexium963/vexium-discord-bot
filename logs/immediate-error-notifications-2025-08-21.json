@@ -79,5 +79,55 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755818523204",
+    "timestamp": "2025-08-21T23:22:03.204Z",
+    "error": {
+      "message": "Required field with custom id \"wallet_address_input\" not found.",
+      "name": "TypeError [ModalSubmitInteractionFieldNotFound]",
+      "stack": "TypeError [ModalSubmitInteractionFieldNotFound]: Required field with custom id \"wallet_address_input\" not found.\n    at ModalSubmitFields.getField (/home/runner/workspace/node_modules/discord.js/src/structures/ModalSubmitFields.js:36:23)\n    at ModalSubmitFields.getTextInputValue (/home/runner/workspace/node_modules/discord.js/src/structures/ModalSubmitFields.js:51:17)\n    at handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2180:50)\n    at Object.execute (/home/runner/workspace/events/interactionCreate.js:258:23)\n    at Client.<anonymous> (/home/runner/workspace/index.js:123:62)\n    at Client.emit (node:events:536:35)\n    at InteractionCreateAction.handle (/home/runner/workspace/node_modules/discord.js/src/client/actions/InteractionCreate.js:101:12)\n    at module.exports [as INTERACTION_CREATE] (/home/runner/workspace/node_modules/discord.js/src/client/websocket/handlers/INTERACTION_CREATE.js:4:36)\n    at WebSocketManager.handlePacket (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:352:31)\n    at WebSocketManager.<anonymous> (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:236:12)",
+      "code": "ModalSubmitInteractionFieldNotFound"
+    },
+    "context": {
+      "type": "MODAL_SUBMISSION_ERROR",
+      "customId": "wallet_address_modal",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755818523204
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755818535722",
+    "timestamp": "2025-08-21T23:22:15.722Z",
+    "error": {
+      "message": "Required field with custom id \"wallet_address_input\" not found.",
+      "name": "TypeError [ModalSubmitInteractionFieldNotFound]",
+      "stack": "TypeError [ModalSubmitInteractionFieldNotFound]: Required field with custom id \"wallet_address_input\" not found.\n    at ModalSubmitFields.getField (/home/runner/workspace/node_modules/discord.js/src/structures/ModalSubmitFields.js:36:23)\n    at ModalSubmitFields.getTextInputValue (/home/runner/workspace/node_modules/discord.js/src/structures/ModalSubmitFields.js:51:17)\n    at handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2180:50)\n    at Object.execute (/home/runner/workspace/events/interactionCreate.js:258:23)\n    at Client.<anonymous> (/home/runner/workspace/index.js:123:62)\n    at Client.emit (node:events:536:35)\n    at InteractionCreateAction.handle (/home/runner/workspace/node_modules/discord.js/src/client/actions/InteractionCreate.js:101:12)\n    at module.exports [as INTERACTION_CREATE] (/home/runner/workspace/node_modules/discord.js/src/client/websocket/handlers/INTERACTION_CREATE.js:4:36)\n    at WebSocketManager.handlePacket (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:352:31)\n    at WebSocketManager.<anonymous> (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:236:12)",
+      "code": "ModalSubmitInteractionFieldNotFound"
+    },
+    "context": {
+      "type": "MODAL_SUBMISSION_ERROR",
+      "customId": "wallet_address_modal",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755818535722
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
