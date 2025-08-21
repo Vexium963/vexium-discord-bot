@@ -129,5 +129,30 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755820593051",
+    "timestamp": "2025-08-21T23:56:33.051Z",
+    "error": {
+      "message": "Unknown interaction",
+      "name": "DiscordAPIError[10062]",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleCreateIdentity (/home/runner/workspace/events/interactionCreate.js:3288:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:775:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:220:17)",
+      "code": 10062
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "create_identity",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755820593051
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
