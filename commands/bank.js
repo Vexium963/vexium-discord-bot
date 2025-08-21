@@ -41,7 +41,11 @@ module.exports = {
         .addSubcommand(subcommand =>
             subcommand
                 .setName('rates')
-                .setDescription('View current interest rates and banking terms')),
+                .setDescription('View current interest rates and banking terms'))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('acc')
+                .setDescription('View your full account overview')),
 
     async execute(interaction) {
         const subcommand = interaction.options.getSubcommand(false) || 'status';
@@ -56,6 +60,9 @@ module.exports = {
                     break;
                 case 'rates':
                     await handleViewRates(interaction);
+                    break;
+                case 'acc':
+                    await handleAccountOverview(interaction);
                     break;
             }
         } catch (error) {
@@ -282,6 +289,74 @@ async function handleViewRates(interaction) {
     await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
 }
 
+async function handleAccountOverview(interaction) {
+    const userId = interaction.user.id;
+    const UnifiedDesignSystem = require('../utils/unifiedDesign');
+    const design = new UnifiedDesignSystem();
+
+    try {
+        let user = await storage.getUserByDiscordId(userId);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: userId,
+                username: interaction.user.username,
+                discriminator: interaction.user.discriminator,
+                isVerified: false,
+            });
+        }
+
+        // Ensure wallet exists
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                phantomAddress: null,
+                balance: '0',
+                isLinked: false
+            });
+        }
+
+        // Ensure banking account exists
+        let bank = await storage.getBankingAccount(user.id);
+        if (!bank) {
+            const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+            bank = await storage.createBankingAccount({
+                userId: user.id,
+                accountNumber,
+                balance: '0',
+                interestRate: '0.05',
+                creditScore: 600
+            });
+        }
+
+        const creditScore = await storage.getCreditScore(user.id);
+        const totalWealth = parseFloat(wallet?.balance || 0) + parseFloat(bank?.balance || 0);
+        const wealth = design.getWealthStatus(totalWealth);
+
+        const embed = new EmbedBuilder()
+            .setTitle(`${design.emojis.profile} ${interaction.user.username}'s Account`)
+            .setColor(design.colors.primary)
+            .setThumbnail(interaction.user.displayAvatarURL())
+            .addFields(
+                { name: `${design.emojis.wallet} Wallet`, value: `${design.formatNumber(wallet?.balance || 0)} VXM`, inline: true },
+                { name: `${design.emojis.bank} Bank`, value: `${design.formatNumber(bank?.balance || 0)} VXM`, inline: true },
+                { name: `💳 Credit Score`, value: `${creditScore || 450}`, inline: true },
+                { name: `💼 Wealth Tier`, value: wealth.tier, inline: true },
+                { name: `📊 Tier Progress`, value: wealth.progress, inline: true }
+            )
+            .setFooter({ text: `Vexium Account System • Tier: ${wealth.tier}` })
+            .setTimestamp();
+
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+    } catch (error) {
+        console.error('Error in /bank acc:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ Failed to load your account. Try again later.',
+            flags: 64,
+        });
+    }
+}
+
 // Helper functions
 function getBankTermData(term) {
     const terms = {
@@ -304,27 +379,56 @@ function getAccountStatus(balance) {
 }
 
 module.exports.handleButtonInteraction = async function(interaction) {
-    const [action] = interaction.customId.split('_');
-    
-    if (action === 'bank') {
-        const [, subaction] = interaction.customId.split('_');
+    try {
+        const customId = interaction.customId;
+        console.log(`Bank button interaction: ${customId}`);
         
-        switch (subaction) {
-            case 'deposit':
-                await interaction.reply({
-                    content: '💰 **Quick Deposit:** Use `,dep all` to deposit all your wallet tokens into your bank account and start earning 5% annual interest!',
-                    flags: 64
-                });
-                break;
-            case 'withdraw':
-                await interaction.reply({
-                    content: '🏦 **Quick Withdrawal:** Use `,withdraw amount` or `,withdraw all` to access your funds. Daily limit: 35% of balance.',
-                    flags: 64
-                });
-                break;
-            case 'calculator':
-                await handleCalculateInterest(interaction);
-                break;
+        if (customId.startsWith('bank_')) {
+            const [, subaction] = customId.split('_');
+            
+            switch (subaction) {
+                case 'deposit':
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: '💰 **Quick Deposit:** Use `,dep all` to deposit all your wallet tokens into your bank account and start earning 5% annual interest!',
+                        flags: 64
+                    });
+                    break;
+                case 'withdraw':
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: '🏦 **Quick Withdrawal:** Use `,withdraw amount` or `,withdraw all` to access your funds. Daily limit: 35% of balance.',
+                        flags: 64
+                    });
+                    break;
+                case 'calculator':
+                    // Create a mock interaction for calculator
+                    const mockInteraction = {
+                        ...interaction,
+                        options: {
+                            getInteger: (name) => {
+                                if (name === 'amount') return 1000;
+                                if (name === 'days') return null;
+                                return null;
+                            },
+                            getString: (name) => {
+                                if (name === 'term') return 'none';
+                                return null;
+                            }
+                        }
+                    };
+                    await handleCalculateInterest(mockInteraction);
+                    break;
+                default:
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: '❓ Unknown banking action. Try using the banking commands directly.',
+                        flags: 64
+                    });
+            }
         }
+    } catch (error) {
+        console.error('Error in bank button interaction:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ Button interaction failed. Please try again.',
+            flags: 64
+        });
     }
 };
