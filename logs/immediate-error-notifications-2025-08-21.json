@@ -50,5 +50,34 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755818002924",
+    "timestamp": "2025-08-21T23:13:22.924Z",
+    "error": {
+      "message": "Unknown interaction",
+      "name": "DiscordAPIError[10062]",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ChatInputCommandInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:354:20)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+      "code": 10062
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "work",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755818002924
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      },
+      {
+        "action": "Fix work Command",
+        "description": "Check commands/work.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

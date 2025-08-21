@@ -542,6 +542,71 @@ async function handleButtonInteraction(interaction) {
             return;
         }
 
+        // Handle wallet linking buttons
+        if (customId === 'wallet_link_modal') {
+            const modal = new ModalBuilder()
+                .setCustomId('wallet_address_modal')
+                .setTitle('🔗 Link Your Phantom Wallet');
+
+            const walletInput = new TextInputBuilder()
+                .setCustomId('wallet_address_input')
+                .setLabel('Phantom Wallet Address')
+                .setStyle(TextInputStyle.Short)
+                .setPlaceholder('Paste your Phantom wallet address here...')
+                .setRequired(true)
+                .setMinLength(32)
+                .setMaxLength(44);
+
+            const actionRow = new ActionRowBuilder().addComponents(walletInput);
+            modal.addComponents(actionRow);
+
+            await interaction.showModal(modal);
+            return;
+        }
+
+        if (customId === 'wallet_link_help') {
+            const { COLORS } = require('../utils/constants');
+            const helpEmbed = new EmbedBuilder()
+                .setTitle('🔧 How to Get Your Phantom Wallet Address')
+                .setDescription('Follow these simple steps to find your wallet address:')
+                .addFields([
+                    {
+                        name: '📱 Step 1: Open Phantom',
+                        value: 'Open your Phantom wallet app or browser extension',
+                        inline: false
+                    },
+                    {
+                        name: '👆 Step 2: Find Your Address',
+                        value: 'Click on your wallet name at the top of the screen',
+                        inline: false
+                    },
+                    {
+                        name: '📋 Step 3: Copy Address',
+                        value: 'Click "Copy Address" to copy your public wallet address',
+                        inline: false
+                    },
+                    {
+                        name: '🔒 Step 4: Paste Here',
+                        value: 'Return to Discord and paste the address using the "Enter Wallet Address" button',
+                        inline: false
+                    },
+                    {
+                        name: '⚠️ Important Security Note',
+                        value: 'Only share your PUBLIC wallet address (starts with letters/numbers). Never share your private key or seed phrase!',
+                        inline: false
+                    }
+                ])
+                .setColor(COLORS.VEX_BLUE)
+                .setThumbnail('https://phantom.app/img/phantom-icon.png')
+                .setTimestamp();
+
+            await interaction.reply({
+                embeds: [helpEmbed],
+                ephemeral: true
+            });
+            return;
+        }
+
         // Handle sparkle buttons
         if (customId.startsWith('sparkle_')) {
             if (interaction.client.sparkleEffects) {
@@ -2109,6 +2174,87 @@ async function createGenericButtonFallback(interaction, customId) {
 
 async function handleModalSubmit(interaction) {
     const customId = interaction.customId;
+    
+    // Handle wallet address modal submission
+    if (customId === 'wallet_address_modal') {
+        const walletAddress = interaction.fields.getTextInputValue('wallet_address_input');
+        
+        try {
+            // Get user
+            let user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    discriminator: interaction.user.discriminator,
+                    isVerified: false
+                });
+            }
+
+            // Get wallet
+            let wallet = await storage.getWallet(user.id);
+            if (!wallet) {
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    balance: '0',
+                    phantomAddress: null,
+                    isLinked: false
+                });
+            }
+
+            // Basic validation
+            if (!walletAddress || walletAddress.length < 32 || walletAddress.length > 44) {
+                return await interaction.reply({
+                    content: '❌ Invalid wallet address format. Phantom addresses are typically 32-44 characters long.',
+                    ephemeral: true
+                });
+            }
+
+            // Update wallet with new address
+            await storage.updateWallet(user.id, {
+                phantomAddress: walletAddress,
+                isLinked: true
+            });
+
+            const { COLORS } = require('../utils/constants');
+            const successEmbed = new EmbedBuilder()
+                .setTitle('✅ Wallet Successfully Linked!')
+                .setDescription('Your Phantom wallet has been connected to your Vexium account!')
+                .addFields([
+                    {
+                        name: '🔗 Linked Address',
+                        value: `\`${walletAddress}\``,
+                        inline: false
+                    },
+                    {
+                        name: '🎉 What\'s Next?',
+                        value: '• Use `/daily` to claim enhanced rewards\n• Access premium features\n• Participate in real token distributions',
+                        inline: false
+                    },
+                    {
+                        name: '💡 Pro Tip',
+                        value: 'Your wallet linking unlocks advanced features throughout the bot!',
+                        inline: false
+                    }
+                ])
+                .setColor(COLORS.SUCCESS)
+                .setThumbnail('https://phantom.app/img/phantom-icon.png')
+                .setTimestamp();
+
+            await interaction.reply({
+                embeds: [successEmbed],
+                ephemeral: true
+            });
+
+        } catch (error) {
+            console.error('Error processing wallet linking:', error);
+            await interaction.reply({
+                content: '❌ Failed to link wallet. Please try again or contact support.',
+                ephemeral: true
+            });
+        }
+        return;
+    }
     
     try {
         // Handle profile creation/editing modals

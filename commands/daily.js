@@ -24,23 +24,14 @@ module.exports = {
                 });
             }
 
-            // Check if user has a linked wallet
-            const wallet = await storage.getWallet(user.id);
-            if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
-                const noWalletEmbed = design.createWarningEmbed(
-                    'Wallet Required',
-                    'Link your Phantom wallet to claim daily rewards!'
-                );
-                
-                noWalletEmbed.addFields(
-                    { name: `${design.emojis.token} Daily Rewards`, value: '500 base + streak bonus', inline: true },
-                    { name: `${design.emojis.streak} Streak Bonus`, value: '+50 per day (max 2,500)', inline: true },
-                    { name: `${design.emojis.link} How to link`, value: 'Type `,linkwallet` to get started', inline: false }
-                );
-                
-                return await SafeInteractionHandler.safeReply(interaction, {
-                    embeds: [noWalletEmbed],
-                    flags: 64
+            // Get or create wallet (no longer requires linking for daily rewards)
+            let wallet = await storage.getWallet(user.id);
+            if (!wallet) {
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    phantomAddress: null,
+                    balance: '0',
+                    isLinked: false
                 });
             }
 
@@ -122,6 +113,37 @@ module.exports = {
                 return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             }
 
+            // After successful daily claim, guide user to next step
+            const nextStepEmbed = new EmbedBuilder()
+                .setTitle('🎯 Next Step: Earn More Tokens!')
+                .setDescription('Great job claiming your daily reward! Ready to earn even more?')
+                .addFields([
+                    {
+                        name: '💼 Work Commands Available',
+                        value: '• `,work` - Choose from 5 different jobs\n• Earn $0.15-$0.50 per job\n• Different cooldowns for each activity',
+                        inline: false
+                    },
+                    {
+                        name: '🚀 Quick Start',
+                        value: 'Type `,work` now to see available jobs!',
+                        inline: false
+                    }
+                ])
+                .setColor('#00ff88')
+                .setTimestamp();
+            
+            // Send the next step guidance as a follow-up after a delay
+            setTimeout(async () => {
+                try {
+                    await interaction.followUp({ 
+                        embeds: [nextStepEmbed],
+                        flags: 64 
+                    });
+                } catch (error) {
+                    // Ignore follow-up errors
+                }
+            }, 2000);
+
             // Update wallet with daily claim data
             await storage.updateWallet(user.id, {
                 lastDailyClaim: now,
@@ -174,23 +196,64 @@ module.exports = {
                 try {
                     const stepResult = await interaction.client.onboardingService.completeStep(interaction.user.id, 'daily_reward');
                     
-                    // Show simple badge notification if earned for first time
-                    if (stepResult && stepResult.success && stepResult.badge) {
+                    // Show onboarding guidance after first daily reward
+                    if (stepResult && stepResult.success) {
                         setTimeout(async () => {
-                            const badgeEmbed = new EmbedBuilder()
-                                .setTitle('🎉 Badge Earned!')
-                                .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
-                                .addFields(
-                                    { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
-                                    { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
-                                )
-                                .setColor('#ffd700')
-                                .setTimestamp();
+                            // Check user's current onboarding step
+                            const onboardingProgress = await storage.getOnboardingProgress(user.id);
+                            const currentStep = onboardingProgress ? onboardingProgress.currentStep : 0;
                             
-                            if (interaction.followUp) {
-                                await interaction.followUp({ embeds: [badgeEmbed] });
-                            } else if (interaction.channel) {
-                                await interaction.channel.send({ embeds: [badgeEmbed] });
+                            // Guide user to work command if this was their first daily
+                            if (currentStep <= 2) {
+                                const nextStepEmbed = new EmbedBuilder()
+                                    .setTitle('🎉 Great Start!')
+                                    .setDescription('You\'ve claimed your first daily reward! Now let\'s earn even more.')
+                                    .addFields(
+                                        { 
+                                            name: '💼 Next Step: Work Command', 
+                                            value: 'Use `/work` to earn additional Vexium tokens through jobs!', 
+                                            inline: false 
+                                        },
+                                        { 
+                                            name: '🏦 After That: Banking', 
+                                            value: 'Use `/bank` to deposit tokens and earn daily interest!', 
+                                            inline: false 
+                                        },
+                                        { 
+                                            name: '📈 Pro Tip', 
+                                            value: 'Banking gives you 2-6% daily interest on your deposits!', 
+                                            inline: false 
+                                        }
+                                    )
+                                    .setColor('#00ff00')
+                                    .setTimestamp();
+                                
+                                if (interaction.followUp) {
+                                    await interaction.followUp({ embeds: [nextStepEmbed] });
+                                } else if (interaction.channel) {
+                                    await interaction.channel.send({ embeds: [nextStepEmbed] });
+                                }
+                            }
+                            
+                            // Show badge if earned
+                            if (stepResult.badge) {
+                                const badgeEmbed = new EmbedBuilder()
+                                    .setTitle('🎉 Badge Earned!')
+                                    .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
+                                    .addFields(
+                                        { name: '🎁 Onboarding Reward', value: `+${stepResult.reward} Vexium tokens`, inline: true },
+                                        { name: '🏆 Progress', value: 'Keep completing steps to earn more badges!', inline: true }
+                                    )
+                                    .setColor('#ffd700')
+                                    .setTimestamp();
+                                
+                                setTimeout(async () => {
+                                    if (interaction.followUp) {
+                                        await interaction.followUp({ embeds: [badgeEmbed] });
+                                    } else if (interaction.channel) {
+                                        await interaction.channel.send({ embeds: [badgeEmbed] });
+                                    }
+                                }, 1000);
                             }
                         }, 2000);
                     }
