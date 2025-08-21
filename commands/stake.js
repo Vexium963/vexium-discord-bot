@@ -42,7 +42,7 @@ module.exports = {
         if (!stakeAmount || stakeAmount <= 0 || isNaN(stakeAmount)) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Please provide a valid staking amount greater than 0. Usage: `/stake <amount>` or `,stake <amount>`',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -51,7 +51,7 @@ module.exports = {
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${stakeAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -72,7 +72,7 @@ module.exports = {
         if (!stakeRemoval.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Staking failed: ${stakeRemoval.error}`,
-                ephemeral: true
+                flags: 64
             });
         }
 

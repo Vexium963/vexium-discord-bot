@@ -153,7 +153,7 @@ async function handleLoadingDemoButtons(interaction) {
         try {
             await interaction.followUp({
                 content: '✅ Demo loading screen completed!',
-                ephemeral: true
+                flags: 64
             });
         } catch (followUpError) {
             console.error('Error sending demo fallback:', followUpError);
@@ -170,7 +170,7 @@ async function handleLeaderboardButtons(interaction) {
             await interaction.deferUpdate();
             await interaction.followUp({
                 content: '📊 Leaderboard button functionality is being processed...',
-                ephemeral: true
+                flags: 64
             });
         }
     } catch (error) {
@@ -188,7 +188,7 @@ async function handleStatsButtons(interaction) {
             await interaction.deferUpdate();
             await interaction.followUp({
                 content: '📈 Stats button functionality is being processed...',
-                ephemeral: true
+                flags: 64
             });
         }
     } catch (error) {
@@ -244,7 +244,7 @@ module.exports = {
                         if (!interaction.replied && !interaction.deferred) {
                             await interaction.reply({
                                 content: '⚠️ This button failed, but our AI fixer is working on it.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
                     }
@@ -310,7 +310,7 @@ module.exports = {
                         if (!interaction.replied && !interaction.deferred) {
                             await interaction.reply({
                                 content: '⚠️ This menu selection failed, but our AI fixer is working on it.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
                     }
@@ -344,7 +344,7 @@ async function handleSlashCommand(interaction) {
             
             return await interaction.reply({
                 content: `⏰ You're being rate limited. Please wait ${timeLeftSeconds} seconds before using commands again.`,
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -353,7 +353,7 @@ async function handleSlashCommand(interaction) {
         if (!userAccessResult.allowed) {
             return await interaction.reply({
                 content: userAccessResult.message,
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -414,7 +414,7 @@ async function handleSlashCommand(interaction) {
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply({
                         content: '⚠️ This command failed, but our AI fixer has been notified and is working on it.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
             }
@@ -593,7 +593,7 @@ async function handleButtonInteraction(interaction) {
         if (customId === 'confirm_account_deletion') {
             const session = interaction.client.deletionSessions?.get(interaction.user.id);
             if (!session) {
-                return interaction.reply({ content: '❌ Session expired. Please try again.', ephemeral: true });
+                return interaction.reply({ content: '❌ Session expired. Please try again.', flags: 64 });
             }
 
             try {
@@ -608,12 +608,12 @@ async function handleButtonInteraction(interaction) {
                     'Your account and all associated data have been permanently deleted.'
                 );
                 
-                return interaction.reply({ embeds: [embed], ephemeral: true });
+                return interaction.reply({ embeds: [embed], flags: 64 });
             } catch (error) {
                 console.error('[DELETION] Error deleting user data:', error);
                 return interaction.reply({ 
                     content: '❌ An error occurred while deleting your account. Please try again or contact support.',
-                    ephemeral: true 
+                    flags: 64 
                 });
             }
         }
@@ -628,7 +628,7 @@ async function handleButtonInteraction(interaction) {
                 'Your account deletion has been canceled. Your data is safe.'
             );
             
-            return interaction.reply({ embeds: [embed], ephemeral: true });
+            return interaction.reply({ embeds: [embed], flags: 64 });
         }
         
         // Handle ticket system buttons
@@ -679,7 +679,7 @@ async function handleButtonInteraction(interaction) {
                         // Show user-friendly error message
                         await interaction.reply({
                             content: '❌ Wallet linking is temporarily unavailable. Please try again in a moment.',
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                 }
@@ -1664,7 +1664,7 @@ async function handleAutoDepositModal(interaction) {
         if (isNaN(percentage) || percentage < 1 || percentage > 50) {
             await interaction.reply({
                 content: '❌ Please enter a valid percentage between 1 and 50.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -1674,7 +1674,7 @@ async function handleAutoDepositModal(interaction) {
         if (!user) {
             await interaction.reply({
                 content: '❌ You need to create an account first. Use `/start` to begin.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -1684,7 +1684,7 @@ async function handleAutoDepositModal(interaction) {
         if (!bankAccount) {
             await interaction.reply({
                 content: '❌ You need to create a bank account first. Use `/acc` to get started.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -1720,7 +1720,7 @@ async function handleAutoDepositModal(interaction) {
             .setFooter({ text: 'Auto deposits help you save consistently!' })
             .setTimestamp();
         
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
         
     } catch (error) {
         console.error('Error handling auto deposit modal:', error);
@@ -1732,7 +1732,7 @@ async function handleAutoDepositModal(interaction) {
             console.error('Auto-fixer failed for modal error:', autoFixerError);
             await interaction.reply({
                 content: '❌ An error occurred while setting up auto deposits. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -1767,7 +1767,7 @@ async function showAutoFixerForModalError(interaction, error) {
 
         // Try to respond to the modal
         if (!interaction.replied && !interaction.deferred) {
-            await interaction.reply({ embeds: [statusEmbed], ephemeral: true });
+            await interaction.reply({ embeds: [statusEmbed], flags: 64 });
         }
         
         // Simulate auto-fix process
@@ -1821,7 +1821,7 @@ async function showAutoFixerForModalError(interaction, error) {
             if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({
                     content: '❌ An error occurred while processing your request. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         } catch (fallbackError) {
@@ -2166,7 +2166,7 @@ async function handleModalSubmit(interaction) {
         // Default response for unknown modals
         await interaction.reply({
             content: '❌ Unknown modal submission.',
-            ephemeral: true
+            flags: 64
         });
         
     } catch (error) {
@@ -2175,7 +2175,7 @@ async function handleModalSubmit(interaction) {
         try {
             await interaction.reply({
                 content: '❌ An error occurred while processing your submission.',
-                ephemeral: true
+                flags: 64
             });
         } catch (replyError) {
             console.error('Error sending modal error message:', replyError);
@@ -2263,7 +2263,7 @@ async function handleLeaderboardCategorySelect(interaction) {
         
         // Try to defer the interaction, but handle timeout gracefully
         try {
-            await interaction.deferReply({ ephemeral: true });
+            await interaction.deferReply({ flags: 64 });
         } catch (deferError) {
             // If interaction is already expired, just log and return
             if (deferError.code === 10062) {
@@ -2309,7 +2309,7 @@ async function handleLeaderboardCategorySelect(interaction) {
         try {
             await interaction.followUp({
                 embeds: [embed],
-                ephemeral: true
+                flags: 64
             });
         } catch (followUpError) {
             // If follow up fails due to expired interaction, just log it
@@ -2328,7 +2328,7 @@ async function handleLeaderboardCategorySelect(interaction) {
             try {
                 await interaction.followUp({
                     content: '❌ There was an error processing your category selection. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             } catch (followUpError) {
                 console.error('Error sending leaderboard category error message:', followUpError);
@@ -2387,7 +2387,7 @@ async function handleWalletButtons(interaction) {
         
         await interaction.reply({
             content: '❌ Wallet linking cancelled.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2400,7 +2400,7 @@ async function handleMarketplaceButtons(interaction) {
         // Handle buy now button
         await interaction.reply({
             content: `🛒 Processing purchase for listing ${listingId}...`,
-            ephemeral: true
+            flags: 64
         });
         
         // Here you would implement the actual purchase logic
@@ -2434,7 +2434,7 @@ async function handlePaginationButtons(interaction) {
     // For now, just acknowledge the button press
     await interaction.reply({
         content: `📖 Pagination feature coming soon! (${customId})`,
-        ephemeral: true
+        flags: 64
     });
 }
 
@@ -2449,7 +2449,7 @@ async function handleProfileCreation(interaction) {
     if (age < 13 || age > 120) {
         return await interaction.reply({
             content: '❌ Please enter a valid age between 13 and 120.',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -2487,13 +2487,13 @@ async function handleProfileCreation(interaction) {
             .setColor('#00ff00')
             .setTimestamp();
         
-        await interaction.reply({ embeds: [successEmbed], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed], flags: 64 });
         
     } catch (error) {
         console.error('Error creating profile:', error);
         await interaction.reply({
             content: '❌ An error occurred while creating your profile.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2510,7 +2510,7 @@ async function handleProfileEdit(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found.',
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -2528,13 +2528,13 @@ async function handleProfileEdit(interaction) {
             .setColor('#00ff00')
             .setTimestamp();
         
-        await interaction.reply({ embeds: [successEmbed], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed], flags: 64 });
         
     } catch (error) {
         console.error('Error updating profile:', error);
         await interaction.reply({
             content: '❌ An error occurred while updating your profile.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2549,7 +2549,7 @@ async function handlePhantomAddressModal(interaction) {
         if (!session) {
             return await interaction.reply({
                 content: '❌ No active linking session found. Please start over with `,linkwallet`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2557,7 +2557,7 @@ async function handlePhantomAddressModal(interaction) {
         if (!phantomAddress || phantomAddress.length < 32 || phantomAddress.length > 44) {
             return await interaction.reply({
                 content: '❌ Invalid Phantom wallet address format. Please check and try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2566,7 +2566,7 @@ async function handlePhantomAddressModal(interaction) {
         if (existingWallet && existingWallet.phantomAddress === phantomAddress) {
             return await interaction.reply({
                 content: '❌ This wallet address is already linked to your account.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2589,7 +2589,7 @@ async function handlePhantomAddressModal(interaction) {
         console.error('Error linking phantom address:', error);
         await interaction.reply({
             content: '❌ An error occurred while linking your wallet. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2599,7 +2599,7 @@ async function handleMarketplaceCategorySelect(interaction) {
     
     await interaction.reply({
         content: `🛒 Loading ${selectedCategory} category...`,
-        ephemeral: true
+        flags: 64
     });
 }
 
@@ -2608,7 +2608,7 @@ async function handleInvestmentTypeSelect(interaction) {
     
     await interaction.reply({
         content: `📈 Loading ${selectedType} investment options...`,
-        ephemeral: true
+        flags: 64
     });
 }
 
@@ -2644,7 +2644,7 @@ async function handleWalletActionSelect(interaction) {
             
             await interaction.reply({
                 content: '❌ Wallet linking cancelled.',
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -2652,7 +2652,7 @@ async function handleWalletActionSelect(interaction) {
         console.error('Error handling wallet action selection:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your selection.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2670,7 +2670,7 @@ async function handleWalletAddressModal(interaction) {
             console.log('[WALLET] No session found for user:', interaction.user.id);
             return await interaction.reply({
                 content: '❌ No active linking session found. Please start over by clicking the "Link Wallet" button.',
-                ephemeral: true
+                flags: 64
             });
         }
         console.log('[WALLET] Session found for user:', interaction.user.id, 'session data:', session);
@@ -2680,7 +2680,7 @@ async function handleWalletAddressModal(interaction) {
             interaction.client.linkingSessions.delete(interaction.user.id);
             return await interaction.reply({
                 content: '❌ Linking session expired. Please start over by clicking the "Link Wallet" button.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2688,7 +2688,7 @@ async function handleWalletAddressModal(interaction) {
         if (!walletAddress || walletAddress.length < 32 || walletAddress.length > 44) {
             return await interaction.reply({
                 content: '❌ Invalid Phantom wallet address format. Please check and try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2696,7 +2696,7 @@ async function handleWalletAddressModal(interaction) {
         if (!/^[1-9A-HJ-NP-Za-km-z]+$/.test(walletAddress)) {
             return await interaction.reply({
                 content: '❌ Invalid wallet address format. Please enter a valid Phantom wallet address.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2705,7 +2705,7 @@ async function handleWalletAddressModal(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2726,7 +2726,7 @@ async function handleWalletAddressModal(interaction) {
             interaction.client.linkingSessions.delete(interaction.user.id);
             return await interaction.reply({
                 content: `❌ You already have a linked wallet: \`${wallet.phantomAddress}\``,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2773,7 +2773,7 @@ async function handleWalletAddressModal(interaction) {
         console.error('Error linking wallet address:', error);
         await interaction.reply({
             content: '❌ An error occurred while linking your wallet. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2830,7 +2830,7 @@ async function handleSimpleProfileModal(interaction) {
         if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
             return await interaction.reply({
                 content: '❌ Please enter a valid age between 1 and 120.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2839,7 +2839,7 @@ async function handleSimpleProfileModal(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2892,7 +2892,7 @@ async function handleSimpleProfileModal(interaction) {
         console.error('Error handling simplified profile modal:', error);
         await interaction.reply({
             content: '❌ An error occurred while creating your profile.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2904,7 +2904,7 @@ async function handleCloseTicket(interaction) {
         if (!ticket) {
             return await interaction.reply({
                 content: '❌ This is not a valid ticket channel.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2912,7 +2912,7 @@ async function handleCloseTicket(interaction) {
         if (ticket.userId !== interaction.user.id && !interaction.member.permissions.has('MANAGE_CHANNELS')) {
             return await interaction.reply({
                 content: '❌ You don\'t have permission to close this ticket.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2946,7 +2946,7 @@ async function handleCloseTicket(interaction) {
         console.error('Error closing ticket:', error);
         await interaction.reply({
             content: '❌ An error occurred while closing the ticket.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -2964,7 +2964,7 @@ async function handleVerificationModal(interaction) {
         if (isNaN(ageNum) || ageNum < 1 || ageNum > 120) {
             return await interaction.reply({
                 content: '❌ Please enter a valid age between 1 and 120.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -2973,7 +2973,7 @@ async function handleVerificationModal(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3026,7 +3026,7 @@ async function handleVerificationModal(interaction) {
         console.error('Error handling verification modal:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your information.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3037,7 +3037,7 @@ async function handleSkipWallet(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3086,7 +3086,7 @@ async function handleSkipWallet(interaction) {
         console.error('Error skipping wallet:', error);
         await interaction.reply({
             content: '❌ An error occurred while completing verification.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3265,7 +3265,7 @@ async function handleCompleteIdentity(interaction) {
         if (!userSession) {
             return await interaction.reply({
                 content: '❌ Session expired. Please start over with `,start`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3274,7 +3274,7 @@ async function handleCompleteIdentity(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3374,7 +3374,7 @@ async function handleCompleteIdentity(interaction) {
         console.error('Error completing identity:', error);
         await interaction.reply({
             content: '❌ An error occurred while completing your identity.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3388,7 +3388,7 @@ async function handleWalletLinkButton(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found. Please create an account first.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3423,7 +3423,7 @@ async function handleWalletLinkButton(interaction) {
         console.error('Error showing wallet modal:', error);
         await interaction.reply({
             content: '❌ An error occurred while opening the wallet form.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3438,7 +3438,7 @@ async function handleWalletUnlinkButtons(interaction) {
         if (!session) {
             return await interaction.reply({
                 content: '❌ No active unlinking session found. Please start over with `/unlinkwallet`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3447,7 +3447,7 @@ async function handleWalletUnlinkButtons(interaction) {
             interaction.client.unlinkingSessions.delete(interaction.user.id);
             return await interaction.reply({
                 content: '❌ Unlinking session expired. Please start over with `/unlinkwallet`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3463,7 +3463,7 @@ async function handleWalletUnlinkButtons(interaction) {
 
             await interaction.reply({
                 embeds: [cancelEmbed],
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -3491,7 +3491,7 @@ async function handleWalletUnlinkButtons(interaction) {
 
             await interaction.reply({
                 embeds: [successEmbed],
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -3499,7 +3499,7 @@ async function handleWalletUnlinkButtons(interaction) {
         console.error('Error handling wallet unlink buttons:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your request.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3514,7 +3514,7 @@ async function handleProfileCustomizationButtons(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found in database.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3522,7 +3522,7 @@ async function handleProfileCustomizationButtons(interaction) {
         if (!profile) {
             return await interaction.reply({
                 content: '❌ You need to create a profile first. Use `/profile create`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3604,7 +3604,7 @@ async function handleProfileCustomizationButtons(interaction) {
             default:
                 await interaction.reply({
                     content: '❌ Unknown customization option.',
-                    ephemeral: true
+                    flags: 64
                 });
         }
 
@@ -3612,7 +3612,7 @@ async function handleProfileCustomizationButtons(interaction) {
         console.error('Error handling profile customization button:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your request.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -3629,7 +3629,7 @@ async function handleProfileCustomizationModals(interaction) {
         if (!user) {
             return await interaction.reply({
                 content: '❌ User not found in database.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -3648,7 +3648,7 @@ async function handleProfileCustomizationModals(interaction) {
 
                 await interaction.reply({
                     embeds: [themeEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
 
@@ -3659,7 +3659,7 @@ async function handleProfileCustomizationModals(interaction) {
                 if (!/^#[0-9A-F]{6}$/i.test(colorValue)) {
                     return await interaction.reply({
                         content: '❌ Invalid color format. Please use a valid hex color (e.g., #9945ff)',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -3674,7 +3674,7 @@ async function handleProfileCustomizationModals(interaction) {
 
                 await interaction.reply({
                     embeds: [colorEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
 
@@ -3692,7 +3692,7 @@ async function handleProfileCustomizationModals(interaction) {
 
                 await interaction.reply({
                     embeds: [titleEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
 
@@ -3710,14 +3710,14 @@ async function handleProfileCustomizationModals(interaction) {
 
                 await interaction.reply({
                     embeds: [statusEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
 
             default:
                 await interaction.reply({
                     content: '❌ Unknown customization modal.',
-                    ephemeral: true
+                    flags: 64
                 });
         }
 
@@ -3725,7 +3725,7 @@ async function handleProfileCustomizationModals(interaction) {
         console.error('Error handling profile customization modal:', error);
         await interaction.reply({
             content: '❌ An error occurred while processing your customization.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4286,7 +4286,7 @@ async function handleDemoButtons(interaction) {
         console.error('Error handling demo button:', error);
         await interaction.reply({
             content: '❌ Demo effect failed. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4368,7 +4368,7 @@ async function handleProgressionButtons(interaction) {
         console.error('Error handling progression button:', error);
         await interaction.reply({
             content: '❌ Progression action failed. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4491,7 +4491,7 @@ async function handleSoundTestButtons(interaction) {
     if (!soundEffects) {
         return await interaction.reply({
             content: '❌ Sound effects system is not available.',
-            ephemeral: true
+            flags: 64
         });
     }
 
@@ -4513,7 +4513,7 @@ async function handleSoundTestButtons(interaction) {
         console.error('Error handling sound test button:', error);
         await interaction.reply({
             content: '❌ Sound test failed. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4526,7 +4526,7 @@ async function handleOnboardingButtons(interaction) {
     if (!onboardingService) {
         return await interaction.reply({
             content: '❌ Onboarding system is not available.',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -4648,7 +4648,7 @@ async function handleOnboardingButtons(interaction) {
             console.error('Failed to update interaction after error:', updateError);
             await interaction.followUp({
                 content: '❌ Onboarding action failed. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -4662,7 +4662,7 @@ async function handleBadgeHover(interaction) {
         if (!onboardingService) {
             return await interaction.reply({
                 content: '❌ Onboarding service not available.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -4704,7 +4704,7 @@ async function handleBadgeHover(interaction) {
         console.error('Error handling badge hover:', error);
         await interaction.reply({
             content: '❌ Failed to show badge details.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4721,7 +4721,7 @@ async function handleBadgeShowcase(interaction) {
         if (!onboardingService) {
             return await interaction.reply({
                 content: '❌ Onboarding service not available.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -4729,7 +4729,7 @@ async function handleBadgeShowcase(interaction) {
         if (!badgesResult.success || badgesResult.badges.length === 0) {
             return await interaction.reply({
                 content: '❌ You don\'t have any badges yet.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -4789,7 +4789,7 @@ async function handleBadgeShowcase(interaction) {
             
             await interaction.reply({
                 embeds: [statsEmbed],
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -4805,7 +4805,7 @@ async function handleBadgeShowcase(interaction) {
         console.error('Error handling badge showcase:', error);
         await interaction.reply({
             content: '❌ Failed to update badge showcase.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -4819,7 +4819,7 @@ async function handleRealEstateCategorySelect(interaction) {
     if (!realEstateCommand) {
         await interaction.reply({
             content: '❌ Real estate command not found.',
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -4876,7 +4876,7 @@ async function handleRealEstateCategorySelect(interaction) {
     if (!selectedCategory) {
         await interaction.reply({
             content: '❌ Invalid category selected.',
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -5176,7 +5176,7 @@ async function handleRealEstateButtons(interaction) {
         if (!property) {
             await interaction.reply({
                 content: '❌ Property not found.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5420,7 +5420,7 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
         console.error('Error processing real estate purchase:', error);
         await interaction.reply({
             content: '❌ Error processing purchase. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -5537,7 +5537,7 @@ async function handleQuickFilter(interaction, category) {
     if (!selectedCategory) {
         await interaction.reply({
             content: '❌ Invalid category selected.',
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -5752,7 +5752,7 @@ async function handlePropertySellSelect(interaction) {
         if (!user) {
             await interaction.reply({
                 content: '❌ User not found. Please create a profile first.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5762,7 +5762,7 @@ async function handlePropertySellSelect(interaction) {
         if (!wallet) {
             await interaction.reply({
                 content: '❌ Wallet not found. Please create a wallet first.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5773,7 +5773,7 @@ async function handlePropertySellSelect(interaction) {
         if (propertyIndex >= purchases.length) {
             await interaction.reply({
                 content: '❌ Invalid property selection.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5835,7 +5835,7 @@ async function handlePropertySellSelect(interaction) {
         console.error('Error handling property sell selection:', error);
         await interaction.reply({
             content: '❌ Error processing property sale. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -5855,7 +5855,7 @@ async function handlePropertySellButtons(interaction) {
         if (!user) {
             await interaction.reply({
                 content: '❌ User not found. Please create a profile first.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5865,7 +5865,7 @@ async function handlePropertySellButtons(interaction) {
         if (!wallet) {
             await interaction.reply({
                 content: '❌ Wallet not found. Please create a wallet first.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5876,7 +5876,7 @@ async function handlePropertySellButtons(interaction) {
         if (propertyIndex >= purchases.length) {
             await interaction.reply({
                 content: '❌ Invalid property selection.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }
@@ -5946,7 +5946,7 @@ async function handlePropertySellButtons(interaction) {
         console.error('Error handling property sell buttons:', error);
         await interaction.reply({
             content: '❌ Error processing property sale. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -5964,7 +5964,7 @@ async function handleMarketplaceButtons(interaction) {
             if (!user) {
                 return await interaction.followUp({
                     content: '❌ Please create an account first using `/start`.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
             
@@ -6179,7 +6179,7 @@ async function handleMarketplaceButtons(interaction) {
             await interaction.reply({
                 embeds: [categoryEmbed],
                 components: [categoryButtons, categoryButtons2],
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -6204,7 +6204,7 @@ async function handleMarketplaceButtons(interaction) {
 
             await interaction.reply({
                 embeds: [searchEmbed],
-                ephemeral: true
+                flags: 64
             });
         }
         
@@ -6213,7 +6213,7 @@ async function handleMarketplaceButtons(interaction) {
         if (!interaction.replied && !interaction.deferred) {
             await interaction.reply({
                 content: '❌ An error occurred while processing your request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -6229,7 +6229,7 @@ async function handleMarketplaceFilter(interaction, category) {
         if (!user) {
             return await interaction.followUp({
                 content: '❌ Please create an account first using `/start`.',
-                ephemeral: true
+                flags: 64
             });
         }
         

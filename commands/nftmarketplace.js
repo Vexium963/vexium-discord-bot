@@ -87,7 +87,7 @@ module.exports = {
                 default:
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Unknown subcommand.',
-                        ephemeral: true
+                        flags: 64
                     });
             }
 
@@ -95,7 +95,7 @@ module.exports = {
             console.error('Error in nftmarketplace command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -108,7 +108,7 @@ async function handleTrending(interaction, user) {
         if (listings.length === 0) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '📈 No trending NFTs found. Be the first to list one!',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -151,7 +151,7 @@ async function handleTrending(interaction, user) {
         console.error('Error in trending command:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching trending NFTs.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -170,7 +170,7 @@ async function handleSearch(interaction, user) {
         if (matchingCollections.length === 0) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `🔍 No collections found matching "${query}".`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -194,7 +194,7 @@ async function handleSearch(interaction, user) {
         console.error('Error in search command:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while searching.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -206,7 +206,7 @@ async function handleFloor(interaction, user) {
         if (collections.length === 0) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '📊 No collections found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -242,7 +242,7 @@ async function handleFloor(interaction, user) {
         console.error('Error in floor command:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching floor prices.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -280,7 +280,7 @@ async function handleStats(interaction, user) {
         console.error('Error in stats command:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while fetching statistics.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -294,31 +294,31 @@ async function handleWatchlist(interaction, user) {
             case 'view':
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: '👀 Watchlist feature coming soon! You\'ll be able to track your favorite NFTs.',
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
             case 'add':
                 if (!nftId) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide an NFT ID to add to watchlist.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: `✅ NFT ${nftId} added to your watchlist!`,
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
             case 'remove':
                 if (!nftId) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide an NFT ID to remove from watchlist.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ NFT ${nftId} removed from your watchlist!`,
-                    ephemeral: true
+                    flags: 64
                 });
                 break;
         }
@@ -327,7 +327,7 @@ async function handleWatchlist(interaction, user) {
         console.error('Error in watchlist command:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while managing watchlist.',
-            ephemeral: true
+            flags: 64
         });
     }
 }

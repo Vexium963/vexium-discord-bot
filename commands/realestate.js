@@ -370,7 +370,7 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
         console.error('Error displaying portfolio:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading your portfolio. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -383,7 +383,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     if (!REAL_ESTATE_CATEGORIES[category]) {
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category selected.',
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -395,7 +395,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     if (!property) {
         await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ Property "${propertyName}" not found in ${category}.`,
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -409,7 +409,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
         const shortfall = tokenPrice - currentBalance;
         await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ Insufficient funds!\n\n**${property.emoji} ${property.name}**\nPrice: $${usdPrice} (${tokenPrice.toLocaleString()} Vexium)\nYour balance: ${currentBalance.toLocaleString()} Vexium\nShortfall: ${shortfall.toLocaleString()} Vexium`,
-            ephemeral: true
+            flags: 64
         });
         return;
     }
@@ -731,7 +731,7 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
         console.error('Error displaying business income:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading business income report. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -832,7 +832,7 @@ async function handleSellProperty(interaction, user, wallet, tatsuDesign) {
         console.error('Error displaying sell properties:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Error loading your properties. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
 }

@@ -30,7 +30,7 @@ module.exports = {
             if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a linked wallet. Use `,linkwallet` to link your Phantom wallet first.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -74,7 +74,7 @@ module.exports = {
             } else {
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while fetching wallet balance. Please try again later.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         }

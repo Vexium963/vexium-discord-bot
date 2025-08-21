@@ -42,7 +42,7 @@ module.exports = {
         if (!loanAccount) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a bank account first.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -50,7 +50,7 @@ module.exports = {
         if (loanAccount.creditScore < 500) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Your credit score is too low for a loan. Minimum required: 500',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -59,7 +59,7 @@ module.exports = {
         const monthlyPayment = calculateMonthlyPayment(loanAmount, interestRate, loanTerm);
 
         const loan = await storage.createLoan({
-            borrowerId: user.id,
+            userId: user.id,
             amount: loanAmount.toString(),
             interestRate: interestRate.toString(),
             term: loanTerm,
@@ -80,7 +80,7 @@ module.exports = {
         if (!loanAddition.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Loan processing failed: ${loanAddition.error}`,
-                ephemeral: true
+                flags: 64
             });
         }
 

@@ -197,7 +197,7 @@ async function showCategoryHelp(interaction, category) {
     if (!data) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category. Please use the buttons or specify: economy, banking, marketplace, profile, risk, utility',
-            ephemeral: true
+            flags: 64
         });
     }
 

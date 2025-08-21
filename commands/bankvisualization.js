@@ -67,7 +67,7 @@ module.exports = {
             if (!user) {
                 return await SafeInteractionHandler.safeEditReply(interaction, {
                     content: '❌ Please create an account first using `/start`.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -75,7 +75,7 @@ module.exports = {
             if (!bankAccount) {
                 return await SafeInteractionHandler.safeEditReply(interaction, {
                     content: '❌ You don\'t have a bank account yet. Use `/acc` to create one.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -100,7 +100,7 @@ module.exports = {
             console.error('Error in bank visualization:', error);
             await SafeInteractionHandler.safeEditReply(interaction, {
                 content: '❌ An error occurred while generating the visualization. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
     },

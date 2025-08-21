@@ -29,7 +29,7 @@ module.exports = {
         if (!onboardingService) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Onboarding system is not available at the moment.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -52,7 +52,7 @@ module.exports = {
             console.error('Error in onboarding command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your onboarding request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -67,7 +67,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
     if (!user) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Please use `,start` to create your account first.',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -76,7 +76,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
     if (onboardingProgress && onboardingProgress.currentStep >= 1) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '✅ You already completed onboarding start! Use `,daily` to continue.',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -108,7 +108,7 @@ async function handleStartOnboarding(interaction, onboardingService) {
     
     await SafeInteractionHandler.safeReply(interaction, {
         embeds: [welcomeEmbed],
-        ephemeral: true
+        flags: 64
     });
     
     // Enhanced sound effect with delay
@@ -162,7 +162,7 @@ async function handleProgressCheck(interaction, onboardingService) {
     if (!progressResult.success) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You haven\'t started onboarding yet. Use `/onboarding start` to begin!',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -262,7 +262,7 @@ async function handleBadgeDisplay(interaction, onboardingService) {
     if (!badgesResult.success) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Unable to retrieve your badges. Please try again.',
-            ephemeral: true
+            flags: 64
         });
     }
     
@@ -280,7 +280,7 @@ async function handleSkipOnboarding(interaction, onboardingService) {
     if (!result.success) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ ${result.error}`,
-            ephemeral: true
+            flags: 64
         });
     }
     

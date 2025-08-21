@@ -15,7 +15,7 @@ module.exports = {
             if (!user) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create your identity first. Use `,start` to begin verification.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -24,7 +24,7 @@ module.exports = {
             if (!wallet || !wallet.isLinked) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You don\'t have a linked Phantom wallet to unlink.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -57,7 +57,7 @@ module.exports = {
             await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [confirmEmbed],
                 components: [confirmButton],
-                ephemeral: true
+                flags: 64
             });
 
             // Store unlinking session
@@ -76,7 +76,7 @@ module.exports = {
             console.error('Error initiating wallet unlinking:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while initiating wallet unlinking.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

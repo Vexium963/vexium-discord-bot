@@ -39,14 +39,14 @@ module.exports = {
         if (!loan || loan.borrowerId !== user.id) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Loan not found or you are not authorized to repay it.',
-                ephemeral: true
+                flags: 64
             });
         }
 
         if (loan.status === 'paid') {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ This loan has already been paid off.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -55,7 +55,7 @@ module.exports = {
         if (!balanceCheck.success || !balanceCheck.hasBalance) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${paymentAmount} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -73,7 +73,7 @@ module.exports = {
         if (!repaymentRemoval.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Loan repayment failed: ${repaymentRemoval.error}`,
-                ephemeral: true
+                flags: 64
             });
         }
 

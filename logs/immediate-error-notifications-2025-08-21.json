@@ -1,0 +1,54 @@
+[
+  {
+    "id": "ERR_1755812178930",
+    "timestamp": "2025-08-21T21:36:18.930Z",
+    "error": {
+      "message": "The reply to this interaction has not been sent or deferred.",
+      "name": "Error [InteractionNotReplied]",
+      "stack": "Error [InteractionNotReplied]: The reply to this interaction has not been sent or deferred.\n    at ChatInputCommandInteraction.followUp (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:282:48)\n    at Timeout._onTimeout (/home/runner/workspace/commands/daily.js:191:51)\n    at listOnTimeout (node:internal/timers:581:17)\n    at process.processTimers (node:internal/timers:519:7)",
+      "code": "InteractionNotReplied"
+    },
+    "context": {
+      "type": "UNHANDLED_PROMISE_REJECTION",
+      "promise": "[object Promise]",
+      "timestamp": 1755812178929
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755812200175",
+    "timestamp": "2025-08-21T21:36:40.175Z",
+    "error": {
+      "message": "Unknown interaction",
+      "name": "DiscordAPIError[10062]",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ChatInputCommandInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:354:20)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)",
+      "code": 10062
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "realestate",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755812200175
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      },
+      {
+        "action": "Fix realestate Command",
+        "description": "Check commands/realestate.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]

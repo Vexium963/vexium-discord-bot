@@ -14,7 +14,7 @@ class TicketHandler {
             if (existingTicket && existingTicket.status === 'open') {
                 return await interaction.reply({
                     content: '❌ You already have an open ticket.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -23,7 +23,7 @@ class TicketHandler {
             if (!server || !server.ticketCategoryId) {
                 return await interaction.reply({
                     content: '❌ Server is not properly configured for tickets. Please contact an administrator.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -106,14 +106,14 @@ class TicketHandler {
 
             await interaction.reply({
                 content: `✅ Ticket created! Please check ${ticketChannel}`,
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error creating ticket:', error);
             await interaction.reply({
                 content: '❌ An error occurred while creating your ticket.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -125,7 +125,7 @@ class TicketHandler {
         if (!ticketInfo) {
             return await interaction.reply({
                 content: '❌ Ticket information not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -187,7 +187,7 @@ class TicketHandler {
         if (!ticketInfo) {
             return await interaction.reply({
                 content: '❌ Ticket information not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -201,7 +201,7 @@ class TicketHandler {
         if (age < 13 || age > 120) {
             return await interaction.reply({
                 content: '❌ Please enter a valid age between 13 and 120.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -284,7 +284,7 @@ class TicketHandler {
             console.error('Error processing verification:', error);
             await interaction.reply({
                 content: '❌ An error occurred during verification. Please try again.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -296,7 +296,7 @@ class TicketHandler {
         if (!ticketInfo) {
             return await interaction.reply({
                 content: '❌ Ticket information not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -332,7 +332,7 @@ class TicketHandler {
             console.error('Error closing ticket:', error);
             await interaction.reply({
                 content: '❌ An error occurred while closing the ticket.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

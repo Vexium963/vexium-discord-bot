@@ -26,7 +26,7 @@ module.exports = {
         if (!bankAccount) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a bank account first. Use `/account` to get started.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -63,6 +63,6 @@ module.exports = {
 
         // Clean embed without tips
 
-        await SafeInteractionHandler.safeReply(interaction, { embeds: [interestEmbed], ephemeral: true });
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [interestEmbed], flags: 64 });
     }
 };

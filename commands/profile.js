@@ -70,7 +70,7 @@ module.exports = {
         
         try {
             // 🛡️ Stability: Interaction Deferral Safety for long-running tasks
-            await interaction.deferReply({ ephemeral: true });
+            await interaction.deferReply({ flags: 64 });
             
             const subcommand = interaction.options.getSubcommand();
             const targetUser = interaction.options.getUser('user') || interaction.user;
@@ -522,7 +522,7 @@ module.exports = {
             if (!interaction.replied && !interaction.deferred) {
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ An error occurred while processing your profile command. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             } else if (interaction.deferred) {
                 await interaction.editReply({
@@ -544,7 +544,7 @@ module.exports = {
                 console.log(`[PROFILE] No profile found for customization user ${user.id}`);
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create a profile first. Use `/profile create`.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -604,7 +604,7 @@ module.exports = {
         await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
-            ephemeral: true
+            flags: 64
         });
         
         } catch (error) {
@@ -614,7 +614,7 @@ module.exports = {
             if (!interaction.replied && !interaction.deferred) {
                 await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Unable to display profile customization. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         }
@@ -626,7 +626,7 @@ module.exports = {
         if (!profile) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -693,7 +693,7 @@ module.exports = {
         await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
-            ephemeral: true
+            flags: 64
         });
     },
 
@@ -703,7 +703,7 @@ module.exports = {
         if (!profile) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -765,7 +765,7 @@ module.exports = {
         await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
-            ephemeral: true
+            flags: 64
         });
     },
 
@@ -775,7 +775,7 @@ module.exports = {
         if (!profile) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to create a profile first. Use `/profile create`.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -823,7 +823,7 @@ module.exports = {
         await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row],
-            ephemeral: true
+            flags: 64
         });
     }
 };

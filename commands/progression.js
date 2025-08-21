@@ -51,7 +51,7 @@ module.exports = {
             console.error('Error in progression command:', error);
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'There was an error processing your request. Please try again later.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -64,7 +64,7 @@ async function handleViewProgression(interaction, progressionService) {
         if (!embed) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -95,7 +95,7 @@ async function handleViewProgression(interaction, progressionService) {
         console.error('Error viewing progression:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing your progression.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -108,7 +108,7 @@ async function handleViewFeatures(interaction, progressionService) {
         if (!stats) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -150,7 +150,7 @@ async function handleViewFeatures(interaction, progressionService) {
         console.error('Error viewing features:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing features.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -230,7 +230,7 @@ async function handleProgressionLeaderboard(interaction, leaderboardService) {
         console.error('Error in progression leaderboard:', error);
         await SafeInteractionHandler.safeFollowUp(interaction, {
             content: 'There was an error fetching the leaderboard.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -242,7 +242,7 @@ async function handleViewAchievements(interaction, progressionService) {
         if (!stats) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Unable to retrieve your progression data.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -286,7 +286,7 @@ async function handleViewAchievements(interaction, progressionService) {
         console.error('Error viewing achievements:', error);
         await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while viewing achievements.',
-            ephemeral: true
+            flags: 64
         });
     }
 }

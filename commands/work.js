@@ -95,7 +95,7 @@ module.exports = {
                 
                 return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -157,7 +157,7 @@ module.exports = {
                 try {
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while processing your work request.',
-                        ephemeral: true
+                        flags: 64
                     });
                 } catch (replyError) {
                     console.error('Failed to send error reply:', replyError);
@@ -239,7 +239,7 @@ module.exports = {
                     if (!interaction.replied && !interaction.deferred) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ Invalid activity selected.',
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     return;
@@ -259,7 +259,7 @@ module.exports = {
                     if (!interaction.replied && !interaction.deferred) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             embeds: [noWalletEmbed],
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     return;
@@ -286,7 +286,7 @@ module.exports = {
                     if (!interaction.replied && !interaction.deferred) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             embeds: [cooldownEmbed],
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     return;
@@ -309,7 +309,7 @@ module.exports = {
                     if (!interaction.replied && !interaction.deferred) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             content: `❌ Failed to distribute tokens: ${distribution.error}`,
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     return;
@@ -416,12 +416,12 @@ module.exports = {
                 if (interaction.replied || interaction.deferred) {
                     await interaction.followUp({
                         content: '❌ An error occurred while processing your work.',
-                        ephemeral: true
+                        flags: 64
                     });
                 } else {
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while processing your work.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
             } catch (followUpError) {

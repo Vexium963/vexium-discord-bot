@@ -194,9 +194,9 @@ class MicroInteractionRewardSystem {
             
             // Send ephemeral message to avoid spam
             if (interaction.replied || interaction.deferred) {
-                await interaction.followUp({ embeds: [embed], ephemeral: true });
+                await interaction.followUp({ embeds: [embed], flags: 64 });
             } else {
-                await interaction.reply({ embeds: [embed], ephemeral: true });
+                await interaction.reply({ embeds: [embed], flags: 64 });
             }
             
         } catch (error) {
@@ -238,7 +238,7 @@ class MicroInteractionRewardSystem {
         }
         
         try {
-            await interaction.followUp({ embeds: [embed], ephemeral: true });
+            await interaction.followUp({ embeds: [embed], flags: 64 });
         } catch (error) {
             console.error('Error showing reward notification:', error);
         }
@@ -284,7 +284,7 @@ class MicroInteractionRewardSystem {
                     .setTimestamp();
                 
                 try {
-                    await interaction.followUp({ embeds: [embed], ephemeral: true });
+                    await interaction.followUp({ embeds: [embed], flags: 64 });
                 } catch (error) {
                     console.error('Error showing milestone reward:', error);
                 }

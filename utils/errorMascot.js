@@ -445,7 +445,7 @@ class ErrorMascot {
             console.error('Error handling mascot interaction:', error);
             await interaction.reply({
                 content: '🤖 Oops! Even I made an error. Try again!',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -480,7 +480,7 @@ class ErrorMascot {
             .setFooter({ text: 'Vexium Help • Always here when you need us!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     async redirectToStart(interaction) {
@@ -496,7 +496,7 @@ class ErrorMascot {
             .setFooter({ text: 'Penny • Your financial advisor!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     async showEarningTips(interaction) {
@@ -529,7 +529,7 @@ class ErrorMascot {
             .setFooter({ text: 'Penny • Making wealth building simple!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     async redirectToOnboarding(interaction) {
@@ -552,7 +552,7 @@ class ErrorMascot {
             .setFooter({ text: 'Spark • Your motivational guide!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     async showRetryMessage(interaction) {
@@ -575,7 +575,7 @@ class ErrorMascot {
             .setFooter({ text: 'Dash • Your speedy problem solver!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     async showGeneralHelp(interaction) {
@@ -591,7 +591,7 @@ class ErrorMascot {
             .setFooter({ text: 'Vex • Your helpful tech expert!' })
             .setTimestamp();
 
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [embed], flags: 64 });
     }
 
     // Quick access methods for common errors
@@ -603,7 +603,7 @@ class ErrorMascot {
         await interaction.reply({ 
             embeds: [embed], 
             components: [buttons], 
-            ephemeral: true 
+            flags: 64 
         });
     }
 
@@ -615,7 +615,7 @@ class ErrorMascot {
         await interaction.reply({ 
             embeds: [embed], 
             components: [buttons], 
-            ephemeral: true 
+            flags: 64 
         });
     }
 
@@ -627,7 +627,7 @@ class ErrorMascot {
         await interaction.reply({ 
             embeds: [embed], 
             components: [buttons], 
-            ephemeral: true 
+            flags: 64 
         });
     }
 
@@ -639,7 +639,7 @@ class ErrorMascot {
         await interaction.reply({ 
             embeds: [embed], 
             components: [buttons], 
-            ephemeral: true 
+            flags: 64 
         });
     }
 
@@ -651,7 +651,7 @@ class ErrorMascot {
         await interaction.reply({ 
             embeds: [embed], 
             components: [buttons], 
-            ephemeral: true 
+            flags: 64 
         });
     }
 }

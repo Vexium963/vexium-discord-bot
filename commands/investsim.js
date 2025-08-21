@@ -128,7 +128,7 @@ module.exports = {
             if (!user) {
                 return await interaction.editReply({
                     content: '❌ Please create an account first using `/start`.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -151,12 +151,12 @@ module.exports = {
             if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({
                     content: '❌ An error occurred while running the simulation. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             } else {
                 await interaction.editReply({
                     content: '❌ An error occurred while running the simulation. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         }

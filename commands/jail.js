@@ -118,21 +118,21 @@ module.exports = {
         if (!activeRecord) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You are not currently in jail.',
-                ephemeral: true
+                flags: 64
             });
         }
 
         if (activeRecord.bail_paid) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Bail has already been paid.',
-                ephemeral: true
+                flags: 64
             });
         }
 
         if (!activeRecord.bail_amount) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ No bail is set for this crime.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -144,7 +144,7 @@ module.exports = {
         if (!balance.success || balance.balance < bailAmount) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ You don't have enough Vexium to pay bail. Required: ${bailAmount}, Available: ${balance.balance || 0}`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -159,7 +159,7 @@ module.exports = {
         if (!payment.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Failed to pay bail: ${payment.error}`,
-                ephemeral: true
+                flags: 64
             });
         }
 

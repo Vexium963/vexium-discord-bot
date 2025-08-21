@@ -27,7 +27,7 @@ module.exports = {
             if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need the "Manage Messages" permission to use this command.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -35,7 +35,7 @@ module.exports = {
             if (!interaction.guild.members.me.permissions.has(PermissionFlagsBits.ManageMessages)) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ I need the "Manage Messages" permission to purge messages.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -54,7 +54,7 @@ module.exports = {
                 if (isNaN(amount) || amount < 1 || amount > 1000) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Please provide a valid number between 1 and 1000. Usage: `,purge <amount>` or `,purge <amount> @user`',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -65,7 +65,7 @@ module.exports = {
             } else {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide the number of messages to delete. Usage: `/purge <amount>` or `,purge <amount>`',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -73,13 +73,13 @@ module.exports = {
             if (!amount || amount < 1 || amount > 1000) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide a number between 1 and 1000.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
             // Defer reply for slash commands
             if (interaction.deferred === false && interaction.replied === false) {
-                await interaction.deferReply({ ephemeral: true });
+                await interaction.deferReply({ flags: 64 });
             }
 
             const channel = interaction.channel;
@@ -97,7 +97,7 @@ module.exports = {
             if (interaction.deferred) {
                 await interaction.editReply({ embeds: [progressEmbed] });
             } else {
-                await SafeInteractionHandler.safeReply(interaction, { embeds: [progressEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [progressEmbed], flags: 64 });
             }
 
             // Batch delete messages (Discord allows max 100 per batch)
@@ -256,7 +256,7 @@ module.exports = {
             if (interaction.deferred) {
                 await interaction.editReply({ embeds: [errorEmbed] });
             } else {
-                await SafeInteractionHandler.safeReply(interaction, { embeds: [errorEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [errorEmbed], flags: 64 });
             }
         }
     }

@@ -118,7 +118,7 @@ module.exports = {
                 
                 return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -141,7 +141,7 @@ module.exports = {
                 default:
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Unknown subcommand.',
-                        ephemeral: true
+                        flags: 64
                     });
             }
 
@@ -149,7 +149,7 @@ module.exports = {
             console.error('Error in portfolio command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your portfolio request.',
-                ephemeral: true
+                flags: 64
             });
         }
     },
@@ -163,7 +163,7 @@ module.exports = {
         if (existingPortfolios && existingPortfolios.some(p => p.name && p.name.toLowerCase() === name.toLowerCase())) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ A portfolio with this name already exists.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -171,7 +171,7 @@ module.exports = {
         if (existingPortfolios && existingPortfolios.length >= 5) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Maximum portfolio limit reached (5 portfolios). Delete one to create a new one.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -279,7 +279,7 @@ module.exports = {
             if (!portfolio) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Portfolio not found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -414,7 +414,7 @@ module.exports = {
         if (!portfolio) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Portfolio not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -423,7 +423,7 @@ module.exports = {
         if (!wallet || parseFloat(wallet.balance) < amount) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Insufficient balance. You need ${amount} Vexium.`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -436,7 +436,7 @@ module.exports = {
         } catch (error) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: `❌ Investment failed: ${error.message}`,
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -504,7 +504,7 @@ module.exports = {
         if (!portfolio) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Portfolio not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -515,7 +515,7 @@ module.exports = {
         if (totalValue === 0) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Cannot rebalance empty portfolio. Add investments first.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -595,7 +595,7 @@ module.exports = {
         if (portfolios.length === 0) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ No portfolios found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -605,7 +605,7 @@ module.exports = {
             if (!portfolio) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Portfolio not found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
             targetPortfolios = [portfolio];
@@ -685,7 +685,7 @@ module.exports = {
             if (!user) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ User not found in database.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -754,7 +754,7 @@ module.exports = {
                 if (!portfolio) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 
@@ -779,7 +779,7 @@ module.exports = {
                 if (!portfolio) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 
@@ -825,7 +825,7 @@ module.exports = {
                 if (!portfolio) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Portfolio not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 
@@ -836,7 +836,7 @@ module.exports = {
             console.error('Error handling portfolio button:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

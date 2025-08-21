@@ -167,7 +167,7 @@ module.exports = {
         if (!server?.economyEnabled) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Economy system is not enabled on this server.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -176,7 +176,7 @@ module.exports = {
         if ((subcommand === 'buy' || subcommand === 'bid') && (!wallet || !wallet.isLinked)) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need to link your Phantom wallet first to buy items. Use `,linkwallet` to get started.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -196,7 +196,7 @@ module.exports = {
                 if (!wallet) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first. Please create a verification ticket.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -384,28 +384,28 @@ module.exports = {
                 if (!buyListing) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Listing not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (buyListing.status !== 'active') {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This listing is no longer active.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (buyListing.sellerId === user.id) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You cannot buy your own listing.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (buyListing.isAuction) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This is an auction. Use `/marketplace bid` instead.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -413,7 +413,7 @@ module.exports = {
                 if (!buyerWallet) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -424,7 +424,7 @@ module.exports = {
                 if (!balanceCheck.success || !balanceCheck.hasBalance) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Insufficient balance. You need ${purchasePrice} Vexium but only have ${balanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -515,7 +515,7 @@ module.exports = {
                         if (!transfer.success) {
                             return await SafeInteractionHandler.safeReply(interaction, {
                                 content: `❌ Purchase failed: ${transfer.error}`,
-                                ephemeral: true
+                                flags: 64
                             });
                         }
 
@@ -549,7 +549,7 @@ module.exports = {
                     console.error('Marketplace buy error:', error);
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred during the purchase. Please try again.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 break;
@@ -562,35 +562,35 @@ module.exports = {
                 if (!auction) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Auction not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (!auction.isAuction) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This is not an auction listing.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (auction.status !== 'active') {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This auction is no longer active.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (auction.sellerId === user.id) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You cannot bid on your own auction.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
                 if (auction.auctionEndTime && new Date() > auction.auctionEndTime) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ This auction has already ended.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -601,7 +601,7 @@ module.exports = {
                 if (bidAmount <= minimumBid) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Your bid must be higher than ${minimumBid} Vexium.`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -609,7 +609,7 @@ module.exports = {
                 if (!bidderWallet) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ You need to create a wallet first.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -618,7 +618,7 @@ module.exports = {
                 if (!bidBalanceCheck.success || !bidBalanceCheck.hasBalance) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Insufficient balance. You need ${bidAmount} Vexium but only have ${bidBalanceCheck.currentBalance?.toFixed(2) || 0} Vexium.`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -633,7 +633,7 @@ module.exports = {
                 if (!bidReservation.success) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Failed to reserve bid amount: ${bidReservation.error}`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -682,7 +682,7 @@ module.exports = {
                 if (!viewListing) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Listing not found.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -856,7 +856,7 @@ module.exports = {
                     .setColor('#0099ff')
                     .setTimestamp();
 
-                await SafeInteractionHandler.safeReply(interaction, { embeds: [myListingsEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [myListingsEmbed], flags: 64 });
                 break;
 
             case 'confirm':
@@ -920,7 +920,7 @@ module.exports = {
                     console.error('Confirm delivery error:', error);
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Error: ${error.message}`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 break;
@@ -959,7 +959,7 @@ module.exports = {
                     console.error('Dispute creation error:', error);
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: `❌ Error: ${error.message}`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 break;
@@ -975,14 +975,14 @@ module.exports = {
                     if (!escrow) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ Escrow transaction not found.',
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     
                     if (escrow.buyerId !== user.id && escrow.sellerId !== user.id) {
                         return await SafeInteractionHandler.safeReply(interaction, {
                             content: '❌ You are not authorized to view this escrow transaction.',
-                            ephemeral: true
+                            flags: 64
                         });
                     }
                     
@@ -1010,12 +1010,12 @@ module.exports = {
                         });
                     }
 
-                    await SafeInteractionHandler.safeReply(interaction, { embeds: [statusEmbed], ephemeral: true });
+                    await SafeInteractionHandler.safeReply(interaction, { embeds: [statusEmbed], flags: 64 });
                 } catch (error) {
                     console.error('Status check error:', error);
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ Error checking escrow status.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
                 break;

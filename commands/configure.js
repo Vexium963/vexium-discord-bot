@@ -40,7 +40,7 @@ module.exports = {
         if (interaction.user.id !== botOwnerId) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Only the bot owner can configure token settings. This affects the global economy across all servers.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -149,7 +149,7 @@ async function handleStatusCheck(interaction) {
         inline: false
     });
 
-    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], ephemeral: true });
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], flags: 64 });
 }
 
 async function handleTestDistribution(interaction) {
@@ -158,11 +158,11 @@ async function handleTestDistribution(interaction) {
     if (!process.env.VEXIUM_MINT_ADDRESS || !process.env.TREASURY_WALLET_ADDRESS || !process.env.TREASURY_PRIVATE_KEY) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Token configuration incomplete. Use `/configure token` to set up your token settings first.',
-            ephemeral: true
+            flags: 64
         });
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
 
     try {
         // Test token initialization
@@ -204,7 +204,7 @@ async function handleTokenConfigModal(interaction) {
     const treasuryWallet = interaction.fields.getTextInputValue('treasury_wallet');
     const privateKey = interaction.fields.getTextInputValue('private_key');
 
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
 
     try {
         // Validate mint address
@@ -344,7 +344,7 @@ function updateEnvVariable(content, key, value) {
 }
 
 async function handleRemoveToken(interaction) {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
 
     try {
         // Remove environment variables

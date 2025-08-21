@@ -18,7 +18,7 @@ module.exports = {
             if (!vexiumService) {
                 return await interaction.editReply({
                     content: '❌ Vexium service not initialized.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -91,7 +91,7 @@ module.exports = {
             console.error('Error in treasury command:', error);
             await interaction.editReply({
                 content: '❌ An error occurred while checking treasury status.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

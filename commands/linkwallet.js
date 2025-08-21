@@ -15,7 +15,7 @@ module.exports = {
             if (!user) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create your identity first. Use `,start` to begin verification.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -24,7 +24,7 @@ module.exports = {
             if (!profile) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to complete identity verification first. Use `,start` to create your identity.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -43,7 +43,7 @@ module.exports = {
             if (wallet.isLinked) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You already have a linked Phantom wallet: \`${wallet.phantomAddress}\``,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -117,14 +117,14 @@ module.exports = {
             // Reply to user with ticket info
             await SafeInteractionHandler.safeReply(interaction, {
                 content: `✅ Wallet linking ticket created! Please check ${ticketChannel} to link your Phantom wallet.`,
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error initiating wallet linking:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while initiating wallet linking.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

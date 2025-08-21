@@ -25,7 +25,7 @@ module.exports = {
 
       const wallet = await storage.getWallet(user.id);
       const bank = await storage.getBankingAccount(user.id);
-      const credit = await storage.getCreditScore(user.id);
+      const creditScore = await storage.getCreditScore(user.id);
 
       const totalWealth = parseFloat(wallet?.balance || 0) + parseFloat(bank?.balance || 0);
       const wealth = design.getWealthStatus(totalWealth);
@@ -37,7 +37,7 @@ module.exports = {
         .addFields(
           { name: `${design.emojis.wallet} Wallet`, value: `${design.formatNumber(wallet?.balance || 0)} VXM`, inline: true },
           { name: `${design.emojis.bank} Bank`, value: `${design.formatNumber(bank?.balance || 0)} VXM`, inline: true },
-          { name: `💳 Credit Score`, value: `${credit?.score || 450}`, inline: true },
+          { name: `💳 Credit Score`, value: `${creditScore || 450}`, inline: true },
           { name: `💼 Wealth Tier`, value: wealth.tier, inline: true },
           { name: `📊 Tier Progress`, value: wealth.progress, inline: true }
         )
@@ -49,7 +49,7 @@ module.exports = {
       console.error('Error in /acc:', error);
       await SafeInteractionHandler.safeReply(interaction, {
         content: '❌ Failed to load your account. Try again later.',
-        ephemeral: true,
+        flags: 64,
       });
     }
   }

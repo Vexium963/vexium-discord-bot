@@ -340,7 +340,7 @@ class MicroInteractionManager {
             .setColor(colors[type])
             .setTimestamp();
 
-        await interaction.followUp({ embeds: [embed], ephemeral: true });
+        await interaction.followUp({ embeds: [embed], flags: 64 });
         
         // Auto-delete after duration
         setTimeout(async () => {

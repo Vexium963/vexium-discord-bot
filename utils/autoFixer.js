@@ -424,7 +424,7 @@ class AutoFixer {
             try {
                 await interaction.reply({
                     content: `⚠️ Command took too long (>${this.commandTimeout / 1000}s). Auto-fixing in progress...`,
-                    ephemeral: true
+                    flags: 64
                 });
                 console.log('✅ Auto-Fixer sent timeout notification');
             } catch (error) {
@@ -593,10 +593,10 @@ class AutoFixer {
         
         try {
             if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({ embeds: [statusEmbed], ephemeral: true });
+                await interaction.reply({ embeds: [statusEmbed], flags: 64 });
                 console.log('✅ Auto-Fixer sent initial status notification');
             } else {
-                await interaction.followUp({ embeds: [statusEmbed], ephemeral: true });
+                await interaction.followUp({ embeds: [statusEmbed], flags: 64 });
                 console.log('✅ Auto-Fixer sent follow-up status notification');
             }
         } catch (followUpError) {

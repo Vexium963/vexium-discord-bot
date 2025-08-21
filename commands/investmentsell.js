@@ -48,7 +48,7 @@ module.exports = {
             if (!investmentId || isNaN(investmentId)) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide a valid investment ID. Usage: `/investmentsell <id> [amount]` or `,investment sell <id> [amount]`',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -57,14 +57,14 @@ module.exports = {
             if (!investment || investment.userId !== user.id) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Investment not found or you don\'t own this investment.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
             if (investment.status !== 'active') {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ This investment is not active.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -77,7 +77,7 @@ module.exports = {
                 const daysRemaining = 30 - daysSinceInvestment;
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Investment must be held for at least 30 days. ${daysRemaining} days remaining before you can sell.`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -93,7 +93,7 @@ module.exports = {
             } else if (sellAmount > eligibleAmount) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You can only sell up to ${eligibleAmount.toFixed(2)} Vexium from this investment (amount held for 30+ days).`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -114,7 +114,7 @@ module.exports = {
             if (!tokenAddition.success) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to process investment sale: ${tokenAddition.error}`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -173,7 +173,7 @@ module.exports = {
             console.error('Error in investmentsell command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your investment sale.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

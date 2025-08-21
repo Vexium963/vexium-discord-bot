@@ -31,7 +31,7 @@ class WalletHandler {
             if (!user) {
                 return await interaction.reply({
                     content: '❌ You need to be verified first. Please create a ticket.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -44,7 +44,7 @@ class WalletHandler {
             if (wallet.isLinked) {
                 return await interaction.reply({
                     content: '❌ You already have a linked Phantom wallet.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -79,7 +79,7 @@ class WalletHandler {
             await interaction.reply({
                 embeds: [linkingEmbed],
                 components: [linkingRow],
-                ephemeral: true
+                flags: 64
             });
 
             // Store linking session
@@ -93,7 +93,7 @@ class WalletHandler {
             console.error('Error initiating wallet linking:', error);
             await interaction.reply({
                 content: '❌ An error occurred while initiating wallet linking.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -104,7 +104,7 @@ class WalletHandler {
             if (!session) {
                 return await interaction.reply({
                     content: '❌ No active linking session found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -112,7 +112,7 @@ class WalletHandler {
             if (!validatePhantomAddress(phantomAddress)) {
                 return await interaction.reply({
                     content: '❌ Invalid Phantom wallet address format.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -121,7 +121,7 @@ class WalletHandler {
             if (existingWallet && existingWallet.phantomAddress === phantomAddress) {
                 return await interaction.reply({
                     content: '❌ This address is already linked to your account.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -164,14 +164,14 @@ class WalletHandler {
             await interaction.reply({
                 embeds: [verificationEmbed],
                 components: [verificationRow],
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error handling address input:', error);
             await interaction.reply({
                 content: '❌ An error occurred while processing the address.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -182,7 +182,7 @@ class WalletHandler {
             if (!session || session.stage !== 'awaiting_signature') {
                 return await interaction.reply({
                     content: '❌ No active signature verification session found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -196,7 +196,7 @@ class WalletHandler {
             if (!isValid) {
                 return await interaction.reply({
                     content: '❌ Invalid signature. Please try again.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -222,14 +222,14 @@ class WalletHandler {
 
             await interaction.reply({
                 embeds: [successEmbed],
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error handling signature submit:', error);
             await interaction.reply({
                 content: '❌ An error occurred while verifying the signature.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -240,7 +240,7 @@ class WalletHandler {
             if (!user) {
                 return await interaction.reply({
                     content: '❌ User not found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -248,7 +248,7 @@ class WalletHandler {
             if (!wallet || !wallet.isLinked) {
                 return await interaction.reply({
                     content: '❌ No linked wallet found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -271,14 +271,14 @@ class WalletHandler {
 
             await interaction.reply({
                 embeds: [unlinkEmbed],
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error unlinking wallet:', error);
             await interaction.reply({
                 content: '❌ An error occurred while unlinking the wallet.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -289,7 +289,7 @@ class WalletHandler {
             if (!user) {
                 return await interaction.reply({
                     content: '❌ User not found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -297,7 +297,7 @@ class WalletHandler {
             if (!wallet) {
                 return await interaction.reply({
                     content: '❌ No wallet found. Please create a verification ticket first.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -323,14 +323,14 @@ class WalletHandler {
 
             await interaction.reply({
                 embeds: [walletEmbed],
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error getting wallet info:', error);
             await interaction.reply({
                 content: '❌ An error occurred while retrieving wallet information.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -343,7 +343,7 @@ class WalletHandler {
             if (!sender || !recipient) {
                 return await interaction.reply({
                     content: '❌ User not found.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -353,14 +353,14 @@ class WalletHandler {
             if (!senderWallet || !recipientWallet) {
                 return await interaction.reply({
                     content: '❌ One or both users do not have wallets.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
             if (parseFloat(senderWallet.vexiumBalance) < amount) {
                 return await interaction.reply({
                     content: '❌ Insufficient funds.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -405,7 +405,7 @@ class WalletHandler {
             console.error('Error transferring VXM:', error);
             await interaction.reply({
                 content: '❌ An error occurred during the transfer.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

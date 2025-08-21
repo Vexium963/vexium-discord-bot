@@ -26,7 +26,7 @@ module.exports = {
             if (existingProfile) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '✅ You already have a profile! Use `,profile view` to see your information.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -35,7 +35,7 @@ module.exports = {
             if (!server || !server.ticketCategoryId) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ The server admin needs to set up the bot first. Please contact an administrator.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -46,7 +46,7 @@ module.exports = {
                 if (ticketChannel) {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: `⏳ You already have an open verification ticket: ${ticketChannel}`,
-                        ephemeral: true
+                        flags: 64
                     });
                 }
             }
@@ -112,14 +112,14 @@ module.exports = {
             // Reply to user with ticket link
             await SafeInteractionHandler.safeReply(interaction, {
                 content: `🚀 Your verification channel has been created! Continue in ${ticketChannel}`,
-                ephemeral: true
+                flags: 64
             });
 
         } catch (error) {
             console.error('Error creating verification ticket:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ There was an error creating your verification ticket. Please try again or contact an administrator.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

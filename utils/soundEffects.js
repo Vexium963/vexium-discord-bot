@@ -240,7 +240,7 @@ class SoundEffects {
         await this.playSound(interaction, soundType, {
             title: `💰 ${transactionType.replace('_', ' ').toUpperCase()}`,
             description: `${NumberFormatter.formatVexium(amount)} earned!`,
-            ephemeral: true
+            flags: 64
         });
     }
 
@@ -257,7 +257,7 @@ class SoundEffects {
         const soundType = uiSounds[actionType] || 'BUTTON_CLICK';
         
         await this.playSound(interaction, soundType, {
-            ephemeral: true
+            flags: 64
         });
     }
 
@@ -276,7 +276,7 @@ class SoundEffects {
         try {
             await interaction.followUp({
                 embeds: [soundEmbed],
-                ephemeral: true
+                flags: 64
             });
         } catch (error) {
             console.error('Error creating sound notification:', error);

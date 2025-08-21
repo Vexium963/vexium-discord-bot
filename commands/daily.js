@@ -40,7 +40,7 @@ module.exports = {
                 
                 return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [noWalletEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -71,7 +71,7 @@ module.exports = {
                 
                 return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [cooldownEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -101,7 +101,7 @@ module.exports = {
             if (!distribution.success) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to distribute tokens: ${distribution.error}`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -205,12 +205,12 @@ module.exports = {
                 if (interaction.replied || interaction.deferred) {
                     await interaction.followUp({
                         content: '❌ An error occurred while claiming your daily reward. Please try again.',
-                        ephemeral: true
+                        flags: 64
                     });
                 } else {
                     await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ An error occurred while claiming your daily reward. Please try again.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
             } catch (followUpError) {

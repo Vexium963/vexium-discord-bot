@@ -77,14 +77,14 @@ module.exports = {
             console.error('Error in stats command:', error);
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'There was an error processing your request. Please try again later.',
-                ephemeral: true
+                flags: 64
             });
         }
     },
 
     async handleButtonInteraction(interaction) {
         try {
-            await SafeInteractionHandler.safeDefer(interaction, { ephemeral: true });
+            await SafeInteractionHandler.safeDefer(interaction, { flags: 64 });
             
             const customId = interaction.customId;
             const design = new UnifiedDesignSystem();
@@ -93,7 +93,7 @@ module.exports = {
             if (customId.includes('refresh')) {
                 await interaction.followUp({
                     content: '🔄 Refreshing stats data...',
-                    ephemeral: true
+                    flags: 64
                 });
                 
                 // Refresh the stats
@@ -102,7 +102,7 @@ module.exports = {
                 
                 await interaction.editReply({
                     content: '✅ Stats refreshed!',
-                    ephemeral: true
+                    flags: 64
                 });
             } else if (customId.includes('category')) {
                 // Handle category navigation
@@ -113,20 +113,20 @@ module.exports = {
                 
                 await interaction.followUp({
                     embeds: [categoryEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             } else {
                 // Generic button response
                 await interaction.followUp({
                     content: '📈 Stats button processed successfully!',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         } catch (error) {
             console.error('Error handling stats button:', error);
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'There was an error processing your request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -170,7 +170,7 @@ async function handleViewStats(interaction, statsService) {
         console.error('Error viewing stats:', error);
         await SafeInteractionHandler.safeFollowUp(interaction, {
             content: 'There was an error retrieving statistics.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -189,7 +189,7 @@ async function handleCompareStats(interaction, statsService) {
         if (!currentStats || !targetStats) {
             return await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'Unable to retrieve statistics for comparison.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -247,7 +247,7 @@ async function handleCompareStats(interaction, statsService) {
         console.error('Error comparing stats:', error);
         await SafeInteractionHandler.safeFollowUp(interaction, {
             content: 'There was an error comparing statistics.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -305,7 +305,7 @@ async function handleStatsLeaderboard(interaction, leaderboardService) {
         console.error('Error in stats leaderboard:', error);
         await SafeInteractionHandler.safeFollowUp(interaction, {
             content: 'There was an error retrieving the leaderboard.',
-            ephemeral: true
+            flags: 64
         });
     }
 }
@@ -317,7 +317,7 @@ async function handleAnalytics(interaction, statsService) {
         if (!userStats) {
             return await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'Unable to retrieve your statistics for analytics.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -366,7 +366,7 @@ async function handleAnalytics(interaction, statsService) {
         console.error('Error in analytics:', error);
         await SafeInteractionHandler.safeFollowUp(interaction, {
             content: 'There was an error generating analytics.',
-            ephemeral: true
+            flags: 64
         });
     }
 }

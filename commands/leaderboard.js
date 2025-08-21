@@ -129,14 +129,14 @@ module.exports = {
             console.error('Error in leaderboard command:', error);
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'There was an error retrieving the leaderboard. Please try again later.',
-                ephemeral: true
+                flags: 64
             });
         }
     },
 
     async handleButtonInteraction(interaction) {
         try {
-            await SafeInteractionHandler.safeDefer(interaction, { ephemeral: true });
+            await SafeInteractionHandler.safeDefer(interaction, { flags: 64 });
             
             const customId = interaction.customId;
             const design = new UnifiedDesignSystem();
@@ -145,7 +145,7 @@ module.exports = {
             if (customId.includes('refresh')) {
                 await interaction.followUp({
                     content: '🔄 Refreshing leaderboard data...',
-                    ephemeral: true
+                    flags: 64
                 });
                 
                 // Refresh the leaderboard
@@ -160,7 +160,7 @@ module.exports = {
                 await interaction.editReply({
                     content: '✅ Leaderboard refreshed!',
                     embeds: [embed],
-                    ephemeral: true
+                    flags: 64
                 });
             } else if (customId.includes('category')) {
                 // Handle category navigation
@@ -171,20 +171,20 @@ module.exports = {
                 
                 await interaction.followUp({
                     embeds: [categoryEmbed],
-                    ephemeral: true
+                    flags: 64
                 });
             } else {
                 // Generic button response
                 await interaction.followUp({
                     content: '📊 Leaderboard button processed successfully!',
-                    ephemeral: true
+                    flags: 64
                 });
             }
         } catch (error) {
             console.error('Error handling leaderboard button:', error);
             await SafeInteractionHandler.safeFollowUp(interaction, {
                 content: 'There was an error processing your request.',
-                ephemeral: true
+                flags: 64
             });
         }
     },

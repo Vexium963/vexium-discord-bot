@@ -490,7 +490,7 @@ class AutonomousAgentFixer {
             if (context.interaction && !context.interaction.replied) {
                 await context.interaction.reply({
                     content: '⚠️ This command experienced an async error, but our AI fixer is working on it.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -513,7 +513,7 @@ class AutonomousAgentFixer {
             if (context.interaction && !context.interaction.replied && !context.interaction.deferred) {
                 await context.interaction.reply({
                     content: '⚠️ This interaction failed, but our AI fixer has been notified and is working on it.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -613,7 +613,7 @@ class AutonomousAgentFixer {
 
                 await context.interaction.reply({
                     embeds: [embed],
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -660,7 +660,7 @@ class AutonomousAgentFixer {
 
             await interaction.reply({
                 embeds: [embed],
-                ephemeral: true
+                flags: 64
             });
 
         } catch (feedbackError) {

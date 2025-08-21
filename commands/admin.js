@@ -99,7 +99,7 @@ module.exports = {
         if (!interaction.member.permissions.has(PermissionFlagsBits.Administrator)) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ You need administrator permissions to use this command.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -148,7 +148,7 @@ module.exports = {
                 if (!user && action !== 'verify') {
                     return await SafeInteractionHandler.safeReply(interaction, {
                         content: '❌ User not found in database.',
-                        ephemeral: true
+                        flags: 64
                     });
                 }
 
@@ -197,7 +197,7 @@ module.exports = {
                         } else {
                             await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ User does not have a wallet.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
                         break;
@@ -206,7 +206,7 @@ module.exports = {
                         if (!amount) {
                             return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Please specify an amount.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
 
@@ -238,7 +238,7 @@ module.exports = {
                         } else {
                             await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ User does not have a wallet.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
                         break;
@@ -271,7 +271,7 @@ module.exports = {
                             );
                         }
 
-                        await SafeInteractionHandler.safeReply(interaction, { embeds: [profileEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [profileEmbed], flags: 64 });
                         break;
                 }
                 break;
@@ -291,7 +291,7 @@ module.exports = {
                     .setColor('#0099ff')
                     .setTimestamp();
 
-                await SafeInteractionHandler.safeReply(interaction, { embeds: [statsEmbed], ephemeral: true });
+                await SafeInteractionHandler.safeReply(interaction, { embeds: [statsEmbed], flags: 64 });
                 break;
 
             case 'marketplace':
@@ -303,7 +303,7 @@ module.exports = {
                         if (!listingId) {
                             return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Please specify a listing ID.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
 
@@ -311,7 +311,7 @@ module.exports = {
                         if (!listing) {
                             return await SafeInteractionHandler.safeReply(interaction, {
                                 content: '❌ Listing not found.',
-                                ephemeral: true
+                                flags: 64
                             });
                         }
 
@@ -350,7 +350,7 @@ module.exports = {
                             }
                         }
 
-                        await SafeInteractionHandler.safeReply(interaction, { embeds: [viewAllEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [viewAllEmbed], flags: 64 });
                         break;
                 }
                 break;
@@ -385,7 +385,7 @@ module.exports = {
                             .setColor('#9945ff')
                             .setTimestamp();
 
-                        await SafeInteractionHandler.safeReply(interaction, { embeds: [eventEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [eventEmbed], flags: 64 });
                         break;
 
                     case 'reset_economy':
@@ -396,7 +396,7 @@ module.exports = {
                             .setColor('#ff9900')
                             .setTimestamp();
 
-                        await SafeInteractionHandler.safeReply(interaction, { embeds: [resetEmbed], ephemeral: true });
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [resetEmbed], flags: 64 });
                         break;
                 }
                 break;

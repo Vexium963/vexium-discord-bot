@@ -74,7 +74,7 @@ module.exports = {
         if (!marketDynamics) {
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Market analysis is currently unavailable. Please try again later.',
-                ephemeral: true
+                flags: 64
             });
             return;
         }

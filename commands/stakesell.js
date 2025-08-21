@@ -48,7 +48,7 @@ module.exports = {
             if (!stakeId || isNaN(stakeId)) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Please provide a valid stake ID. Usage: `/stakesell <id> [amount]` or `,stake sell <id> [amount]`',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -57,14 +57,14 @@ module.exports = {
             if (!stake || stake.userId !== user.id || stake.type !== 'staking') {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ Stake not found or you don\'t own this stake.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
             if (stake.status !== 'active') {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ This stake is not active.',
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -77,7 +77,7 @@ module.exports = {
                 const daysRemaining = 365 - daysSinceStake;
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Stake must be held for at least 365 days. ${daysRemaining} days remaining before you can sell.`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -93,7 +93,7 @@ module.exports = {
             } else if (sellAmount > eligibleAmount) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ You can only sell up to ${eligibleAmount.toFixed(2)} Vexium from this stake (amount held for 365+ days).`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -114,7 +114,7 @@ module.exports = {
             if (!tokenAddition.success) {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     content: `❌ Failed to process stake sale: ${tokenAddition.error}`,
-                    ephemeral: true
+                    flags: 64
                 });
             }
 
@@ -173,7 +173,7 @@ module.exports = {
             console.error('Error in stakesell command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your stake sale.',
-                ephemeral: true
+                flags: 64
             });
         }
     }

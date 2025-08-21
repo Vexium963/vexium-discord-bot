@@ -330,7 +330,7 @@ class ConfettiCannon {
                 const customization = await this.createConfettiCustomization(interaction.user.id);
                 await interaction.reply({
                     ...customization,
-                    ephemeral: true
+                    flags: 64
                 });
                 
             } else if (customId === 'confetti_share') {
@@ -350,7 +350,7 @@ class ConfettiCannon {
             console.error('Error handling confetti interaction:', error);
             await interaction.reply({
                 content: '❌ An error occurred while processing your confetti request.',
-                ephemeral: true
+                flags: 64
             });
         }
     }
@@ -361,7 +361,7 @@ class ConfettiCannon {
         if (!achievement) {
             return await interaction.reply({
                 content: '❌ Achievement not found.',
-                ephemeral: true
+                flags: 64
             });
         }
 
@@ -410,7 +410,7 @@ class ConfettiCannon {
         await interaction.reply({
             content: '🎨 Choose your preferred confetti style:',
             components: [row],
-            ephemeral: true
+            flags: 64
         });
     }
 
@@ -439,7 +439,7 @@ class ConfettiCannon {
         await interaction.reply({
             content: '⚡ Choose your confetti intensity:',
             components: [row],
-            ephemeral: true
+            flags: 64
         });
     }
 
