@@ -1,0 +1,251 @@
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { COLORS, EMOJIS, ECONOMY_CONSTANTS } = require('../../utils/constants');
+const ValidationUtils = require('../../utils/validation');
+const EconomyUtils = require('../../utils/economy');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('deposit')
+        .setDescription('Deposit VEX into your bank account to earn interest')
+        .addIntegerOption(option =>
+            option.setName('amount')
+                .setDescription('Amount to deposit (or "all" for maximum)')
+                .setRequired(true)
+                .setMinValue(1)
+                .setMaxValue(10000000))
+        .addStringOption(option =>
+            option.setName('term')
+                .setDescription('Deposit term (affects interest rate)')
+                .setRequired(false)
+                .addChoices(
+                    { name: '💫 No Term (2.0% daily)', value: 'none' },
+                    { name: '📅 1 Week (2.5% daily)', value: '1week' },
+                    { name: '🗓️ 1 Month (3.5% daily)', value: '1month' },
+                    { name: '🏆 3 Months (5.0% daily)', value: '3months' },
+                    { name: '👑 6 Months (6.0% daily)', value: '6months' }
+                )),
+
+    async execute(interaction) {
+        const userId = interaction.user.id;
+        const user = interaction.client.db.getUser(userId);
+        const amount = interaction.options.getInteger('amount');
+        const term = interaction.options.getString('term') || 'none';
+        
+        // Handle "all" amount
+        const depositAmount = amount === -1 ? user.wallet : amount;
+        
+        // Validate amount
+        ValidationUtils.validateAmount(depositAmount, 1, 10000000);
+        
+        // Check if user has sufficient funds
+        if (user.wallet < depositAmount) {
+            return interaction.reply({
+                embeds: [{
+                    title: '💸 Insufficient Funds',
+                    description: `You need ${EMOJIS.VEX} ${depositAmount.toLocaleString()} VEX but only have ${EMOJIS.VEX} ${user.wallet.toLocaleString()} VEX in your wallet.`,
+                    color: COLORS.ERROR
+                }],
+                ephemeral: true
+            });
+        }
+        
+        // Check bank deposit limits
+        try {
+            ValidationUtils.validateBankDeposit(depositAmount, user.bank, ECONOMY_CONSTANTS.MAX_BANK_BALANCE);
+        } catch (error) {
+            return interaction.reply({
+                embeds: [{
+                    title: '🏦 Bank Limit Exceeded',
+                    description: error.message,
+                    fields: [{
+                        name: '💰 Current Bank Balance',
+                        value: `${EMOJIS.VEX} ${user.bank.toLocaleString()} VEX`,
+                        inline: true
+                    }],
+                    color: COLORS.ERROR
+                }],
+                ephemeral: true
+            });
+        }
+        
+        // Calculate interest rate and term duration
+        const termData = getBankTermData(term);
+        const dailyInterestRate = termData.rate;
+        
+        // Initialize bank deposits array if not exists
+        if (!user.bankDeposits) {
+            user.bankDeposits = [];
+        }
+        
+        // Create deposit record
+        const deposit = {
+            id: generateDepositId(),
+            amount: depositAmount,
+            interestRate: dailyInterestRate,
+            term: term,
+            termName: termData.name,
+            depositDate: Date.now(),
+            maturityDate: termData.duration ? Date.now() + termData.duration : null,
+            canWithdraw: term === 'none',
+            totalEarned: 0
+        };
+        
+        user.bankDeposits.push(deposit);
+        
+        // Update user
+        const updatedUser = interaction.client.db.updateUser(userId, {
+            wallet: user.wallet - depositAmount,
+            bank: user.bank + depositAmount,
+            bankDeposits: user.bankDeposits
+        });
+        
+        // Log transaction
+        interaction.client.db.logTransaction(
+            userId,
+            'bank',
+            depositAmount,
+            'bank_deposit',
+            `Bank deposit with ${termData.name.toLowerCase()}`
+        );
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🏦 Deposit Successful!')
+            .setDescription('Your VEX has been safely deposited into your bank account!')
+            .addFields([
+                {
+                    name: '💰 Deposit Details',
+                    value: `**Amount:** ${EMOJIS.VEX} ${depositAmount.toLocaleString()} VEX\n` +
+                           `**Interest Rate:** ${(dailyInterestRate * 100).toFixed(1)}% daily\n` +
+                           `**Term:** ${termData.name}\n` +
+                           `**Deposit ID:** \`${deposit.id}\``,
+                    inline: true
+                },
+                {
+                    name: '📊 Interest Projection',
+                    value: getInterestProjection(depositAmount, dailyInterestRate, termData.duration),
+                    inline: true
+                },
+                {
+                    name: '💳 Updated Balances',
+                    value: `**Wallet:** ${EMOJIS.VEX} ${updatedUser.wallet.toLocaleString()} VEX\n` +
+                           `**Bank:** 🏦 ${updatedUser.bank.toLocaleString()} VEX\n` +
+                           `**Total Deposits:** ${user.bankDeposits.length}`,
+                    inline: false
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setThumbnail('https://cdn-icons-png.flaticon.com/512/2830/2830284.png')
+            .setTimestamp();
+            
+        // Add maturity information for term deposits
+        if (deposit.maturityDate) {
+            embed.addFields([{
+                name: '⏰ Maturity Information',
+                value: `**Matures:** <t:${Math.floor(deposit.maturityDate/1000)}:F>\n` +
+                       `**Early Withdrawal:** Available with penalty\n` +
+                       `**Full Benefits:** Available at maturity`,
+                inline: false
+            }]);
+        }
+        
+        // Add benefits of the chosen term
+        embed.addFields([{
+            name: '✨ Term Benefits',
+            value: termData.benefits,
+            inline: false
+        }]);
+        
+        embed.setFooter({ text: 'Interest is calculated and compounded daily' });
+        
+        await interaction.reply({ embeds: [embed] });
+        
+        // Send follow-up with banking tips
+        setTimeout(async () => {
+            const tipsEmbed = new EmbedBuilder()
+                .setTitle('💡 Banking Tips & Information')
+                .addFields([
+                    {
+                        name: '📈 How Interest Works',
+                        value: '• Interest is calculated daily on your total bank balance\n• Longer terms offer higher interest rates\n• Interest compounds automatically',
+                        inline: true
+                    },
+                    {
+                        name: '🔒 Security Features',
+                        value: '• Your funds are protected by VexiumVerse security\n• All transactions are logged and auditable\n• Term deposits are guaranteed',
+                        inline: true
+                    },
+                    {
+                        name: '💰 Maximizing Returns',
+                        value: '• Consider longer terms for better rates\n• Regular deposits build wealth over time\n• Monitor your deposits with `/bank status`',
+                        inline: false
+                    }
+                ])
+                .setColor(COLORS.INFO)
+                .setFooter({ text: 'Use /bank status to monitor your deposits' });
+                
+            try {
+                await interaction.followUp({ embeds: [tipsEmbed] });
+            } catch (error) {
+                // Ignore follow-up errors
+            }
+        }, 3000);
+    },
+};
+
+function getBankTermData(term) {
+    const terms = {
+        none: {
+            name: 'No Term',
+            rate: 0.02, // 2% daily
+            duration: null,
+            benefits: '• Withdraw anytime without penalty\n• Standard 2% daily interest\n• Full liquidity'
+        },
+        '1week': {
+            name: '1 Week Term',
+            rate: 0.025, // 2.5% daily
+            duration: 7 * 24 * 60 * 60 * 1000, // 7 days
+            benefits: '• 2.5% daily interest (25% higher)\n• Early withdrawal available with 10% penalty\n• Guaranteed rate for full term'
+        },
+        '1month': {
+            name: '1 Month Term',
+            rate: 0.035, // 3.5% daily
+            duration: 30 * 24 * 60 * 60 * 1000, // 30 days
+            benefits: '• 3.5% daily interest (75% higher)\n• Early withdrawal available with 15% penalty\n• Significant returns for medium commitment'
+        },
+        '3months': {
+            name: '3 Month Term',
+            rate: 0.05, // 5% daily
+            duration: 90 * 24 * 60 * 60 * 1000, // 90 days
+            benefits: '• 5.0% daily interest (150% higher)\n• Early withdrawal available with 20% penalty\n• Premium returns for serious investors'
+        },
+        '6months': {
+            name: '6 Month Term',
+            rate: 0.06, // 6% daily
+            duration: 180 * 24 * 60 * 60 * 1000, // 180 days
+            benefits: '• 6.0% daily interest (200% higher)\n• Early withdrawal available with 25% penalty\n• Maximum returns for long-term commitment'
+        }
+    };
+    
+    return terms[term] || terms.none;
+}
+
+function getInterestProjection(amount, dailyRate, duration) {
+    const days = duration ? Math.floor(duration / (24 * 60 * 60 * 1000)) : 30; // Default to 30 days for projection
+    
+    let projectedAmount = amount;
+    for (let i = 0; i < days; i++) {
+        projectedAmount *= (1 + dailyRate);
+    }
+    
+    const totalInterest = projectedAmount - amount;
+    const projectionLabel = duration ? `At maturity (${days} days)` : `After 30 days`;
+    
+    return `**${projectionLabel}:**\n` +
+           `Principal: ${EMOJIS.VEX} ${amount.toLocaleString()} VEX\n` +
+           `Interest: ${EMOJIS.VEX} ${Math.floor(totalInterest).toLocaleString()} VEX\n` +
+           `Total: ${EMOJIS.VEX} ${Math.floor(projectedAmount).toLocaleString()} VEX`;
+}
+
+function generateDepositId() {
+    return 'DEP' + Math.random().toString(36).substr(2, 8).toUpperCase();
+}
