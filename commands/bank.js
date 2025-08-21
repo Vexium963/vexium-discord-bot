@@ -1,5 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { COLORS, EMOJIS, ECONOMY_CONSTANTS } = require('../utils/constants');
+const ValidationUtils = require('../utils/validation');
+const EconomyUtils = require('../utils/economy');
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
 
@@ -62,7 +64,7 @@ module.exports = {
                     await handleViewRates(interaction);
                     break;
                 case 'acc':
-                    await handleAccountOverview(interaction);
+                    await handleVexiumBankAccount(interaction);
                     break;
             }
         } catch (error) {
@@ -378,24 +380,192 @@ function getAccountStatus(balance) {
     return '⭐ Standard';
 }
 
+async function handleVexiumBankAccount(interaction) {
+    const userId = interaction.user.id;
+    
+    try {
+        // Ensure user exists
+        let user = await storage.getUserByDiscordId(userId);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: userId,
+                username: interaction.user.username,
+                discriminator: interaction.user.discriminator,
+                isVerified: false
+            });
+        }
+
+        // Ensure wallet exists
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                phantomAddress: null,
+                balance: '0',
+                isLinked: false
+            });
+        }
+
+        // Ensure banking account exists
+        let bankAccount = await storage.getBankingAccount(user.id);
+        if (!bankAccount) {
+            const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+            bankAccount = await storage.createBankingAccount({
+                userId: user.id,
+                accountNumber,
+                balance: '0',
+                interestRate: '0.05',
+                creditScore: 600
+            });
+        }
+
+        const bankBalance = parseFloat(bankAccount.balance);
+        const activeDeposits = 1; // Will be dynamic when we track deposits
+        const memberSince = user.createdAt || new Date();
+        const formattedJoinDate = new Intl.DateTimeFormat('en-US', { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        }).format(new Date(memberSince));
+
+        // Calculate projections
+        const dailyInterest = Math.floor(bankBalance * 0.02); // 2% daily base rate
+        const monthlyProjection = Math.floor(bankBalance * 0.6); // 60% monthly compound
+        const annualProjection = Math.floor(bankBalance * 7.3); // 730% annual compound
+
+        const embed = new EmbedBuilder()
+            .setTitle('🏦 VexiumVerse Bank Account')
+            .setDescription(`Complete banking overview for ${interaction.user.username}`)
+            .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
+            .addFields([
+                {
+                    name: '🪙 Account Summary',
+                    value: `💰 **Total Bank Balance:** ${bankBalance.toLocaleString()} VEX\n` +
+                           `**Active Deposits:** ${activeDeposits}\n` +
+                           `⭐ **Account Status:** Premium\n` +
+                           `📆 **Member Since:** ${formattedJoinDate}`,
+                    inline: true
+                },
+                {
+                    name: '📈 Banking Statistics',
+                    value: `💎 **Daily Interest:** ~ ${dailyInterest.toLocaleString()} VEX\n` +
+                           `💎 **Monthly Projection:** ~ ${monthlyProjection.toLocaleString()} VEX\n` +
+                           `💎 **Annual Projection:** ~ ${annualProjection.toLocaleString()} VEX`,
+                    inline: true
+                },
+                {
+                    name: '💡 Tips: Get Started with Banking',
+                    value: `• Use /deposit to start earning interest\n` +
+                           `• Choose longer terms for higher rates\n` +
+                           `• Your funds are secure and guaranteed\n` +
+                           `• Interest compounds daily for maximum growth`,
+                    inline: false
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setTimestamp()
+            .setFooter({ text: 'VexiumVerse Banking • Secure • Insured • Guaranteed' });
+
+        // Create button rows
+        const row1 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('bank_account_reload')
+                    .setLabel('Account')
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji('🟢'),
+                new ButtonBuilder()
+                    .setCustomId('bank_deposit')
+                    .setLabel('Deposit')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🟩'),
+                new ButtonBuilder()
+                    .setCustomId('bank_withdraw')
+                    .setLabel('Withdraw')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🟦')
+            );
+
+        const row2 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('bank_get_loan')
+                    .setLabel('Get Loan')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('💸'),
+                new ButtonBuilder()
+                    .setCustomId('bank_pay_loan')
+                    .setLabel('Pay Loan')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('💳'),
+                new ButtonBuilder()
+                    .setCustomId('bank_transactions')
+                    .setLabel('Transactions')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('📜')
+            );
+
+        await SafeInteractionHandler.safeReply(interaction, {
+            embeds: [embed],
+            components: [row1, row2]
+        });
+
+    } catch (error) {
+        console.error('Error in handleVexiumBankAccount:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while loading your bank account.',
+            flags: 64
+        });
+    }
+}
+
 module.exports.handleButtonInteraction = async function(interaction) {
     try {
         const customId = interaction.customId;
         console.log(`Bank button interaction: ${customId}`);
         
         if (customId.startsWith('bank_')) {
-            const [, subaction] = customId.split('_');
+            const [, subaction, subnoun] = customId.split('_');
             
             switch (subaction) {
+                case 'account':
+                    if (subnoun === 'reload') {
+                        // Reload the bank account display
+                        await handleVexiumBankAccount(interaction);
+                        return;
+                    }
+                    break;
                 case 'deposit':
                     await SafeInteractionHandler.safeReply(interaction, {
-                        content: '💰 **Quick Deposit:** Use `,dep all` to deposit all your wallet tokens into your bank account and start earning 5% annual interest!',
+                        content: '💰 **Quick Deposit:** Use `/deposit amount` to deposit into your bank account and start earning up to 6% daily interest with term deposits!',
                         flags: 64
                     });
                     break;
                 case 'withdraw':
                     await SafeInteractionHandler.safeReply(interaction, {
-                        content: '🏦 **Quick Withdrawal:** Use `,withdraw amount` or `,withdraw all` to access your funds. Daily limit: 35% of balance.',
+                        content: '🏦 **Quick Withdrawal:** Use `/withdraw amount` or `/withdraw all` to access your funds. Daily limits apply based on your account status.',
+                        flags: 64
+                    });
+                    break;
+                case 'get':
+                    if (subnoun === 'loan') {
+                        await SafeInteractionHandler.safeReply(interaction, {
+                            content: '💸 **Get Loan:** Use `/loan request amount` to apply for a loan. Your credit score and bank balance affect approval and rates.',
+                            flags: 64
+                        });
+                    }
+                    break;
+                case 'pay':
+                    if (subnoun === 'loan') {
+                        await SafeInteractionHandler.safeReply(interaction, {
+                            content: '💳 **Pay Loan:** Use `/repay amount` to pay down your existing loans and improve your credit score.',
+                            flags: 64
+                        });
+                    }
+                    break;
+                case 'transactions':
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: '📜 **Transactions:** Full transaction history feature coming soon. Use `/bank status` to view recent activity.',
                         flags: 64
                     });
                     break;
