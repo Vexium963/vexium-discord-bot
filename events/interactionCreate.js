@@ -765,6 +765,15 @@ async function handleButtonInteraction(interaction) {
         // Log unknown button interaction for debugging
         console.log(`🔄 Handling unknown button: ${customId}`);
         
+        // Handle bank button interactions specifically
+        if (customId.startsWith('bank_')) {
+            const bankCommand = interaction.client.commands.get('bank');
+            if (bankCommand && bankCommand.handleButtonInteraction) {
+                await bankCommand.handleButtonInteraction(interaction);
+                return;
+            }
+        }
+
         // Try to handle based on command pattern
         if (customId.includes('_')) {
             const commandName = customId.split('_')[0];

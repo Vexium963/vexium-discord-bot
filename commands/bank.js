@@ -1,0 +1,330 @@
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { COLORS, EMOJIS, ECONOMY_CONSTANTS } = require('../utils/constants');
+const SafeInteractionHandler = require('../utils/safeInteraction');
+const { storage } = require('../server/storage');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('bank')
+        .setDescription('Manage your Vexium bank account and view banking information')
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('status')
+                .setDescription('View your complete banking status and deposit information'))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('calculate')
+                .setDescription('Calculate potential interest earnings')
+                .addIntegerOption(option =>
+                    option.setName('amount')
+                        .setDescription('Amount to calculate interest for')
+                        .setRequired(true)
+                        .setMinValue(1)
+                        .setMaxValue(10000000))
+                .addStringOption(option =>
+                    option.setName('term')
+                        .setDescription('Deposit term')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: '💫 No Term (2.0% daily)', value: 'none' },
+                            { name: '📅 1 Week (2.5% daily)', value: '1week' },
+                            { name: '🗓️ 1 Month (3.5% daily)', value: '1month' },
+                            { name: '🏆 3 Months (5.0% daily)', value: '3months' },
+                            { name: '👑 6 Months (6.0% daily)', value: '6months' }
+                        ))
+                .addIntegerOption(option =>
+                    option.setName('days')
+                        .setDescription('Number of days to calculate for (default: term duration)')
+                        .setRequired(false)
+                        .setMinValue(1)
+                        .setMaxValue(365)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('rates')
+                .setDescription('View current interest rates and banking terms')),
+
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand(false) || 'status';
+        
+        try {
+            switch (subcommand) {
+                case 'status':
+                    await handleBankStatus(interaction);
+                    break;
+                case 'calculate':
+                    await handleCalculateInterest(interaction);
+                    break;
+                case 'rates':
+                    await handleViewRates(interaction);
+                    break;
+            }
+        } catch (error) {
+            console.error('Error in bank command:', error);
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ An error occurred while processing your banking request.',
+                flags: 64
+            });
+        }
+    },
+};
+
+async function handleBankStatus(interaction) {
+    const userId = interaction.user.id;
+    
+    // Ensure user exists and has banking account
+    let user = await storage.getUserByDiscordId(userId);
+    if (!user) {
+        user = await storage.createUser({
+            discordId: userId,
+            username: interaction.user.username,
+            discriminator: interaction.user.discriminator,
+            isVerified: false
+        });
+    }
+
+    let bankAccount = await storage.getBankingAccount(user.id);
+    if (!bankAccount) {
+        const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
+        bankAccount = await storage.createBankingAccount({
+            userId: user.id,
+            accountNumber,
+            balance: '0',
+            interestRate: '0.05',
+            creditScore: 600
+        });
+    }
+
+    const totalBankBalance = parseFloat(bankAccount.balance || 0);
+    const creditScore = bankAccount.creditScore || 600;
+    
+    const embed = new EmbedBuilder()
+        .setTitle('🏦 Vexium Bank Account')
+        .setDescription(`Complete banking overview for ${interaction.user.username}`)
+        .addFields([
+            {
+                name: '💰 Account Summary',
+                value: `**Total Bank Balance:** ${EMOJIS.VEX} ${totalBankBalance.toLocaleString()} VXM\n` +
+                       `**Account Number:** ${bankAccount.accountNumber}\n` +
+                       `**Account Status:** ${getAccountStatus(totalBankBalance)}\n` +
+                       `**Credit Score:** ${creditScore}/850`,
+                inline: true
+            },
+            {
+                name: '📊 Banking Statistics',
+                value: `**Daily Interest:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.05).toLocaleString()} VXM\n` +
+                       `**Monthly Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 1.5).toLocaleString()} VXM\n` +
+                       `**Annual Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 18.25).toLocaleString()} VXM`,
+                inline: true
+            }
+        ])
+        .setColor(COLORS.VEX_BLUE)
+        .setThumbnail('https://cdn-icons-png.flaticon.com/512/2830/2830284.png')
+        .setTimestamp();
+    
+    if (totalBankBalance === 0) {
+        embed.addFields([{
+            name: '💡 Get Started with Banking',
+            value: '• Use `,dep all` to deposit your wallet tokens and start earning interest\n• Choose longer terms for higher rates\n• Your funds are secure and guaranteed\n• Interest compounds daily for maximum growth',
+            inline: false
+        }]);
+    } else {
+        embed.addFields([{
+            name: '🎯 Banking Features',
+            value: '• **5% Annual Interest:** Earn passive income on your deposits\n• **Secure Storage:** Protected from theft and loss\n• **Instant Access:** Withdraw anytime with `,withdraw` command\n• **Credit Building:** Higher balances improve your credit score',
+            inline: false
+        }]);
+    }
+    
+    // Add quick action buttons
+    const actionButtons = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('bank_deposit')
+                .setLabel('Deposit Tokens')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('💰'),
+            new ButtonBuilder()
+                .setCustomId('bank_withdraw')
+                .setLabel('Withdraw Funds')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏦'),
+            new ButtonBuilder()
+                .setCustomId('bank_calculator')
+                .setLabel('Interest Calculator')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🧮')
+        );
+    
+    embed.setFooter({ text: 'Use ,dep and ,withdraw commands or the buttons below for quick actions' });
+    
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [actionButtons] });
+}
+
+async function handleCalculateInterest(interaction) {
+    const amount = interaction.options.getInteger('amount');
+    const term = interaction.options.getString('term');
+    const customDays = interaction.options.getInteger('days');
+    
+    const termData = getBankTermData(term);
+    const days = customDays || (termData.duration ? Math.floor(termData.duration / (24 * 60 * 60 * 1000)) : 30);
+    
+    // Calculate compound interest
+    let projectedAmount = amount;
+    const dailyBreakdown = [];
+    
+    for (let day = 1; day <= Math.min(days, 30); day++) {
+        const dayInterest = Math.floor(projectedAmount * termData.rate);
+        projectedAmount += dayInterest;
+        
+        if (day <= 7 || day % 7 === 0 || day === days) {
+            dailyBreakdown.push({
+                day,
+                balance: projectedAmount,
+                interest: dayInterest
+            });
+        }
+    }
+    
+    // If more than 30 days, calculate the rest without detailed breakdown
+    if (days > 30) {
+        for (let day = 31; day <= days; day++) {
+            projectedAmount = Math.floor(projectedAmount * (1 + termData.rate));
+        }
+    }
+    
+    const totalInterest = projectedAmount - amount;
+    const annualizedReturn = Math.pow(1 + termData.rate, 365) - 1;
+    
+    const embed = new EmbedBuilder()
+        .setTitle('🧮 Interest Calculator Results')
+        .setDescription(`Projected earnings for ${EMOJIS.VEX} ${amount.toLocaleString()} VXM over ${days} days`)
+        .addFields([
+            {
+                name: '📊 Investment Summary',
+                value: `**Principal:** ${EMOJIS.VEX} ${amount.toLocaleString()} VXM\n` +
+                       `**Term:** ${termData.name}\n` +
+                       `**Daily Rate:** ${(termData.rate * 100).toFixed(2)}% \n` +
+                       `**Duration:** ${days} days`,
+                inline: true
+            },
+            {
+                name: '💰 Projected Returns',
+                value: `**Total Interest:** ${EMOJIS.VEX} ${totalInterest.toLocaleString()} VXM\n` +
+                       `**Final Amount:** ${EMOJIS.VEX} ${projectedAmount.toLocaleString()} VXM\n` +
+                       `**ROI:** ${((totalInterest / amount) * 100).toFixed(2)}%\n` +
+                       `**Annualized:** ${(annualizedReturn * 100).toFixed(2)}%`,
+                inline: true
+            }
+        ])
+        .setColor(COLORS.SUCCESS)
+        .setThumbnail('https://cdn-icons-png.flaticon.com/512/2921/2921226.png');
+    
+    // Add daily breakdown
+    if (dailyBreakdown.length > 0) {
+        const breakdownText = dailyBreakdown.map(d => 
+            `**Day ${d.day}:** ${EMOJIS.VEX} ${d.balance.toLocaleString()} VXM (+${d.interest.toLocaleString()})`
+        ).join('\n');
+        
+        embed.addFields([{
+            name: '📈 Growth Projection',
+            value: breakdownText + (days > 30 ? '\n*...continued growth*' : ''),
+            inline: false
+        }]);
+    }
+    
+    embed.addFields([{
+        name: '💡 Investment Tips',
+        value: '• Interest compounds daily for maximum growth\n• Use `,dep all` to deposit your wallet tokens\n• Use `,withdraw amount` to access your funds\n• Consider your liquidity needs before depositing large amounts',
+        inline: false
+    }]);
+    
+    embed.setFooter({ text: 'These calculations assume daily compounding based on our 5% annual rate.' });
+    
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+}
+
+async function handleViewRates(interaction) {
+    const embed = new EmbedBuilder()
+        .setTitle('🏦 Vexium Banking Rates & Terms')
+        .setDescription('Current interest rates and banking terms for all deposit options')
+        .setColor(COLORS.VEX_BLUE)
+        .setThumbnail('https://cdn-icons-png.flaticon.com/512/2830/2830284.png');
+    
+    embed.addFields([
+        {
+            name: '💰 Standard Banking Account',
+            value: `**Annual Interest Rate:** 5.0%\n` +
+                   `**Daily Compounding:** Yes\n` +
+                   `**Minimum Deposit:** 1 VXM\n` +
+                   `**Maximum Balance:** 10,000,000 VXM\n` +
+                   `**Withdrawal Limits:** 35% daily limit (excess taxed 3.5%)`,
+            inline: false
+        },
+        {
+            name: '🏦 Banking Features',
+            value: '• **Daily Compounding:** Interest calculated and added daily\n• **Guaranteed Returns:** 5% annual rate guaranteed\n• **Secure Storage:** Your funds are protected and insured\n• **Instant Access:** Withdraw anytime with `,withdraw` command',
+            inline: false
+        },
+        {
+            name: '🎯 Maximizing Returns',
+            value: '• **Deposit Early:** Use `,dep all` to start earning immediately\n• **Regular Deposits:** Consistent saving builds wealth over time\n• **Let it Compound:** Time is your greatest asset for growth\n• **Monitor Your Credit:** Higher balances improve your credit score',
+            inline: false
+        },
+        {
+            name: '⚠️ Important Notes',
+            value: '• Daily withdrawal limit: 35% of bank balance\n• Excess withdrawals incur 3.5% tax penalty\n• Credit scores range from 300-850\n• All transactions are logged and secure',
+            inline: false
+        }
+    ]);
+    
+    embed.setFooter({ text: 'Use /bank calculate to project your potential earnings' });
+    
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+}
+
+// Helper functions
+function getBankTermData(term) {
+    const terms = {
+        none: { name: 'Standard Account', rate: 0.000137, duration: null }, // ~5% annually
+        '1week': { name: '1 Week Term', rate: 0.000171, duration: 7 * 24 * 60 * 60 * 1000 },
+        '1month': { name: '1 Month Term', rate: 0.000240, duration: 30 * 24 * 60 * 60 * 1000 },
+        '3months': { name: '3 Month Term', rate: 0.000342, duration: 90 * 24 * 60 * 60 * 1000 },
+        '6months': { name: '6 Month Term', rate: 0.000411, duration: 180 * 24 * 60 * 60 * 1000 }
+    };
+    return terms[term] || terms.none;
+}
+
+function getAccountStatus(balance) {
+    if (balance >= 10000000) return '👑 VIP Elite';
+    if (balance >= 5000000) return '💎 Premium';
+    if (balance >= 1000000) return '🥇 Gold';
+    if (balance >= 100000) return '🥈 Silver';
+    if (balance >= 10000) return '🥉 Bronze';
+    return '⭐ Standard';
+}
+
+module.exports.handleButtonInteraction = async function(interaction) {
+    const [action] = interaction.customId.split('_');
+    
+    if (action === 'bank') {
+        const [, subaction] = interaction.customId.split('_');
+        
+        switch (subaction) {
+            case 'deposit':
+                await interaction.reply({
+                    content: '💰 **Quick Deposit:** Use `,dep all` to deposit all your wallet tokens into your bank account and start earning 5% annual interest!',
+                    flags: 64
+                });
+                break;
+            case 'withdraw':
+                await interaction.reply({
+                    content: '🏦 **Quick Withdrawal:** Use `,withdraw amount` or `,withdraw all` to access your funds. Daily limit: 35% of balance.',
+                    flags: 64
+                });
+                break;
+            case 'calculator':
+                await handleCalculateInterest(interaction);
+                break;
+        }
+    }
+};
