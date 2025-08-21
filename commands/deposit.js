@@ -20,11 +20,11 @@ module.exports = {
                 .setDescription('Deposit term (affects interest rate)')
                 .setRequired(false)
                 .addChoices(
-                    { name: '💫 Standard (5.0% annual)', value: 'none' },
-                    { name: '📅 1 Week (5.5% annual)', value: '1week' },
-                    { name: '🗓️ 1 Month (6.0% annual)', value: '1month' },
-                    { name: '🏆 3 Months (7.0% annual)', value: '3months' },
-                    { name: '👑 6 Months (8.0% annual)', value: '6months' }
+                    { name: '💫 No Term (2.0% daily)', value: 'none' },
+                    { name: '📅 1 Week (2.5% daily)', value: '1week' },
+                    { name: '🗓️ 1 Month (3.5% daily)', value: '1month' },
+                    { name: '🏆 3 Months (5.0% daily)', value: '3months' },
+                    { name: '👑 6 Months (6.0% daily)', value: '6months' }
                 )),
 
     async execute(interaction) {
@@ -79,7 +79,7 @@ module.exports = {
                 return await SafeInteractionHandler.safeReply(interaction, {
                     embeds: [{
                         title: '💸 Insufficient Funds',
-                        description: `You need ${EMOJIS.VEX} ${amount.toLocaleString()} VXM but only have ${EMOJIS.VEX} ${walletBalance.toLocaleString()} VXM in your wallet.`,
+                        description: `You need ${EMOJIS.VEX} ${amount.toLocaleString()} VEX but only have ${EMOJIS.VEX} ${walletBalance.toLocaleString()} VEX in your wallet.`,
                         color: COLORS.ERROR
                     }],
                     flags: 64
@@ -130,8 +130,8 @@ module.exports = {
                 .addFields([
                     {
                         name: '💰 Deposit Details',
-                        value: `**Amount:** ${EMOJIS.VEX} ${amount.toLocaleString()} VXM\n` +
-                               `**Interest Rate:** ${(dailyInterestRate * 100).toFixed(1)}% annual\n` +
+                        value: `**Amount:** ${EMOJIS.VEX} ${amount.toLocaleString()} VEX\n` +
+                               `**Interest Rate:** ${(dailyInterestRate * 100).toFixed(1)}% daily\n` +
                                `**Term:** ${termData.name}\n` +
                                `**Deposit ID:** \`${depositId}\``,
                         inline: true
@@ -143,9 +143,9 @@ module.exports = {
                     },
                     {
                         name: '💳 Updated Balances',
-                        value: `**Wallet:** ${EMOJIS.VEX} ${newWalletBalance.toLocaleString()} VXM\n` +
-                               `**Bank:** ${EMOJIS.BANK} ${newBankBalance.toLocaleString()} VXM\n` +
-                               `**Total Value:** ${EMOJIS.VEX} ${(newWalletBalance + newBankBalance).toLocaleString()} VXM`,
+                        value: `**Wallet:** ${EMOJIS.VEX} ${newWalletBalance.toLocaleString()} VEX\n` +
+                               `**Bank:** 🏦 ${newBankBalance.toLocaleString()} VEX\n` +
+                               `**Total Value:** ${EMOJIS.VEX} ${(newWalletBalance + newBankBalance).toLocaleString()} VEX`,
                         inline: false
                     }
                 ])
@@ -176,6 +176,37 @@ module.exports = {
             
             await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             
+            // Send follow-up with banking tips
+            setTimeout(async () => {
+                const tipsEmbed = new EmbedBuilder()
+                    .setTitle('💡 Banking Tips & Information')
+                    .addFields([
+                        {
+                            name: '📈 How Interest Works',
+                            value: '• Interest is calculated daily on your total bank balance\n• Longer terms offer higher interest rates\n• Interest compounds automatically',
+                            inline: true
+                        },
+                        {
+                            name: '🔒 Security Features',
+                            value: '• Your funds are protected by Vexium security\n• All transactions are logged and auditable\n• Term deposits are guaranteed',
+                            inline: true
+                        },
+                        {
+                            name: '💰 Maximizing Returns',
+                            value: '• Consider longer terms for better rates\n• Regular deposits build wealth over time\n• Monitor your deposits with `/bank status`',
+                            inline: false
+                        }
+                    ])
+                    .setColor(COLORS.VEX_BLUE)
+                    .setFooter({ text: 'Use /bank status to monitor your deposits' });
+                    
+                try {
+                    await interaction.followUp({ embeds: [tipsEmbed] });
+                } catch (error) {
+                    // Ignore follow-up errors
+                }
+            }, 3000);
+            
         } catch (error) {
             console.error('Error in deposit command:', error);
             await SafeInteractionHandler.safeReply(interaction, {
@@ -189,43 +220,42 @@ module.exports = {
 function getBankTermData(term) {
     const terms = {
         none: {
-            name: 'Standard Account',
-            rate: 0.05, // 5% annual
+            name: 'No Term',
+            rate: 0.02, // 2% daily
             duration: null,
-            benefits: '• Withdraw anytime without penalty\n• Standard 5% annual interest\n• Full liquidity and flexibility'
+            benefits: '• Withdraw anytime without penalty\n• Standard 2% daily interest\n• Full liquidity'
         },
         '1week': {
             name: '1 Week Term',
-            rate: 0.055, // 5.5% annual
-            duration: 7 * 24 * 60 * 60 * 1000,
-            benefits: '• 5.5% annual interest (10% higher)\n• Early withdrawal available with 2% penalty\n• Short-term commitment bonus'
+            rate: 0.025, // 2.5% daily
+            duration: 7 * 24 * 60 * 60 * 1000, // 7 days
+            benefits: '• 2.5% daily interest (25% higher)\n• Early withdrawal available with 10% penalty\n• Guaranteed rate for full term'
         },
         '1month': {
             name: '1 Month Term',
-            rate: 0.06, // 6% annual
-            duration: 30 * 24 * 60 * 60 * 1000,
-            benefits: '• 6.0% annual interest (20% higher)\n• Early withdrawal available with 3% penalty\n• Medium-term investment returns'
+            rate: 0.035, // 3.5% daily
+            duration: 30 * 24 * 60 * 60 * 1000, // 30 days
+            benefits: '• 3.5% daily interest (75% higher)\n• Early withdrawal available with 15% penalty\n• Significant returns for medium commitment'
         },
         '3months': {
             name: '3 Month Term',
-            rate: 0.07, // 7% annual
-            duration: 90 * 24 * 60 * 60 * 1000,
-            benefits: '• 7.0% annual interest (40% higher)\n• Early withdrawal available with 5% penalty\n• Serious investment commitment'
+            rate: 0.05, // 5% daily
+            duration: 90 * 24 * 60 * 60 * 1000, // 90 days
+            benefits: '• 5.0% daily interest (150% higher)\n• Early withdrawal available with 20% penalty\n• Premium returns for serious investors'
         },
         '6months': {
             name: '6 Month Term',
-            rate: 0.08, // 8% annual
-            duration: 180 * 24 * 60 * 60 * 1000,
-            benefits: '• 8.0% annual interest (60% higher)\n• Early withdrawal available with 8% penalty\n• Maximum returns for long-term savers'
+            rate: 0.06, // 6% daily
+            duration: 180 * 24 * 60 * 60 * 1000, // 180 days
+            benefits: '• 6.0% daily interest (200% higher)\n• Early withdrawal available with 25% penalty\n• Maximum returns for long-term commitment'
         }
     };
     
     return terms[term] || terms.none;
 }
 
-function getInterestProjection(amount, annualRate, duration) {
-    const days = duration ? Math.floor(duration / (24 * 60 * 60 * 1000)) : 365;
-    const dailyRate = annualRate / 365;
+function getInterestProjection(amount, dailyRate, duration) {
+    const days = duration ? Math.floor(duration / (24 * 60 * 60 * 1000)) : 30; // Default to 30 days for projection
     
     let projectedAmount = amount;
     for (let i = 0; i < days; i++) {
@@ -233,12 +263,12 @@ function getInterestProjection(amount, annualRate, duration) {
     }
     
     const totalInterest = projectedAmount - amount;
-    const projectionLabel = duration ? `At maturity (${days} days)` : `After 1 year`;
+    const projectionLabel = duration ? `At maturity (${days} days)` : `After 30 days`;
     
     return `**${projectionLabel}:**\n` +
-           `Principal: ${EMOJIS.VEX} ${amount.toLocaleString()} VXM\n` +
-           `Interest: ${EMOJIS.VEX} ${Math.floor(totalInterest).toLocaleString()} VXM\n` +
-           `Total: ${EMOJIS.VEX} ${Math.floor(projectedAmount).toLocaleString()} VXM`;
+           `Principal: ${EMOJIS.VEX} ${amount.toLocaleString()} VEX\n` +
+           `Interest: ${EMOJIS.VEX} ${Math.floor(totalInterest).toLocaleString()} VEX\n` +
+           `Total: ${EMOJIS.VEX} ${Math.floor(projectedAmount).toLocaleString()} VEX`;
 }
 
 function generateDepositId() {

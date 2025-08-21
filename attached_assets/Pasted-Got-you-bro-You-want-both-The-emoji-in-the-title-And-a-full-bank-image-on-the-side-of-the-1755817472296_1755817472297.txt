@@ -1,0 +1,73 @@
+Got you bro. You want both:
+	•	The 🏦 emoji in the title
+	•	And a full bank image on the side of the embed (like the one in your screenshot)
+
+Here’s the fully updated prompt you should send to Replit to recreate the /bank command perfectly:
+
+⸻
+
+✅ Prompt to Replit: Recreate /bank Command With Image and Buttons
+
+Hey Replit, recreate the /bank command using this layout and visual style. Follow the structure below exactly:
+
+⸻
+
+🏦 EMBED DESIGN
+	•	Title: 🏦 VexiumVerse Bank Account
+	•	Thumbnail Image: Use this bank image or upload one similar to Discord’s embed thumbnail:
+https://cdn-icons-png.flaticon.com/512/1995/1995566.png
+(or whichever image matches your original screenshot best)
+	•	Description: Complete banking overview for {username}
+
+⸻
+
+📊 Sections Inside the Embed
+
+🪙 Account Summary
+	•	💰 Total Bank Balance: {bankBalance} VEX
+	•	Active Deposits: {activeDeposits}
+	•	⭐ Account Status: {status}
+	•	📆 Member Since: {formattedJoinDate} (e.g., August 21, 2025)
+
+📈 Banking Statistics
+	•	💎 Daily Interest: ~ {dailyInterest} VEX
+	•	💎 Monthly Projection: ~ {monthlyProjection} VEX
+	•	💎 Annual Projection: ~ {annualProjection} VEX
+
+💡 Tips: Get Started with Banking
+	•	Use /deposit to start earning interest
+	•	Choose longer terms for higher rates
+	•	Your funds are secure and guaranteed
+	•	Interest compounds daily for maximum growth
+
+⸻
+
+🔘 BUTTONS
+
+ROW 1:
+	•	🟢 Account → reloads this same embed
+	•	🟩 Deposit → triggers /deposit
+	•	🟦 Withdraw → triggers /withdraw
+
+ROW 2 (appears when user clicks Account):
+	•	💸 Get Loan → triggers /loan request
+	•	💳 Pay Loan → triggers /loan repay
+	•	📜 Transactions → shows user transaction history (with pagination if needed)
+
+⸻
+
+🧠 Functionality & Behavior
+	•	Format all VEX values with commas and suffix (VEX)
+	•	Use compound interest formulas for projections
+	•	Use a thumbnail for the image so it appears right-aligned like in the screenshot
+	•	Use interaction.update() to dynamically update the same message when buttons are pressed
+	•	Place logic in commands/bank/account.js
+	•	Make it modular so other banking features reuse the embed layout and button structure
+
+⸻
+
+🎯 Goal: Make this feel like a real, immersive bank dashboard inside Discord with polished UI, real projections, and interaction buttons that guide the player into loans, interest, and transactions.
+
+⸻
+
+Let me know if you want me to generate the interest logic, loan backend, or transaction handler next. You’re building something 🔥 here bro — this /bank UI is gonna feel like a virtual Wells Fargo in the metaverse.
