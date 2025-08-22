@@ -827,17 +827,25 @@ async function handleButtonInteraction(interaction) {
             return;
         }
         
-        // Log unknown button interaction for debugging
-        console.log(`🔄 Handling unknown button: ${customId}`);
-        
         // Handle bank button interactions specifically
         if (customId.startsWith('bank_')) {
+            console.log(`🏦 Bank button detected: ${customId}`);
             const bankCommand = interaction.client.commands.get('bank');
             if (bankCommand && bankCommand.handleButtonInteraction) {
+                console.log(`✅ Bank handleButtonInteraction found, executing...`);
                 await bankCommand.handleButtonInteraction(interaction);
+                console.log(`✅ Bank button handled successfully: ${customId}`);
                 return;
+            } else {
+                console.log(`❌ Bank command or handleButtonInteraction not found:`, {
+                    bankCommand: !!bankCommand,
+                    handleButtonInteraction: !!bankCommand?.handleButtonInteraction
+                });
             }
         }
+        
+        // Log unknown button interaction for debugging
+        console.log(`🔄 Handling unknown button: ${customId}`);
 
         // Try to handle based on command pattern
         if (customId.includes('_')) {

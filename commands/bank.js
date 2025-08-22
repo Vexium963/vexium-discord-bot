@@ -695,7 +695,7 @@ module.exports.handleButtonInteraction = async function(interaction) {
                     break;
                 case 'deposit':
                     await SafeInteractionHandler.safeReply(interaction, {
-                        content: '💰 **Quick Deposit:** Use `/deposit amount` to deposit into your bank account and start earning up to 6% daily interest with term deposits!',
+                        content: '💰 **Quick Deposit:** Use `/deposit amount` to deposit into your bank account and start earning 5% annual interest with secure banking!',
                         flags: 64
                     });
                     break;
