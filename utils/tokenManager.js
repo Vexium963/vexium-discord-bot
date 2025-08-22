@@ -83,9 +83,15 @@ class TokenManager {
         try {
             // For now, we'll handle this as a simple balance transfer
             // In a real implementation, this would interact with the blockchain
-            const user = await storage.getUserByDiscordId(userId);
+            let user = await storage.getUserByDiscordId(userId);
             if (!user) {
-                throw new Error('User not found');
+                // Create user if they don't exist
+                user = await storage.createUser({
+                    discordId: userId,
+                    username: 'Unknown',
+                    discriminator: '0000',
+                    isVerified: false
+                });
             }
 
             // Check if user has sufficient balance
@@ -138,13 +144,28 @@ class TokenManager {
             }
 
             // Get user and wallet
-            const user = await storage.getUserByDiscordId(userId);
+            let user = await storage.getUserByDiscordId(userId);
             if (!user) {
-                throw new Error('User not found');
+                // Create user if they don't exist
+                user = await storage.createUser({
+                    discordId: userId,
+                    username: 'Unknown',
+                    discriminator: '0000',
+                    isVerified: false
+                });
             }
 
-            const wallet = await storage.getWallet(user.id);
-            if (!wallet || !wallet.isLinked || !wallet.phantomAddress) {
+            let wallet = await storage.getWallet(user.id);
+            if (!wallet) {
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    phantomAddress: null,
+                    balance: '0',
+                    isLinked: false
+                });
+            }
+
+            if (!wallet.isLinked || !wallet.phantomAddress) {
                 throw new Error('User must have a linked wallet to receive tokens');
             }
 
@@ -244,14 +265,25 @@ class TokenManager {
     async removeTokens(userId, amount, reason, type = 'purchase') {
         try {
             // Get user and wallet
-            const user = await storage.getUserByDiscordId(userId);
+            let user = await storage.getUserByDiscordId(userId);
             if (!user) {
-                throw new Error('User not found');
+                // Create user if they don't exist
+                user = await storage.createUser({
+                    discordId: userId,
+                    username: 'Unknown',
+                    discriminator: '0000',
+                    isVerified: false
+                });
             }
 
-            const wallet = await storage.getWallet(user.id);
+            let wallet = await storage.getWallet(user.id);
             if (!wallet) {
-                throw new Error('User wallet not found');
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    phantomAddress: null,
+                    balance: '0',
+                    isLinked: false
+                });
             }
 
             const currentBalance = parseFloat(wallet.balance || '0');
@@ -343,19 +375,25 @@ class TokenManager {
      */
     async getBalance(userId) {
         try {
-            const user = await storage.getUserByDiscordId(userId);
+            let user = await storage.getUserByDiscordId(userId);
             if (!user) {
-                throw new Error('User not found');
+                // Create user if they don't exist
+                user = await storage.createUser({
+                    discordId: userId,
+                    username: 'Unknown',
+                    discriminator: '0000',
+                    isVerified: false
+                });
             }
 
-            const wallet = await storage.getWallet(user.id);
+            let wallet = await storage.getWallet(user.id);
             if (!wallet) {
-                return {
-                    success: true,
-                    balance: 0,
-                    isLinked: false,
-                    phantomAddress: null
-                };
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    phantomAddress: null,
+                    balance: '0',
+                    isLinked: false
+                });
             }
 
             return {
