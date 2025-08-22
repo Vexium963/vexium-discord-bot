@@ -1,0 +1,25 @@
+{
+  "timestamp": "2025-08-22T21:05:50.186Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Failed query: insert into \"loans\" (\"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\") values (default, $1, $2, $3, default, default, $4, $5, default, default) returning \"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\"\nparams: 2,100,0.15,approved,2025-09-21T21:05:49.641Z",
+    "command": "loan",
+    "severity": "LOW",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Manual intervention required",
+    "reason": "No automatic fix available for this error type"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Fix loan Command",
+      "description": "Check commands/loan.js for execution errors"
+    }
+  ]
+}

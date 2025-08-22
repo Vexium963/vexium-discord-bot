@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ERR_1755896750185",
+    "timestamp": "2025-08-22T21:05:50.185Z",
+    "error": {
+      "message": "Failed query: insert into \"loans\" (\"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\") values (default, $1, $2, $3, default, default, $4, $5, default, default) returning \"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\"\nparams: 2,100,0.15,approved,2025-09-21T21:05:49.641Z",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"loans\" (\"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\") values (default, $1, $2, $3, default, default, $4, $5, default, default) returning \"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\"\nparams: 2,100,0.15,approved,2025-09-21T21:05:49.641Z\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createLoan (/home/runner/workspace/server/storage.js:234:24)\n    at async Object.execute (/home/runner/workspace/commands/loan.js:66:22)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:382:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "loan",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755896750185
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix loan Command",
+        "description": "Check commands/loan.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]

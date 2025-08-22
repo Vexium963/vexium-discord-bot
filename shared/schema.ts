@@ -127,9 +127,8 @@ export const loans = pgTable('loans', {
     lenderId: integer('lender_id').references(() => users.id),
     amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
     interestRate: decimal('interest_rate', { precision: 5, scale: 4 }).notNull(),
-    term: integer('term').notNull(), // in days
-    monthlyPayment: decimal('monthly_payment', { precision: 18, scale: 8 }),
-    remainingBalance: decimal('remaining_balance', { precision: 18, scale: 8 }),
+    termInDays: integer('term_in_days').notNull(), // in days - matches actual DB column
+    amountPaid: decimal('amount_paid', { precision: 18, scale: 8 }).default('0'),
     status: varchar('status', { length: 20 }).default('pending'),
     dueDate: timestamp('due_date'),
     createdAt: timestamp('created_at').defaultNow(),

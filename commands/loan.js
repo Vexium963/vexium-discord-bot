@@ -16,9 +16,9 @@ module.exports = {
         )
         .addIntegerOption(option =>
             option.setName('term')
-                .setDescription('Loan term in days')
-                .setRequired(true)
-                .setMinValue(30)
+                .setDescription('Loan term in days (optional, defaults to 30)')
+                .setRequired(false)
+                .setMinValue(7)
                 .setMaxValue(365)
         ),
 
@@ -67,11 +67,9 @@ module.exports = {
             userId: user.id,
             amount: loanAmount.toString(),
             interestRate: interestRate.toString(),
-            term: loanTerm,
-            monthlyPayment: monthlyPayment.toString(),
-            remainingBalance: loanAmount.toString(),
+            termInDays: loanTerm || 30, // Default to 30 days if not provided
             status: 'approved',
-            dueDate: new Date(Date.now() + loanTerm * 24 * 60 * 60 * 1000)
+            dueDate: new Date(Date.now() + (loanTerm || 30) * 24 * 60 * 60 * 1000)
         });
 
         // Add real tokens to wallet (loan disbursement)
@@ -96,9 +94,9 @@ module.exports = {
                 { name: 'Loan ID', value: loan.id.toString(), inline: true },
                 { name: 'Amount', value: `${loanAmount} Vexium`, inline: true },
                 { name: 'Interest Rate', value: `${(interestRate * 100).toFixed(2)}%`, inline: true },
-                { name: 'Term', value: `${loanTerm} days`, inline: true },
+                { name: 'Term', value: `${loanTerm || 30} days`, inline: true },
                 { name: 'New Wallet Balance', value: `${loanAddition.newBalance.toFixed(2)} Vexium`, inline: true },
-                { name: 'Monthly Payment', value: `${monthlyPayment.toFixed(2)} Vexium`, inline: true },
+                { name: 'Interest', value: `${(interestRate * 100).toFixed(2)}% APR`, inline: true },
                 { name: 'Due Date', value: `<t:${Math.floor(loan.dueDate.getTime() / 1000)}:F>`, inline: true }
             )
             .setColor('#00ff00')
