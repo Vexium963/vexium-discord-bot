@@ -200,9 +200,19 @@ async function handleStatsButtons(interaction) {
 module.exports = {
     name: 'interactionCreate',
     async execute(interaction) {
-        // ✅ Guard against duplicate interaction handling
-        if (interaction.client.isHandling) return;
-        interaction.client.isHandling = true;
+        // ✅ Guard against duplicate interaction handling with unique key per interaction
+        const interactionKey = `${interaction.id}_${interaction.user.id}_${interaction.type}`;
+        if (interaction.client.handlingInteractions?.has(interactionKey)) {
+            console.log(`⚠️ Duplicate interaction blocked: ${interactionKey}`);
+            return;
+        }
+        
+        // Initialize handling set if not exists
+        if (!interaction.client.handlingInteractions) {
+            interaction.client.handlingInteractions = new Set();
+        }
+        
+        interaction.client.handlingInteractions.add(interactionKey);
         
         try {
         // console.log('Interaction received:', interaction.type, interaction.customId || 'no-customId');
@@ -319,8 +329,16 @@ module.exports = {
         }
         
         } finally {
-            // ✅ Reset handling flag to allow future interactions
-            interaction.client.isHandling = false;
+            // ✅ Clean up handling flag for this specific interaction
+            const interactionKey = `${interaction.id}_${interaction.user.id}_${interaction.type}`;
+            if (interaction.client.handlingInteractions) {
+                interaction.client.handlingInteractions.delete(interactionKey);
+            }
+            
+            // Clean up old entries periodically to prevent memory leaks
+            if (interaction.client.handlingInteractions && interaction.client.handlingInteractions.size > 1000) {
+                interaction.client.handlingInteractions.clear();
+            }
         }
     }
 };
