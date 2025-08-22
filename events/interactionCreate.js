@@ -2306,7 +2306,7 @@ async function handleModalSubmit(interaction) {
         }
         
         // Default response for unknown modals
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Unknown modal submission.',
             flags: 64
         });
@@ -2314,14 +2314,11 @@ async function handleModalSubmit(interaction) {
     } catch (error) {
         console.error('Error handling modal submission:', error);
         
-        try {
-            await interaction.reply({
-                content: '❌ An error occurred while processing your submission.',
-                flags: 64
-            });
-        } catch (replyError) {
-            console.error('Error sending modal error message:', replyError);
-        }
+        // Use SafeInteractionHandler to prevent double reply conflicts
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while processing your submission.',
+            flags: 64
+        });
     }
 }
 
@@ -2790,14 +2787,15 @@ async function handlePhantomAddressModal(interaction) {
             .setThumbnail('https://phantom.app/img/phantom-icon.png')
             .setTimestamp();
 
-        await interaction.reply({
+        // Use SafeInteractionHandler to prevent double replies
+        await SafeInteractionHandler.safeReply(interaction, {
             embeds: [successEmbed],
-            ephemeral: true
+            flags: 64
         });
 
     } catch (error) {
         console.error('Error linking phantom address:', error);
-        await interaction.reply({
+        await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ An error occurred while linking your wallet. Please try again.',
             flags: 64
         });

@@ -1,71 +1,19 @@
 [
   {
-    "id": "ERR_1755896750185",
-    "timestamp": "2025-08-22T21:05:50.185Z",
-    "error": {
-      "message": "Failed query: insert into \"loans\" (\"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\") values (default, $1, $2, $3, default, default, $4, $5, default, default) returning \"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\"\nparams: 2,100,0.15,approved,2025-09-21T21:05:49.641Z",
-      "name": "Error",
-      "stack": "Error: Failed query: insert into \"loans\" (\"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\") values (default, $1, $2, $3, default, default, $4, $5, default, default) returning \"id\", \"user_id\", \"amount\", \"interest_rate\", \"term_in_days\", \"amount_paid\", \"status\", \"due_date\", \"created_at\", \"updated_at\"\nparams: 2,100,0.15,approved,2025-09-21T21:05:49.641Z\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createLoan (/home/runner/workspace/server/storage.js:234:24)\n    at async Object.execute (/home/runner/workspace/commands/loan.js:66:22)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:382:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)"
-    },
-    "context": {
-      "type": "COMMAND_EXECUTION_ERROR",
-      "command": "loan",
-      "userId": "540958816863518750",
-      "guildId": "1393792700050047139",
-      "timestamp": 1755896750185
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix loan Command",
-        "description": "Check commands/loan.js for execution errors"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755897882654",
-    "timestamp": "2025-08-22T21:24:42.654Z",
-    "error": {
-      "message": "minTokens is not defined",
-      "name": "ReferenceError",
-      "stack": "ReferenceError: minTokens is not defined\n    at /home/runner/workspace/commands/realestate.js:258:42\n    at Array.map (<anonymous>)\n    at handleBrowseProperties (/home/runner/workspace/commands/realestate.js:251:52)\n    at Object.execute (/home/runner/workspace/commands/realestate.js:175:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:382:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)"
-    },
-    "context": {
-      "type": "COMMAND_EXECUTION_ERROR",
-      "command": "realestate",
-      "userId": "540958816863518750",
-      "guildId": "1393792700050047139",
-      "timestamp": 1755897882653
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix realestate Command",
-        "description": "Check commands/realestate.js for execution errors"
-      },
-      {
-        "action": "Check Token Manager",
-        "description": "Verify utils/tokenManager.js and Solana connection"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899364397",
-    "timestamp": "2025-08-22T21:49:24.397Z",
+    "id": "ERR_1755900002026",
+    "timestamp": "2025-08-22T22:00:02.026Z",
     "error": {
       "message": "Unknown interaction",
       "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleCreateIdentity (/home/runner/workspace/events/interactionCreate.js:3283:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:793:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleCreateIdentity (/home/runner/workspace/events/interactionCreate.js:3230:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:793:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
       "code": 10062
     },
     "context": {
       "type": "BUTTON_INTERACTION_ERROR",
       "customId": "create_identity",
-      "userId": "864038820134649866",
+      "userId": "540958816863518750",
       "guildId": "1408564496548757516",
-      "timestamp": 1755899364397
+      "timestamp": 1755900002026
     },
     "severity": "MEDIUM",
     "fixSuggestions": [
@@ -77,97 +25,22 @@
     "requiresImmediateAction": true
   },
   {
-    "id": "ERR_1755899365837",
-    "timestamp": "2025-08-22T21:49:25.837Z",
+    "id": "ERR_1755900004195",
+    "timestamp": "2025-08-22T22:00:04.194Z",
     "error": {
       "message": "Unknown interaction",
       "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleOpenProfileForm (/home/runner/workspace/events/interactionCreate.js:2982:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:799:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleOpenProfileForm (/home/runner/workspace/events/interactionCreate.js:2929:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:799:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
       "code": 10062
     },
     "context": {
       "type": "BUTTON_INTERACTION_ERROR",
       "customId": "open_profile_form",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899365837
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899503758",
-    "timestamp": "2025-08-22T21:51:43.758Z",
-    "error": {
-      "message": "Unknown interaction",
-      "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
-      "code": 10062
-    },
-    "context": {
-      "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899503758
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899507427",
-    "timestamp": "2025-08-22T21:51:47.427Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899507427
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899516147",
-    "timestamp": "2025-08-22T21:51:56.147Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
       "userId": "540958816863518750",
       "guildId": "1408564496548757516",
-      "timestamp": 1755899516147
+      "timestamp": 1755900004194
     },
-    "severity": "LOW",
+    "severity": "MEDIUM",
     "fixSuggestions": [
       {
         "action": "Fix Interaction Handler",
@@ -177,22 +50,22 @@
     "requiresImmediateAction": true
   },
   {
-    "id": "ERR_1755899520201",
-    "timestamp": "2025-08-22T21:52:00.201Z",
+    "id": "ERR_1755900004212",
+    "timestamp": "2025-08-22T22:00:04.212Z",
     "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
+      "message": "Unknown interaction",
+      "name": "DiscordAPIError[10062]",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleOpenProfileForm (/home/runner/workspace/events/interactionCreate.js:2929:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:799:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
+      "code": 10062
     },
     "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "open_profile_form",
       "userId": "540958816863518750",
       "guildId": "1408564496548757516",
-      "timestamp": 1755899520201
+      "timestamp": 1755900004212
     },
-    "severity": "LOW",
+    "severity": "MEDIUM",
     "fixSuggestions": [
       {
         "action": "Fix Interaction Handler",
@@ -202,293 +75,20 @@
     "requiresImmediateAction": true
   },
   {
-    "id": "ERR_1755899530745",
-    "timestamp": "2025-08-22T21:52:10.745Z",
+    "id": "ERR_1755900004222",
+    "timestamp": "2025-08-22T22:00:04.222Z",
     "error": {
       "message": "Unknown interaction",
       "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleOpenProfileForm (/home/runner/workspace/events/interactionCreate.js:2929:5)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:799:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
       "code": 10062
     },
     "context": {
       "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
+      "customId": "open_profile_form",
       "userId": "540958816863518750",
       "guildId": "1408564496548757516",
-      "timestamp": 1755899530745
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899536780",
-    "timestamp": "2025-08-22T21:52:16.780Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
-      "userId": "540958816863518750",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899536780
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899558474",
-    "timestamp": "2025-08-22T21:52:38.474Z",
-    "error": {
-      "message": "Unknown interaction",
-      "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ChatInputCommandInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:372:20)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:222:13)",
-      "code": 10062
-    },
-    "context": {
-      "type": "COMMAND_EXECUTION_ERROR",
-      "command": "daily",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899558474
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      },
-      {
-        "action": "Fix daily Command",
-        "description": "Check commands/daily.js for execution errors"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899655568",
-    "timestamp": "2025-08-22T21:54:15.568Z",
-    "error": {
-      "message": "Unknown interaction",
-      "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
-      "code": 10062
-    },
-    "context": {
-      "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899655568
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899655590",
-    "timestamp": "2025-08-22T21:54:15.590Z",
-    "error": {
-      "message": "Unknown interaction",
-      "name": "DiscordAPIError[10062]",
-      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
-      "code": 10062
-    },
-    "context": {
-      "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899655589
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899655631",
-    "timestamp": "2025-08-22T21:54:15.631Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.showModal (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:406:22)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:581:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:230:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "BUTTON_INTERACTION_ERROR",
-      "customId": "wallet_link_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899655631
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899659134",
-    "timestamp": "2025-08-22T21:54:19.134Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899659134
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899660321",
-    "timestamp": "2025-08-22T21:54:20.321Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899660321
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899660346",
-    "timestamp": "2025-08-22T21:54:20.346Z",
-    "error": {
-      "message": "Interaction has already been acknowledged.",
-      "name": "DiscordAPIError[40060]",
-      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ModalSubmitInteraction.reply (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:200:22)\n    at async handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2296:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)",
-      "code": 40060
-    },
-    "context": {
-      "type": "MODAL_SUBMISSION_ERROR",
-      "customId": "wallet_address_modal",
-      "userId": "864038820134649866",
-      "guildId": "1408564496548757516",
-      "timestamp": 1755899660346
-    },
-    "severity": "LOW",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899702368",
-    "timestamp": "2025-08-22T21:55:02.368Z",
-    "error": {
-      "message": "The reply to this interaction has not been sent or deferred.",
-      "name": "Error [InteractionNotReplied]",
-      "stack": "Error [InteractionNotReplied]: The reply to this interaction has not been sent or deferred.\n    at ChatInputCommandInteraction.followUp (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:282:48)\n    at Timeout._onTimeout (/home/runner/workspace/commands/daily.js:252:59)\n    at listOnTimeout (node:internal/timers:581:17)\n    at process.processTimers (node:internal/timers:519:7)",
-      "code": "InteractionNotReplied"
-    },
-    "context": {
-      "type": "UNHANDLED_PROMISE_REJECTION",
-      "promise": "[object Promise]",
-      "timestamp": 1755899702368
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899702852",
-    "timestamp": "2025-08-22T21:55:02.852Z",
-    "error": {
-      "message": "The reply to this interaction has not been sent or deferred.",
-      "name": "Error [InteractionNotReplied]",
-      "stack": "Error [InteractionNotReplied]: The reply to this interaction has not been sent or deferred.\n    at ChatInputCommandInteraction.followUp (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:282:48)\n    at Timeout._onTimeout (/home/runner/workspace/commands/daily.js:252:59)\n    at listOnTimeout (node:internal/timers:581:17)\n    at process.processTimers (node:internal/timers:519:7)",
-      "code": "InteractionNotReplied"
-    },
-    "context": {
-      "type": "UNHANDLED_PROMISE_REJECTION",
-      "promise": "[object Promise]",
-      "timestamp": 1755899702852
-    },
-    "severity": "MEDIUM",
-    "fixSuggestions": [
-      {
-        "action": "Fix Interaction Handler",
-        "description": "Check events/interactionCreate.js for duplicate handlers"
-      }
-    ],
-    "requiresImmediateAction": true
-  },
-  {
-    "id": "ERR_1755899702890",
-    "timestamp": "2025-08-22T21:55:02.890Z",
-    "error": {
-      "message": "The reply to this interaction has not been sent or deferred.",
-      "name": "Error [InteractionNotReplied]",
-      "stack": "Error [InteractionNotReplied]: The reply to this interaction has not been sent or deferred.\n    at ChatInputCommandInteraction.followUp (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:282:48)\n    at Timeout._onTimeout (/home/runner/workspace/commands/daily.js:252:59)\n    at listOnTimeout (node:internal/timers:581:17)\n    at process.processTimers (node:internal/timers:519:7)",
-      "code": "InteractionNotReplied"
-    },
-    "context": {
-      "type": "UNHANDLED_PROMISE_REJECTION",
-      "promise": "[object Promise]",
-      "timestamp": 1755899702890
+      "timestamp": 1755900004222
     },
     "severity": "MEDIUM",
     "fixSuggestions": [

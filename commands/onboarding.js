@@ -132,9 +132,13 @@ async function handleStartOnboarding(interaction, onboardingService) {
             .setFooter({ text: 'You can always check your progress with ,onboarding progress' })
             .setTimestamp();
         
-        await interaction.followUp({
-            embeds: [motivationEmbed]
-        });
+        // Check if interaction can receive followUp messages
+        if (interaction.replied || interaction.deferred) {
+            await interaction.followUp({
+                embeds: [motivationEmbed],
+                flags: 64
+            });
+        }
     } catch (error) {
         console.error('Error sending motivation message:', error);
     }
