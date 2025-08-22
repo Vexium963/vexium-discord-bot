@@ -227,7 +227,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
             categoryDescription = 'Income-generating businesses';
         }
         
-        return `${category.emoji} **${category.name}**\n${categoryDescription}\n💰 $${minPrice.toLocaleString()} - $${maxPrice.toLocaleString()} • ${category.items.length} available\n`;
+        return `${category.emoji} **${category.name}**\n${categoryDescription}\n🪙 ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} VXM • ${category.items.length} available\n`;
     }).join('\n');
 
     embed.addFields({
@@ -255,7 +255,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
                 return {
                     label: category.name,
                     value: key,
-                    description: `From $${minPrice.toLocaleString()} • ${category.items.length} properties`,
+                    description: `From ${minTokens.toLocaleString()} VXM • ${category.items.length} properties`,
                     emoji: category.emoji
                 };
             })
@@ -331,7 +331,9 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
             Object.entries(portfolioByCategory).forEach(([category, items]) => {
                 const categoryEmoji = REAL_ESTATE_CATEGORIES[category]?.emoji || '🏠';
                 const itemsList = items.map(item => {
-                    let line = `${item.emoji || '🏠'} **${item.title}** - $${parseFloat(item.price).toFixed(2)}`;
+                    const tokenManager = interaction.client.tokenManager;
+                    const priceInTokens = tokenManager ? tokenManager.usdToTokens(parseFloat(item.price)) : parseFloat(item.price) * 1000;
+                    let line = `${item.emoji || '🏠'} **${item.title}** - 🪙 ${priceInTokens.toLocaleString()} VXM`;
                     
                     // Add monthly return info for businesses
                     if (category === 'businesses') {
@@ -339,7 +341,8 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
                             bus => bus.name === item.title
                         );
                         if (businessData && businessData.monthlyReturn) {
-                            line += ` (📈 $${businessData.monthlyReturn}/month)`;
+                            const monthlyTokens = tokenManager ? tokenManager.usdToTokens(businessData.monthlyReturn) : businessData.monthlyReturn * 1000;
+                            line += ` (📈 ${monthlyTokens.toLocaleString()} VXM/month)`;
                         }
                     }
                     
@@ -447,6 +450,7 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
 }
 
 async function handleFilterProperties(interaction, tatsuDesign) {
+    const tokenManager = interaction.client.tokenManager;
     const category = interaction.options.getString('category');
     const minPrice = interaction.options.getInteger('min_price');
     const maxPrice = interaction.options.getInteger('max_price');
@@ -514,8 +518,14 @@ async function handleFilterProperties(interaction, tatsuDesign) {
     // Add filter summary
     let filterSummary = '';
     if (category) filterSummary += `**Category:** ${REAL_ESTATE_CATEGORIES[category].name}\n`;
-    if (minPrice !== null) filterSummary += `**Min Price:** $${minPrice}\n`;
-    if (maxPrice !== null) filterSummary += `**Max Price:** $${maxPrice}\n`;
+    if (minPrice !== null) {
+        const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
+        filterSummary += `🪙 **Min Price:** ${minTokens.toLocaleString()} VXM\n`;
+    }
+    if (maxPrice !== null) {
+        const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
+        filterSummary += `🪙 **Max Price:** ${maxTokens.toLocaleString()} VXM\n`;
+    }
     if (searchTerm) filterSummary += `**Search:** "${searchTerm}"\n`;
     if (sortBy) {
         const sortLabels = {
@@ -557,9 +567,11 @@ async function handleFilterProperties(interaction, tatsuDesign) {
         Object.entries(groupedProperties).forEach(([categoryKey, properties]) => {
             const categoryData = REAL_ESTATE_CATEGORIES[categoryKey];
             const propertyList = properties.map(prop => {
-                let line = `${prop.emoji} **${prop.name}** - $${prop.price}`;
+                const priceInTokens = tokenManager ? tokenManager.usdToTokens(prop.price) : prop.price * 1000;
+                let line = `${prop.emoji} **${prop.name}** - 🪙 ${priceInTokens.toLocaleString()} VXM`;
                 if (prop.monthlyReturn) {
-                    line += ` (📈 $${prop.monthlyReturn}/month)`;
+                    const monthlyTokens = tokenManager ? tokenManager.usdToTokens(prop.monthlyReturn) : prop.monthlyReturn * 1000;
+                    line += ` (📈 ${monthlyTokens.toLocaleString()} VXM/month)`;
                 }
                 return line;
             }).join('\n');
@@ -670,9 +682,13 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
                     totalMonthlyIncome += monthlyReturn;
                     totalInvestment += investment;
                     
+                    const tokenManager = interaction.client.tokenManager;
+                    const investmentTokens = tokenManager ? tokenManager.usdToTokens(investment) : investment * 1000;
+                    const monthlyTokens = tokenManager ? tokenManager.usdToTokens(monthlyReturn) : monthlyReturn * 1000;
+                    
                     businessList += `${businessData.emoji} **${purchase.title}**\n`;
-                    businessList += `💰 Investment: $${investment}\n`;
-                    businessList += `📈 Monthly: $${monthlyReturn}\n\n`;
+                    businessList += `🪙 Investment: ${investmentTokens.toLocaleString()} VXM\n`;
+                    businessList += `📈 Monthly: ${monthlyTokens.toLocaleString()} VXM\n\n`;
                 }
             });
 
@@ -681,7 +697,7 @@ async function handleBusinessIncome(interaction, user, wallet, tatsuDesign) {
             embed.addFields(
                 {
                     name: '📊 Portfolio Summary',
-                    value: `**Total Investment:** $${totalInvestment.toFixed(2)}\n**Monthly Income:** $${totalMonthlyIncome}\n**Yearly Income:** $${yearlyIncome}`,
+                    value: `🪙 **Total Investment:** ${(tokenManager ? tokenManager.usdToTokens(totalInvestment) : totalInvestment * 1000).toLocaleString()} VXM\n📈 **Monthly Income:** ${(tokenManager ? tokenManager.usdToTokens(totalMonthlyIncome) : totalMonthlyIncome * 1000).toLocaleString()} VXM\n💰 **Yearly Income:** ${(tokenManager ? tokenManager.usdToTokens(yearlyIncome) : yearlyIncome * 1000).toLocaleString()} VXM`,
                     inline: false
                 },
                 {

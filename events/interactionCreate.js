@@ -5041,11 +5041,15 @@ async function handleRealEstateCategorySelect(interaction) {
     if (category === 'businesses') {
         // For businesses, create a single field with all businesses listed with spacing
         let businessList = '';
+        const tokenManager = interaction.client.tokenManager;
         selectedCategory.items.forEach((item, index) => {
+            const priceInTokens = tokenManager ? tokenManager.usdToTokens(item.price) : item.price * 1000;
+            const monthlyReturnInTokens = tokenManager ? tokenManager.usdToTokens(item.monthlyReturn) : item.monthlyReturn * 1000;
+            
             businessList += `${item.emoji} **${item.name}**\n`;
-            businessList += `💰 **Price:** $${item.price}\n`;
+            businessList += `🪙 **Price:** ${priceInTokens.toLocaleString()} VXM\n`;
             businessList += `📝 **Description:** ${item.description}\n`;
-            businessList += `📈 **Monthly Return:** $${item.monthlyReturn}\n`;
+            businessList += `📈 **Monthly Return:** ${monthlyReturnInTokens.toLocaleString()} VXM\n`;
             
             // Add spacing between businesses (except for the last one)
             if (index < selectedCategory.items.length - 1) {
@@ -5060,8 +5064,10 @@ async function handleRealEstateCategorySelect(interaction) {
         });
     } else {
         // For other categories, use inline fields
+        const tokenManager = interaction.client.tokenManager;
         selectedCategory.items.forEach(item => {
-            let value = `**Price:** $${item.price}\n**Description:** ${item.description}`;
+            const priceInTokens = tokenManager ? tokenManager.usdToTokens(item.price) : item.price * 1000;
+            let value = `🪙 **Price:** ${priceInTokens.toLocaleString()} VXM\n📝 **Description:** ${item.description}`;
             
             embed.addFields({
                 name: `${item.emoji} ${item.name}`,
