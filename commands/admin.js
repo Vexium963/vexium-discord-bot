@@ -107,37 +107,73 @@ module.exports = {
 
         switch (subcommand) {
             case 'setup':
-                const ticketCategory = interaction.options.getChannel('ticket_category');
-                const verifiedRole = interaction.options.getRole('verified_role');
+                try {
+                    console.log('[ADMIN SETUP] Starting server setup process...');
+                    
+                    const ticketCategory = interaction.options.getChannel('ticket_category');
+                    const verifiedRole = interaction.options.getRole('verified_role');
 
-                // Get or create server record
-                let server = await storage.getServer(interaction.guild.id);
-                if (!server) {
-                    server = await storage.createServer({
+                    console.log('[ADMIN SETUP] Got options:', {
+                        ticketCategory: ticketCategory?.name,
+                        ticketCategoryId: ticketCategory?.id,
+                        verifiedRole: verifiedRole?.name,
+                        verifiedRoleId: verifiedRole?.id,
                         guildId: interaction.guild.id,
-                        name: interaction.guild.name,
-                        economyEnabled: false
+                        guildName: interaction.guild.name
+                    });
+
+                    if (!ticketCategory || !verifiedRole) {
+                        return await SafeInteractionHandler.safeReply(interaction, {
+                            content: '❌ Please provide both a ticket category and verified role.',
+                            flags: 64
+                        });
+                    }
+
+                    // Get or create server record
+                    console.log('[ADMIN SETUP] Checking for existing server record...');
+                    let server = await storage.getServer(interaction.guild.id);
+                    
+                    if (!server) {
+                        console.log('[ADMIN SETUP] Creating new server record...');
+                        server = await storage.createServer({
+                            guildId: interaction.guild.id,
+                            name: interaction.guild.name,
+                            economyEnabled: false
+                        });
+                        console.log('[ADMIN SETUP] Server record created:', server);
+                    } else {
+                        console.log('[ADMIN SETUP] Found existing server record:', server);
+                    }
+
+                    // Update server configuration
+                    console.log('[ADMIN SETUP] Updating server configuration...');
+                    await storage.updateServer(interaction.guild.id, {
+                        ticketCategoryId: ticketCategory.id,
+                        verifiedRoleId: verifiedRole.id
+                    });
+                    console.log('[ADMIN SETUP] Server configuration updated successfully');
+
+                    const setupEmbed = new EmbedBuilder()
+                        .setTitle('🔧 Server Setup Complete')
+                        .setDescription('Bot has been successfully configured for this server!')
+                        .addFields(
+                            { name: 'Ticket Category', value: `<#${ticketCategory.id}>`, inline: true },
+                            { name: 'Verified Role', value: `<@&${verifiedRole.id}>`, inline: true },
+                            { name: 'Next Steps', value: 'Use `/admin economy enable` to enable the economy system' }
+                        )
+                        .setColor('#00ff00')
+                        .setTimestamp();
+
+                    await SafeInteractionHandler.safeReply(interaction, { embeds: [setupEmbed] });
+                    console.log('[ADMIN SETUP] Setup completed successfully');
+                    
+                } catch (error) {
+                    console.error('[ADMIN SETUP] Error during setup:', error);
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: `❌ Setup failed: ${error.message}`,
+                        flags: 64
                     });
                 }
-
-                // Update server configuration
-                await storage.updateServer(interaction.guild.id, {
-                    ticketCategoryId: ticketCategory.id,
-                    verifiedRoleId: verifiedRole.id
-                });
-
-                const setupEmbed = new EmbedBuilder()
-                    .setTitle('🔧 Server Setup Complete')
-                    .setDescription('Bot has been successfully configured for this server!')
-                    .addFields(
-                        { name: 'Ticket Category', value: `<#${ticketCategory.id}>`, inline: true },
-                        { name: 'Verified Role', value: `<@&${verifiedRole.id}>`, inline: true },
-                        { name: 'Next Steps', value: 'Use `/admin economy enable` to enable the economy system' }
-                    )
-                    .setColor('#00ff00')
-                    .setTimestamp();
-
-                await SafeInteractionHandler.safeReply(interaction, { embeds: [setupEmbed] });
                 break;
 
             case 'user':
