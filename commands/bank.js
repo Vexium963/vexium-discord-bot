@@ -120,9 +120,9 @@ async function handleBankStatus(interaction) {
             },
             {
                 name: '📊 Banking Statistics',
-                value: `**Daily Interest:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.05).toLocaleString()} VXM\n` +
-                       `**Monthly Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 1.5).toLocaleString()} VXM\n` +
-                       `**Annual Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 18.25).toLocaleString()} VXM`,
+                value: `**Daily Interest:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.000137).toLocaleString()} VXM\n` +
+                       `**Monthly Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.0041).toLocaleString()} VXM\n` +
+                       `**Annual Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.05).toLocaleString()} VXM`,
                 inline: true
             }
         ])
@@ -428,10 +428,10 @@ async function handleVexiumBankAccount(interaction) {
             day: 'numeric' 
         }).format(new Date(memberSince));
 
-        // Calculate projections
-        const dailyInterest = Math.floor(bankBalance * 0.02); // 2% daily base rate
-        const monthlyProjection = Math.floor(bankBalance * 0.6); // 60% monthly compound
-        const annualProjection = Math.floor(bankBalance * 7.3); // 730% annual compound
+        // Calculate realistic projections (5% annual rate)
+        const dailyInterest = Math.floor(bankBalance * 0.000137); // 0.0137% daily (5% annual)
+        const monthlyProjection = Math.floor(bankBalance * 0.0041); // ~0.41% monthly
+        const annualProjection = Math.floor(bankBalance * 0.05); // 5% annual
 
         const embed = new EmbedBuilder()
             .setTitle('🏦 VexiumVerse Banking System')
@@ -441,9 +441,9 @@ async function handleVexiumBankAccount(interaction) {
                 {
                     name: '💎 Premium Banking Features',
                     value: `🚀 **High-Yield Interest Rates**\n` +
-                           `• Standard Account: 2.0% daily interest\n` +
-                           `• Term Deposits: Up to 6.0% daily returns\n` +
-                           `• Compound interest calculated hourly\n` +
+                           `• Standard Account: 5.0% annual interest\n` +
+                           `• Term Deposits: Up to 8.0% annual returns\n` +
+                           `• Compound interest calculated daily\n` +
                            `• No minimum balance requirements`,
                     inline: true
                 },
@@ -459,10 +459,10 @@ async function handleVexiumBankAccount(interaction) {
                 {
                     name: '📈 Investment Opportunities',
                     value: `💰 **Flexible Term Options**\n` +
-                           `• 1 Week Terms: 2.5% daily\n` +
-                           `• 1 Month Terms: 3.5% daily\n` +
-                           `• 3 Month Terms: 5.0% daily\n` +
-                           `• 6 Month Terms: 6.0% daily`,
+                           `• 1 Week Terms: 5.5% annual\n` +
+                           `• 1 Month Terms: 6.0% annual\n` +
+                           `• 3 Month Terms: 7.0% annual\n` +
+                           `• 6 Month Terms: 8.0% annual`,
                     inline: false
                 },
                 {
@@ -593,10 +593,10 @@ async function handlePersonalAccountDetails(interaction) {
             day: 'numeric' 
         }).format(new Date(memberSince));
 
-        // Calculate projections
-        const dailyInterest = Math.floor(bankBalance * 0.02);
-        const monthlyProjection = Math.floor(bankBalance * 0.6);
-        const annualProjection = Math.floor(bankBalance * 7.3);
+        // Calculate realistic projections (5% annual rate)
+        const dailyInterest = Math.floor(bankBalance * 0.000137);
+        const monthlyProjection = Math.floor(bankBalance * 0.0041);
+        const annualProjection = Math.floor(bankBalance * 0.05);
 
         const embed = new EmbedBuilder()
             .setTitle(`👤 ${interaction.user.username}'s VexiumVerse Account`)

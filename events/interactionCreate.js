@@ -3868,7 +3868,9 @@ async function handleHelpButtons(interaction) {
                     replied: true,
                     deferred: false,
                     editReply: interaction.update.bind(interaction),
-                    reply: interaction.update.bind(interaction)
+                    reply: interaction.update.bind(interaction),
+                    user: interaction.user,
+                    client: interaction.client
                 };
                 await helpCommand.execute(mockInteraction);
             }
@@ -3884,7 +3886,9 @@ async function handleHelpButtons(interaction) {
                     replied: true,
                     deferred: false,
                     editReply: interaction.update.bind(interaction),
-                    reply: interaction.update.bind(interaction)
+                    reply: interaction.update.bind(interaction),
+                    user: interaction.user,
+                    client: interaction.client
                 };
                 await helpCommand.execute(mockInteraction);
             }
