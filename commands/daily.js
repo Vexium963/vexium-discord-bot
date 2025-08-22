@@ -132,17 +132,15 @@ module.exports = {
                 .setColor('#00ff88')
                 .setTimestamp();
             
-            // Send the next step guidance as a follow-up after a delay
-            setTimeout(async () => {
-                try {
-                    await interaction.followUp({ 
-                        embeds: [nextStepEmbed],
-                        flags: 64 
-                    });
-                } catch (error) {
-                    // Ignore follow-up errors
-                }
-            }, 2000);
+            // Send the next step guidance as an immediate follow-up
+            try {
+                await interaction.followUp({ 
+                    embeds: [nextStepEmbed],
+                    flags: 64 
+                });
+            } catch (error) {
+                console.log('Next step guidance failed:', error.message);
+            }
 
             // Update wallet with daily claim data
             await storage.updateWallet(user.id, {

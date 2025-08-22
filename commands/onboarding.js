@@ -111,49 +111,33 @@ async function handleStartOnboarding(interaction, onboardingService) {
         flags: 64
     });
     
-    // Enhanced sound effect with delay
-    if (interaction.client.soundEffects) {
-        setTimeout(async () => {
-            try {
-                await interaction.client.soundEffects.playMilestoneSound(interaction, 'achievement_unlocked', {
-                    title: '🎓 Vexium Academy Started!',
-                    description: 'Your learning journey has begun!'
-                });
-            } catch (error) {
-                console.error('Error playing onboarding sound:', error);
-            }
-        }, 1500);
+    // Send immediate follow-up motivation message
+    try {
+        const motivationEmbed = new EmbedBuilder()
+            .setTitle('💪 You\'ve Got This!')
+            .setDescription('**Fun Fact:** Users who complete onboarding earn an average of **645 Vexium tokens** and unlock access to all 54 economy commands!\n\n**Your first step is simple:**\nUse `,daily` to collect your FREE Vexium tokens!')
+            .setColor('#00ff00')
+            .addFields(
+                {
+                    name: '🎮 Gamified Experience',
+                    value: 'Each step you complete brings you closer to becoming a Vexium master. Watch your progress bar fill up and collect badges along the way!',
+                    inline: false
+                },
+                {
+                    name: '🚀 Ready to Start?',
+                    value: 'Type `,daily` now to claim your first FREE Vexium tokens and begin your journey!',
+                    inline: false
+                }
+            )
+            .setFooter({ text: 'You can always check your progress with ,onboarding progress' })
+            .setTimestamp();
+        
+        await interaction.followUp({
+            embeds: [motivationEmbed]
+        });
+    } catch (error) {
+        console.error('Error sending motivation message:', error);
     }
-    
-    // Send follow-up motivation message after 3 seconds
-    setTimeout(async () => {
-        try {
-            const motivationEmbed = new EmbedBuilder()
-                .setTitle('💪 You\'ve Got This!')
-                .setDescription('**Fun Fact:** Users who complete onboarding earn an average of **645 Vexium tokens** and unlock access to all 54 economy commands!\n\n**Your first step is simple:**\nUse `,daily` to collect your FREE Vexium tokens!')
-                .setColor('#00ff00')
-                .addFields(
-                    {
-                        name: '🎮 Gamified Experience',
-                        value: 'Each step you complete brings you closer to becoming a Vexium master. Watch your progress bar fill up and collect badges along the way!',
-                        inline: false
-                    },
-                    {
-                        name: '🚀 Ready to Start?',
-                        value: 'Type `,daily` now to claim your first FREE Vexium tokens and begin your journey!',
-                        inline: false
-                    }
-                )
-                .setFooter({ text: 'You can always check your progress with ,onboarding progress' })
-                .setTimestamp();
-            
-            await interaction.followUp({
-                embeds: [motivationEmbed]
-            });
-        } catch (error) {
-            console.error('Error sending motivation message:', error);
-        }
-    }, 3000);
 }
 
 async function handleProgressCheck(interaction, onboardingService) {
