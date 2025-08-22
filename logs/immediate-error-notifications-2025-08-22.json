@@ -22,5 +22,33 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1755897882654",
+    "timestamp": "2025-08-22T21:24:42.654Z",
+    "error": {
+      "message": "minTokens is not defined",
+      "name": "ReferenceError",
+      "stack": "ReferenceError: minTokens is not defined\n    at /home/runner/workspace/commands/realestate.js:258:42\n    at Array.map (<anonymous>)\n    at handleBrowseProperties (/home/runner/workspace/commands/realestate.js:251:52)\n    at Object.execute (/home/runner/workspace/commands/realestate.js:175:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:382:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:212:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "realestate",
+      "userId": "540958816863518750",
+      "guildId": "1393792700050047139",
+      "timestamp": 1755897882653
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix realestate Command",
+        "description": "Check commands/realestate.js for execution errors"
+      },
+      {
+        "action": "Check Token Manager",
+        "description": "Verify utils/tokenManager.js and Solana connection"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

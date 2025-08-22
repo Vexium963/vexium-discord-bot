@@ -1,0 +1,29 @@
+{
+  "timestamp": "2025-08-22T21:24:42.658Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "minTokens is not defined",
+    "command": "realestate",
+    "severity": "LOW",
+    "userId": "540958816863518750",
+    "guildId": "1393792700050047139"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Manual intervention required",
+    "reason": "No automatic fix available for this error type"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Fix realestate Command",
+      "description": "Check commands/realestate.js for execution errors"
+    },
+    {
+      "action": "Check Token Manager",
+      "description": "Verify utils/tokenManager.js and Solana connection"
+    }
+  ]
+}

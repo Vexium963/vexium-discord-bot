@@ -251,6 +251,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
             Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
                 const prices = category.items.map(i => i.price);
                 const minPrice = Math.min(...prices);
+                const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
                 
                 return {
                     label: category.name,
