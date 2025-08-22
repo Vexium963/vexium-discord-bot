@@ -85,6 +85,8 @@ module.exports = {
                         .setDescription('Action to perform')
                         .setRequired(true)
                         .addChoices(
+                            { name: 'Enable Economy', value: 'enable' },
+                            { name: 'Disable Economy', value: 'disable' },
                             { name: 'Create Event', value: 'create_event' },
                             { name: 'Emergency Stop', value: 'emergency_stop' },
                             { name: 'Reset Economy', value: 'reset_economy' }
@@ -130,7 +132,7 @@ module.exports = {
                     .addFields(
                         { name: 'Ticket Category', value: `<#${ticketCategory.id}>`, inline: true },
                         { name: 'Verified Role', value: `<@&${verifiedRole.id}>`, inline: true },
-                        { name: 'Next Steps', value: 'Use `/economy enable` to enable the economy system' }
+                        { name: 'Next Steps', value: 'Use `/admin economy enable` to enable the economy system' }
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
@@ -359,6 +361,41 @@ module.exports = {
                 const economyAction = interaction.options.getString('action');
 
                 switch (economyAction) {
+                    case 'enable':
+                        await storage.updateServer(interaction.guild.id, {
+                            economyEnabled: true
+                        });
+
+                        const enableEmbed = new EmbedBuilder()
+                            .setTitle('🟢 Economy System Enabled')
+                            .setDescription('The Vexium economy system is now active! Users can start earning VXM tokens.')
+                            .addFields(
+                                { name: '💰 Available Features', value: '• Daily rewards\n• Work commands\n• Banking system\n• Real estate investments\n• NFT marketplace\n• Wallet linking', inline: false },
+                                { name: '🚀 Next Steps', value: 'Users can now use `/start` to create their profiles and begin earning!', inline: false }
+                            )
+                            .setColor('#00ff00')
+                            .setTimestamp();
+
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [enableEmbed] });
+                        break;
+
+                    case 'disable':
+                        await storage.updateServer(interaction.guild.id, {
+                            economyEnabled: false
+                        });
+
+                        const disableEmbed = new EmbedBuilder()
+                            .setTitle('🔴 Economy System Disabled')
+                            .setDescription('The Vexium economy system has been disabled for this server.')
+                            .addFields(
+                                { name: '⚠️ Impact', value: 'All economy commands are now disabled until re-enabled', inline: false }
+                            )
+                            .setColor('#ff0000')
+                            .setTimestamp();
+
+                        await SafeInteractionHandler.safeReply(interaction, { embeds: [disableEmbed] });
+                        break;
+
                     case 'emergency_stop':
                         await storage.updateServer(interaction.guild.id, {
                             economyEnabled: false,
