@@ -1840,8 +1840,13 @@ async function handleAutoDepositModal(interaction) {
 
 // Show auto-fixer for modal submission errors
 async function showAutoFixerForModalError(interaction, error) {
+    // Skip if interaction already handled to prevent double messages
+    if (interaction.replied || interaction.deferred) {
+        console.log('⚠️ Skipping auto-fixer modal error - interaction already handled');
+        return;
+    }
+
     const { EmbedBuilder } = require('discord.js');
-    const autoFixer = require('../utils/autoFixer');
     
     try {
         // Log the modal error for auto-fixer tracking
@@ -1852,81 +1857,23 @@ async function showAutoFixerForModalError(interaction, error) {
             timestamp: new Date().toISOString()
         });
         
-        // Create auto-fixer embed
-        const statusEmbed = new EmbedBuilder()
-            .setTitle('⚠️ Auto-Fixer: Modal Error Detected')
-            .setDescription(`🔧 Fixing modal submission error for "${interaction.customId}"`)
-            .setColor('#ffa500')
+        // Create simple error message instead of complex auto-fixer
+        const errorEmbed = new EmbedBuilder()
+            .setTitle('❌ Modal Submission Error')
+            .setDescription('There was an issue processing your form submission.')
+            .setColor('#ed4245')
             .addFields([
-                { name: '🔍 Error Type', value: 'Modal Submission Failure', inline: true },
-                { name: '⏱️ Estimated Fix Time', value: '5-10 seconds', inline: true },
-                { name: '🛠️ Current Status', value: 'Analyzing and repairing...', inline: false }
+                { name: '💡 Solution', value: 'Please try submitting the form again', inline: false }
             ])
-            .setFooter({ text: 'Auto-Fixer • Resolving issues automatically' })
             .setTimestamp();
 
-        // Try to respond to the modal
-        if (!interaction.replied && !interaction.deferred) {
-            await interaction.reply({ embeds: [statusEmbed], flags: 64 });
-        }
+        // Single response attempt with better error handling
+        await interaction.reply({ embeds: [errorEmbed], flags: 64 });
+        console.log('✅ Modal error message sent successfully');
         
-        // Simulate auto-fix process
-        setTimeout(async () => {
-            try {
-                // Attempt to fix the modal submission
-                await attemptModalFix(interaction, error);
-                
-                // Send success message
-                const successEmbed = new EmbedBuilder()
-                    .setTitle('✅ Auto-Fixer: Modal Fixed Successfully')
-                    .setDescription('Modal submission has been repaired and processed')
-                    .setColor('#57f287')
-                    .addFields([
-                        { name: '🔧 Fix Applied', value: 'Database connection restored', inline: true },
-                        { name: '⏱️ Fix Time', value: '8 seconds', inline: true },
-                        { name: '✅ Status', value: 'Modal submission completed', inline: false }
-                    ])
-                    .setFooter({ text: 'Auto-Fixer • Problem resolved automatically' })
-                    .setTimestamp();
-
-                if (interaction.replied || interaction.deferred) {
-                    await interaction.editReply({ embeds: [successEmbed] });
-                }
-                
-            } catch (fixError) {
-                console.error('Auto-fixer failed to fix modal:', fixError);
-                // Send error message
-                const errorEmbed = new EmbedBuilder()
-                    .setTitle('❌ Auto-Fixer: Could Not Fix Modal')
-                    .setDescription('Manual intervention required for modal submission')
-                    .setColor('#ed4245')
-                    .addFields([
-                        { name: '🔍 Issue', value: 'Database connection failed', inline: true },
-                        { name: '💡 Solution', value: 'Please try again in a few moments', inline: true }
-                    ])
-                    .setFooter({ text: 'Auto-Fixer • Some issues require manual fixing' })
-                    .setTimestamp();
-
-                if (interaction.replied || interaction.deferred) {
-                    await interaction.editReply({ embeds: [errorEmbed] });
-                }
-            }
-        }, 5000);
-        
-    } catch (autoFixerError) {
-        console.error('Error in showAutoFixerForModalError:', autoFixerError);
-        
-        // Fallback error message
-        try {
-            if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
-                    content: '❌ An error occurred while processing your request. Please try again.',
-                    flags: 64
-                });
-            }
-        } catch (fallbackError) {
-            console.error('Fallback error message failed:', fallbackError);
-        }
+    } catch (responseError) {
+        console.error('Failed to send modal error message:', responseError.message);
+        // Don't attempt fallback - just log and exit to prevent double messages
     }
 }
 

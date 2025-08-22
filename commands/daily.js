@@ -198,7 +198,7 @@ module.exports = {
                     
                     // Show onboarding guidance after first daily reward
                     if (stepResult && stepResult.success) {
-                        setTimeout(async () => {
+                        try {
                             // Check user's current onboarding step
                             const onboardingProgress = await storage.getOnboardingProgress(user.id);
                             const currentStep = onboardingProgress ? onboardingProgress.currentStep : 0;
@@ -228,15 +228,15 @@ module.exports = {
                                     .setColor('#00ff00')
                                     .setTimestamp();
                                 
-                                if (interaction.followUp) {
-                                    await interaction.followUp({ embeds: [nextStepEmbed] });
-                                } else if (interaction.channel) {
-                                    await interaction.channel.send({ embeds: [nextStepEmbed] });
-                                }
+                                await interaction.followUp({ embeds: [nextStepEmbed] });
                             }
-                            
-                            // Show badge if earned
-                            if (stepResult.badge) {
+                        } catch (onboardingError) {
+                            console.log('Onboarding guidance failed:', onboardingError.message);
+                        }
+                        
+                        // Show badge if earned
+                        if (stepResult.badge) {
+                            try {
                                 const badgeEmbed = new EmbedBuilder()
                                     .setTitle('🎉 Badge Earned!')
                                     .setDescription(`**${stepResult.badge.emoji} ${stepResult.badge.name}**\n${stepResult.badge.description}`)
@@ -247,15 +247,11 @@ module.exports = {
                                     .setColor('#ffd700')
                                     .setTimestamp();
                                 
-                                setTimeout(async () => {
-                                    if (interaction.followUp) {
-                                        await interaction.followUp({ embeds: [badgeEmbed] });
-                                    } else if (interaction.channel) {
-                                        await interaction.channel.send({ embeds: [badgeEmbed] });
-                                    }
-                                }, 1000);
+                                await interaction.followUp({ embeds: [badgeEmbed] });
+                            } catch (badgeError) {
+                                console.log('Badge display failed:', badgeError.message);
                             }
-                        }, 2000);
+                        }
                     }
                 } catch (onboardingError) {
                     console.log('Onboarding step completion failed:', onboardingError.message);

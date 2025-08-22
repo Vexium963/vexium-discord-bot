@@ -182,6 +182,12 @@ class MicroInteractionRewardSystem {
     
     async showMinimalRewardNotification(interaction, reward, distribution, streakCount) {
         try {
+            // Skip if interaction can't receive responses
+            if (!interaction || !interaction.channel) {
+                console.log('⚠️ Skipping reward notification - invalid interaction');
+                return;
+            }
+            
             const tokenManager = this.client.tokenManager;
             const tokenAmount = tokenManager.usdToTokens(reward.amount);
             
@@ -192,15 +198,22 @@ class MicroInteractionRewardSystem {
                 .setFooter({ text: 'Keep the streak going!' })
                 .setTimestamp();
             
-            // Send ephemeral message to avoid spam
+            // Always use followUp for reward notifications to avoid conflicts
+            // The main command should have already replied
             if (interaction.replied || interaction.deferred) {
                 await interaction.followUp({ embeds: [embed], flags: 64 });
             } else {
-                await interaction.reply({ embeds: [embed], flags: 64 });
+                // If no reply yet, send to channel instead to avoid timing conflicts
+                console.log('⚠️ Main command not replied yet, sending reward to channel');
+                await interaction.channel.send({ 
+                    content: `<@${interaction.user.id}>`,
+                    embeds: [embed] 
+                });
             }
             
         } catch (error) {
             console.error('Error showing minimal reward notification:', error);
+            // Don't attempt any fallback - just silently fail to prevent double messages
         }
     }
     
