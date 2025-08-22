@@ -602,7 +602,7 @@ async function handlePersonalAccountDetails(interaction) {
         const embed = new EmbedBuilder()
             .setTitle(`👤 ${interaction.user.username}'s VexiumVerse Account`)
             .setDescription(`**Personal Banking Dashboard**\n*Your complete financial overview in the VexiumVerse ecosystem*`)
-            .setThumbnail(interaction.user.displayAvatarURL())
+            .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
             .addFields([
                 {
                     name: '💰 Account Summary',
