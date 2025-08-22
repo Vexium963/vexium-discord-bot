@@ -14,7 +14,7 @@ module.exports = {
                 .setDescription('Setup bot for this server')
                 .addChannelOption(option =>
                     option.setName('ticket_category')
-                        .setDescription('Category for ticket channels')
+                        .setDescription('Category (folder) where verification tickets will be created')
                         .setRequired(true)
                         .addChannelTypes(ChannelType.GuildCategory)
                 )
@@ -124,7 +124,14 @@ module.exports = {
 
                     if (!ticketCategory || !verifiedRole) {
                         return await SafeInteractionHandler.safeReply(interaction, {
-                            content: '❌ Please provide both a ticket category and verified role.',
+                            content: '❌ Please provide both:\n• **ticket_category**: A channel category (folder) - not a text channel\n• **verified_role**: A role to assign to verified users',
+                            flags: 64
+                        });
+                    }
+
+                    if (ticketCategory.type !== ChannelType.GuildCategory) {
+                        return await SafeInteractionHandler.safeReply(interaction, {
+                            content: '❌ Please select a **Category** (channel folder), not a text channel.\n\nCategories appear as folders that contain other channels.',
                             flags: 64
                         });
                     }
