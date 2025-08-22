@@ -276,18 +276,14 @@ class AutonomousAgentFixer {
             const diagnosis = await this.diagnoseError(errorReport);
             const fixResult = await this.attemptAutoFix(errorReport, diagnosis);
 
-            // Send user feedback if interaction is available
-            if (context.interaction) {
-                await this.sendUserFeedback(context.interaction, errorReport, fixResult);
-            }
+            // Skip user feedback to prevent duplicate message conflicts
+            // User feedback disabled to prevent "already acknowledged" errors
 
             // Notify Discord channel
             await this.notifyFixerChannel(errorReport, diagnosis, fixResult);
 
-            // Try retry if auto-fix failed
-            if (!fixResult.success && errorReport.attempts < this.maxRetries) {
-                await this.scheduleRetry(errorReport, context);
-            }
+            // Retry system disabled to prevent additional interaction conflicts
+            // The retry mechanism was causing setTimeout-based duplicate message attempts
 
             return {
                 success: fixResult.success,
@@ -630,42 +626,12 @@ class AutonomousAgentFixer {
         }
     }
 
-    // 👤 USER FEEDBACK
+    // 👤 USER FEEDBACK - DISABLED TO PREVENT DUPLICATE MESSAGES
     async sendUserFeedback(interaction, errorReport, fixResult) {
-        try {
-            if (interaction.replied || interaction.deferred) return;
-
-            let message = '⚠️ This command failed, but our AI fixer has been notified and is working on it.';
-            let color = '#FFA500';
-
-            if (fixResult.success) {
-                message = '✅ Command error was automatically fixed and resolved!';
-                color = '#57F287';
-            } else if (fixResult.retryAvailable) {
-                message = '🔄 Command failed, but will be retried automatically in a few seconds.';
-                color = '#FEE75C';
-            }
-
-            const embed = new EmbedBuilder()
-                .setTitle('🤖 Auto-Fixer Response')
-                .setDescription(message)
-                .setColor(color)
-                .addFields(
-                    { name: '🆔 Error ID', value: errorReport.id, inline: true },
-                    { name: '📊 Severity', value: errorReport.severity, inline: true },
-                    { name: '🔧 Method', value: fixResult.method || 'Analysis', inline: true }
-                )
-                .setTimestamp()
-                .setFooter({ text: 'Autonomous Error Fixer' });
-
-            await interaction.reply({
-                embeds: [embed],
-                flags: 64
-            });
-
-        } catch (feedbackError) {
-            console.error('Error sending user feedback:', feedbackError);
-        }
+        // User feedback disabled to prevent "Interaction has already been acknowledged" errors
+        // This was causing duplicate message conflicts when multiple systems tried to respond
+        console.log(`Auto-fixer feedback skipped for error ${errorReport.id} to prevent conflicts`);
+        return;
     }
 
     // 📢 DISCORD NOTIFICATIONS
@@ -729,12 +695,11 @@ class AutonomousAgentFixer {
         }
     }
 
-    // 🔄 RETRY SCHEDULING
+    // 🔄 RETRY SCHEDULING - DISABLED TO PREVENT DUPLICATE MESSAGES
     async scheduleRetry(errorReport, context) {
-        setTimeout(async () => {
-            console.log(`🔄 Retrying error ${errorReport.id} (attempt ${errorReport.attempts + 1})`);
-            await this.handleError(errorReport.error, context);
-        }, this.retryDelay);
+        // Retry scheduling disabled to prevent setTimeout-based duplicate interactions
+        console.log(`Retry skipped for error ${errorReport.id} to prevent duplicate message conflicts`);
+        return;
     }
 
     // 🛠️ HELPER METHODS
