@@ -338,7 +338,7 @@ async function handleAccountOverview(interaction) {
         const embed = new EmbedBuilder()
             .setTitle(`${design.emojis.profile} ${interaction.user.username}'s Account`)
             .setColor(design.colors.primary)
-            .setThumbnail(interaction.user.displayAvatarURL())
+            .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
             .addFields(
                 { name: `${design.emojis.wallet} Wallet`, value: `${design.formatNumber(wallet?.balance || 0)} VXM`, inline: true },
                 { name: `${design.emojis.bank} Bank`, value: `${design.formatNumber(bank?.balance || 0)} VXM`, inline: true },
@@ -475,7 +475,6 @@ async function handleVexiumBankAccount(interaction) {
                 }
             ])
             .setColor(COLORS.PRIMARY)
-            .setImage('https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=200&fit=crop&crop=center')
             .setTimestamp()
             .setFooter({ text: '🌟 VexiumVerse Banking - Where Digital Wealth Grows • Est. 2024' });
 
