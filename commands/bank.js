@@ -28,11 +28,11 @@ module.exports = {
                         .setDescription('Deposit term')
                         .setRequired(true)
                         .addChoices(
-                            { name: '💫 No Term (2.0% daily)', value: 'none' },
-                            { name: '📅 1 Week (2.5% daily)', value: '1week' },
-                            { name: '🗓️ 1 Month (3.5% daily)', value: '1month' },
-                            { name: '🏆 3 Months (5.0% daily)', value: '3months' },
-                            { name: '👑 6 Months (6.0% daily)', value: '6months' }
+                            { name: '💫 No Term (5.0% annual)', value: 'none' },
+                            { name: '📅 1 Week (5.5% annual)', value: '1week' },
+                            { name: '🗓️ 1 Month (6.0% annual)', value: '1month' },
+                            { name: '🏆 3 Months (7.0% annual)', value: '3months' },
+                            { name: '👑 6 Months (8.0% annual)', value: '6months' }
                         ))
                 .addIntegerOption(option =>
                     option.setName('days')
