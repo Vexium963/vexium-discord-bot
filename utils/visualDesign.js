@@ -33,7 +33,7 @@ class VisualDesignSystem {
         this.emojiMappings = {
             // Currency & Economy
             vexium: 'diamond',
-            coins: 'PixelCoin',
+            coins: 'VexiumCoin',
             gem: 'diamond',
             treasure: 'FireworkStars',
             bank: 'icon_bank',

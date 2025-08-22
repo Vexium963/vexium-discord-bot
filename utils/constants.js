@@ -9,7 +9,7 @@ const COLORS = {
 };
 
 const EMOJIS = {
-    VEX: '<:PixelCoin:1394060459950342325>',
+    VEX: '<a:GD_SecretCoinSpin:1394060531148783717>',
     MONEY: '<:Cash:1394050019983622145>',
     BANK: '<:icon_bank:1394050576496590858>',
     SOARING: '<a:MoneySoaring:1394050325786394664>',

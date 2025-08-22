@@ -127,7 +127,7 @@ async function handleBankStatus(interaction) {
             }
         ])
         .setColor(COLORS.VEX_BLUE)
-        .setThumbnail('https://cdn-icons-png.flaticon.com/512/2830/2830284.png')
+        .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
         .setTimestamp();
     
     if (totalBankBalance === 0) {

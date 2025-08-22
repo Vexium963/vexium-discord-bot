@@ -10,7 +10,7 @@ class EmojiManager {
         this.fallbackEmojis = {
             // Currency & Economy
             vexium: '<a:diamond:1394056358420283392>',
-            coins: '<a:PixelCoin:1394060459950342325>',
+            coins: '<a:GD_SecretCoinSpin:1394060531148783717>',
             gem: '<a:diamond:1394056358420283392>',
             treasure: '<a:FireworkStars:1394054510216872088>',
             bank: '<:icon_bank:1394050576496590858>',
