@@ -532,6 +532,21 @@ async function handleVexiumBankAccount(interaction) {
             embeds: [embed],
             components: [row1, row2]
         });
+        
+        // Track onboarding progress for opening first bank account
+        if (interaction.client.onboardingService) {
+            try {
+                const onboardingResult = await interaction.client.onboardingService.trackTaskCompletion(
+                    interaction.user.id, 
+                    'bank_opened'
+                );
+                if (onboardingResult.success) {
+                    console.log(`🎯 Onboarding bank account step completed for user ${interaction.user.id}`);
+                }
+            } catch (error) {
+                console.error('Error tracking bank account onboarding completion:', error);
+            }
+        }
 
     } catch (error) {
         console.error('Error in handleVexiumBankAccount:', error);

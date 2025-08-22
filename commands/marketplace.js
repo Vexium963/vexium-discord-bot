@@ -375,6 +375,21 @@ module.exports = {
                     embeds: [browseEmbed], 
                     components: [actionRow] 
                 });
+                
+                // Track onboarding progress for marketplace visit
+                if (interaction.client.onboardingService) {
+                    try {
+                        const onboardingResult = await interaction.client.onboardingService.trackTaskCompletion(
+                            interaction.user.id, 
+                            'marketplace_visited'
+                        );
+                        if (onboardingResult.success) {
+                            console.log(`🎯 Onboarding marketplace step completed for user ${interaction.user.id}`);
+                        }
+                    } catch (error) {
+                        console.error('Error tracking marketplace onboarding completion:', error);
+                    }
+                }
                 break;
 
             case 'buy':

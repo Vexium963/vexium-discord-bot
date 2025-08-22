@@ -176,6 +176,21 @@ module.exports = {
             
             await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             
+            // Track onboarding progress for first deposit
+            if (interaction.client.onboardingService) {
+                try {
+                    const onboardingResult = await interaction.client.onboardingService.trackTaskCompletion(
+                        interaction.user.id, 
+                        'deposit_made'
+                    );
+                    if (onboardingResult.success) {
+                        console.log(`🎯 Onboarding deposit step completed for user ${interaction.user.id}`);
+                    }
+                } catch (error) {
+                    console.error('Error tracking deposit onboarding completion:', error);
+                }
+            }
+            
             // Send follow-up with banking tips
             setTimeout(async () => {
                 const tipsEmbed = new EmbedBuilder()

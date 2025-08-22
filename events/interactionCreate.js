@@ -2666,6 +2666,21 @@ async function handleProfileCreation(interaction) {
         
         await interaction.reply({ embeds: [successEmbed], flags: 64 });
         
+        // Track onboarding progress for profile creation
+        if (interaction.client.onboardingService) {
+            try {
+                const onboardingResult = await interaction.client.onboardingService.trackTaskCompletion(
+                    interaction.user.id, 
+                    'profile_created'
+                );
+                if (onboardingResult.success) {
+                    console.log(`🎯 Onboarding profile creation step completed for user ${interaction.user.id}`);
+                }
+            } catch (trackingError) {
+                console.error('Error tracking profile creation onboarding completion:', trackingError);
+            }
+        }
+        
     } catch (error) {
         console.error('Error creating profile:', error);
         await interaction.reply({

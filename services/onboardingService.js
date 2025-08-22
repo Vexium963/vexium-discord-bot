@@ -488,6 +488,71 @@ class OnboardingService {
             return { success: false, error: error.message };
         }
     }
+    
+    /**
+     * Auto-track task completion when users perform actions
+     */
+    async trackTaskCompletion(userId, action) {
+        try {
+            // Get current progress
+            const progressResult = await this.getProgress(userId);
+            if (!progressResult.success) {
+                // User hasn't started onboarding yet - auto-start it
+                await this.startOnboarding(userId);
+                const newProgressResult = await this.getProgress(userId);
+                if (!newProgressResult.success) {
+                    return { success: false, reason: 'Could not initialize onboarding' };
+                }
+            }
+            
+            const finalProgressResult = await this.getProgress(userId);
+            if (!finalProgressResult.success) return finalProgressResult;
+            
+            const progress = finalProgressResult.progress;
+            if (progress.isCompleted) {
+                return { success: false, reason: 'Onboarding already completed' };
+            }
+            
+            // Map actions to onboarding step IDs
+            const actionStepMapping = {
+                'profile_created': 'profile_setup',
+                'wallet_linked': 'wallet_link', 
+                'daily_claimed': 'daily_reward',
+                'work_completed': 'work_experience',
+                'bank_opened': 'bank_account',
+                'deposit_made': 'first_deposit',
+                'marketplace_visited': 'marketplace_visit'
+            };
+            
+            const stepId = actionStepMapping[action];
+            if (!stepId) {
+                return { success: false, reason: 'Unknown action' };
+            }
+            
+            // Check if step is already completed
+            const completedSteps = progress.completedSteps || [];
+            if (completedSteps.includes(stepId)) {
+                return { success: false, reason: 'Step already completed' };
+            }
+            
+            // Complete the step
+            const result = await this.completeStep(userId, stepId);
+            if (result.success) {
+                console.log(`✅ Auto-tracked onboarding completion: ${action} -> ${stepId} for user ${userId}`);
+                return {
+                    success: true,
+                    stepCompleted: stepId,
+                    action: action,
+                    rewards: result.rewards || {}
+                };
+            }
+            
+            return result;
+        } catch (error) {
+            console.error('Error tracking task completion:', error);
+            return { success: false, error: error.message };
+        }
+    }
 
     /**
      * Skip onboarding (for experienced users)

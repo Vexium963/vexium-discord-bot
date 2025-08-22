@@ -171,6 +171,21 @@ module.exports = {
             await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [successEmbed]
             });
+            
+            // Track onboarding progress for wallet linking
+            if (interaction.client.onboardingService) {
+                try {
+                    const onboardingResult = await interaction.client.onboardingService.trackTaskCompletion(
+                        interaction.user.id, 
+                        'wallet_linked'
+                    );
+                    if (onboardingResult.success) {
+                        console.log(`🎯 Onboarding wallet linking step completed for user ${interaction.user.id}`);
+                    }
+                } catch (trackingError) {
+                    console.error('Error tracking wallet linking onboarding completion:', trackingError);
+                }
+            }
 
         } catch (error) {
             console.error('Error updating wallet:', error);
