@@ -2,6 +2,9 @@ const { EmbedBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
 
+// Cooldown tracker for quick tips (1 hour cooldown)
+const tipCooldowns = new Map();
+
 // Import the access control function from interactionCreate.js
 async function checkUserAccess(userId, commandName) {
     try {
@@ -1337,6 +1340,18 @@ async function handleEconomyKeywords(message) {
                 return;
             }
             
+            // Check 1-hour cooldown for quick tips
+            const userId = message.author.id;
+            const now = Date.now();
+            const cooldownTime = 60 * 60 * 1000; // 1 hour in milliseconds
+            
+            if (tipCooldowns.has(userId)) {
+                const lastTipTime = tipCooldowns.get(userId);
+                if (now - lastTipTime < cooldownTime) {
+                    return; // User is still on cooldown, don't send tip
+                }
+            }
+            
             // Check if economy is enabled in this server
             const server = await storage.getServer(message.guild.id);
             if (!server?.economyEnabled) {
@@ -1358,6 +1373,19 @@ async function handleEconomyKeywords(message) {
                 .setTimestamp();
             
             await message.reply({ embeds: [tipEmbed] });
+            
+            // Set cooldown for this user
+            tipCooldowns.set(userId, now);
+            
+            // Clean up old cooldowns periodically (every hour)
+            if (Math.random() < 0.01) { // 1% chance each time a tip is sent
+                const cutoffTime = now - cooldownTime;
+                for (const [id, time] of tipCooldowns.entries()) {
+                    if (time < cutoffTime) {
+                        tipCooldowns.delete(id);
+                    }
+                }
+            }
             
         } catch (error) {
             console.error('Error handling economy keywords:', error);

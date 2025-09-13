@@ -1,6 +1,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
+const SafeInteractionHandler = require('../utils/safeInteraction');
 
 // User access control system
 async function checkUserAccess(userId, commandName) {
