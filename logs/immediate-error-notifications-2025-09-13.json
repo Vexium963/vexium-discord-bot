@@ -22,5 +22,29 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1757752689690",
+    "timestamp": "2025-09-13T08:38:09.690Z",
+    "error": {
+      "message": "SafeInteractionHandler is not defined",
+      "name": "ReferenceError",
+      "stack": "ReferenceError: SafeInteractionHandler is not defined\n    at handleModalSubmit (/home/runner/workspace/events/interactionCreate.js:2344:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:268:17)"
+    },
+    "context": {
+      "type": "MODAL_SUBMISSION_ERROR",
+      "customId": "phantom_address_modal",
+      "userId": "938084948550762567",
+      "guildId": "1416335478331801783",
+      "timestamp": 1757752689690
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
