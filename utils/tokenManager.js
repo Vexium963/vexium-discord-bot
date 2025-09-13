@@ -165,14 +165,15 @@ class TokenManager {
     }
 
     /**
-     * Add tokens to user's account with USD-based rewards
+     * Add tokens to user's account with USD-based rewards and optional transaction burn
      * @param {string} userId - User ID
      * @param {number} usdAmount - USD amount to convert to tokens (REQUIRED for consistency)
      * @param {string} reason - Reason for transaction
      * @param {string} type - Transaction type (reward, transfer, etc.)
+     * @param {boolean} applyTransactionBurn - Whether to apply transaction burn (default: false for rewards)
      * @returns {Object} - Success status and transaction details
      */
-    async addTokens(userId, usdAmount, reason, type = 'reward') {
+    async addTokens(userId, usdAmount, reason, type = 'reward', applyTransactionBurn = false) {
         try {
             // Convert USD to tokens with single authoritative conversion
             const amount = this.usdToTokens(usdAmount);
@@ -205,6 +206,9 @@ class TokenManager {
             if (!isLinked) {
                 console.log(`📝 Off-chain accrual for user ${userId}: ${amount} tokens (${usdAmount} USD)`);
             }
+
+            // Note: Transaction burns are handled later in this method (line ~299)
+            // This prevents double burning
 
             // Token contract will handle fees automatically
             const netAmount = amount;
@@ -252,7 +256,42 @@ class TokenManager {
                 }
             }
 
-            // Token contract handles burn and tax automatically on transfer
+            // Apply Enhanced Burn Mechanics for deflationary economics (user-funded)
+            let burnResult = null;
+            const burnMechanicsService = this.client.burnMechanicsService;
+            
+            // Only apply transaction burn for self-initiated actions where user is the actor
+            // DO NOT charge recipients burn fees for transfers, marketplace, investment, or gambling
+            // The SPENDER should pay burns, not the recipient
+            const selfInitiatedTypes = ['reward', 'daily_reward', 'work']; // Types where recipient IS the actor
+            const shouldApplyBurn = applyTransactionBurn && selfInitiatedTypes.includes(type);
+            
+            if (burnMechanicsService && type !== 'claim' && type !== 'rollback' && type !== 'activity_burn' && type !== 'transaction_burn' && shouldApplyBurn && usdAmount >= 0.10) { // Min $0.10 for burns
+                try {
+                    // Map transaction types to burn categories
+                    const burnTypeMap = {
+                        'reward': 'base',
+                        'daily_reward': 'base', 
+                        'work': 'base'
+                    };
+                    
+                    const burnType = burnTypeMap[type] || 'base';
+                    
+                    // Execute transaction burn (user-funded - burns based on USD amount)
+                    burnResult = await burnMechanicsService.executeTransactionBurn(
+                        this.usdToTokens(usdAmount), // Convert USD to tokens for burn calculation
+                        burnType,
+                        userId,
+                        reason
+                    );
+                    
+                    if (burnResult.success && burnResult.burnAmount > 0) {
+                        console.log(`🔥 User-funded transaction burn: ${burnResult.burnAmount.toFixed(6)} VXM deducted from user (${(burnResult.burnRate * 100).toFixed(2)}% rate)`);
+                    }
+                } catch (error) {
+                    console.error('⚠️ Burn mechanics failed (non-critical):', error.message);
+                }
+            }
 
             // Ensure netAmount is a valid number
             if (isNaN(netAmount) || netAmount <= 0) {
@@ -293,7 +332,8 @@ class TokenManager {
                 message: distribution.isOffChain 
                     ? `Off-chain accrual: ${netAmount} Vexium tokens ≈ $${usdValue.toFixed(4)} (link wallet to claim on-chain)`
                     : `Successfully added ${netAmount} Vexium tokens ≈ $${usdValue.toFixed(4)}`,
-                explorerUrl: distribution.explorerUrl
+                explorerUrl: distribution.explorerUrl,
+                burnResult: burnResult // Include burn information for commands to display
             };
 
         } catch (error) {
@@ -440,14 +480,15 @@ class TokenManager {
     }
 
     /**
-     * Remove tokens from user's account (for purchases, losses, etc.)
+     * Remove tokens from user's account (for purchases, losses, etc.) with spend-side burn
      * @param {string} userId - User ID
      * @param {number} amount - Amount to remove
      * @param {string} reason - Reason for transaction
      * @param {string} type - Transaction type (purchase, loss, etc.)
+     * @param {boolean} applyBurn - Whether to apply transaction burn (default: true for spend operations)
      * @returns {Object} - Success status and transaction details
      */
-    async removeTokens(userId, amount, reason, type = 'purchase') {
+    async removeTokens(userId, amount, reason, type = 'purchase', applyBurn = true) {
         try {
             // Get user and wallet
             let user = await storage.getUserByDiscordId(userId);
@@ -473,34 +514,102 @@ class TokenManager {
 
             const currentBalance = parseFloat(wallet.balance || '0');
             
-            // Check if user has sufficient balance (token contract handles fees)
-            if (currentBalance < amount) {
-                throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(2)} Vexium, need ${amount} Vexium`);
+            // Apply Enhanced Burn Mechanics for spend-side operations (user-funded)
+            let burnResult = null;
+            let totalAmountNeeded = amount;
+            const burnMechanicsService = this.client?.burnMechanicsService;
+            
+            // Apply transaction burn for spend operations where user is the spender
+            const spendTypes = ['purchase', 'marketplace_buy', 'investment', 'gambling', 'marketplace_sell', 'laundering', 'real_estate', 'portfolio_investment'];
+            const shouldApplyBurn = applyBurn && spendTypes.includes(type) && this.tokensToUsd(amount) >= 0.10; // Min $0.10 for burns
+            
+            if (burnMechanicsService && shouldApplyBurn) {
+                try {
+                    // Map transaction types to burn categories
+                    const burnTypeMap = {
+                        'purchase': 'base',
+                        'marketplace_buy': 'marketplace',
+                        'marketplace_sell': 'marketplace',
+                        'investment': 'investment',
+                        'gambling': 'gambling',
+                        'laundering': 'gambling', // Laundering is high-risk like gambling
+                        'real_estate': 'investment', // Real estate is investment-like
+                        'portfolio_investment': 'investment'
+                    };
+                    
+                    const burnType = burnTypeMap[type] || 'base';
+                    
+                    // Calculate approximate burn amount for balance check
+                    // Get burn rate from configuration
+                    const burnRates = burnMechanicsService.burnConfig?.transactionBurn || {};
+                    const burnRate = burnRates[burnType] || burnRates.base || 0.02; // Default 2%
+                    const estimatedBurnAmount = amount * burnRate;
+                    
+                    totalAmountNeeded += estimatedBurnAmount;
+                    
+                    // Check if user has sufficient balance for BOTH main amount AND estimated burn fee
+                    if (currentBalance < totalAmountNeeded) {
+                        throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(6)} VXM, need approximately ${totalAmountNeeded.toFixed(6)} VXM (${amount.toFixed(6)} + ~${estimatedBurnAmount.toFixed(6)} burn fee)`);
+                    }
+                    
+                    // Execute the actual burn (user-funded)
+                    burnResult = await burnMechanicsService.executeTransactionBurn(
+                        amount,
+                        burnType,
+                        userId,
+                        `Spend burn: ${reason}`
+                    );
+                    
+                    if (burnResult.success && burnResult.burnAmount > 0) {
+                        console.log(`🔥 Spend-side transaction burn: ${burnResult.burnAmount.toFixed(6)} VXM deducted from spender (${(burnResult.burnRate * 100).toFixed(2)}% rate)`);
+                    }
+                } catch (error) {
+                    console.error('⚠️ Spend-side burn failed:', error.message);
+                    throw error; // Fail the entire operation if burn fails
+                }
+            } else {
+                // Check if user has sufficient balance for main amount only
+                if (currentBalance < amount) {
+                    throw new Error(`Insufficient balance. You have ${currentBalance.toFixed(6)} VXM, need ${amount.toFixed(6)} VXM`);
+                }
             }
 
-            // Update database balance (token contract handles fees automatically)
+            // Update database balance (remove main amount only - burn was already deducted)
             const newBalance = currentBalance - amount;
             await storage.updateWallet(user.id, {
                 balance: newBalance.toString()
             });
 
-            // Create transaction record
+            // Create transaction record for main removal
             await storage.createTransaction({
                 fromUserId: user.id,
                 amount: amount.toString(),
                 type: type,
                 status: 'completed',
-                description: `${reason} (${amount} Vexium)`,
+                description: `${reason} (${amount.toFixed(6)} VXM)`,
                 reference: `${type}_${user.id}_${Date.now()}`
             });
 
-            return {
+            const result = {
                 success: true,
                 newBalance,
                 originalAmount: amount,
                 txHash: `removal_${user.id}_${Date.now()}`,
-                message: `Successfully removed ${amount} Vexium tokens`
+                message: `Successfully removed ${amount.toFixed(6)} VXM tokens`
             };
+            
+            // Add burn information if burn was executed
+            if (burnResult && burnResult.success && burnResult.burnAmount > 0) {
+                result.transactionBurn = {
+                    burnAmount: burnResult.burnAmount,
+                    burnRate: burnResult.burnRate,
+                    burnUsd: this.tokensToUsd(burnResult.burnAmount),
+                    userFunded: burnResult.userFunded || true
+                };
+                result.message += ` (+ ${burnResult.burnAmount.toFixed(6)} VXM burn fee)`;
+            }
+            
+            return result;
 
         } catch (error) {
             console.error('Error removing tokens:', error);
@@ -512,37 +621,73 @@ class TokenManager {
     }
 
     /**
-     * Transfer tokens between users
+     * Transfer tokens between users with transaction burn mechanics
      * @param {string} fromUserId - Sender user ID
      * @param {string} toUserId - Recipient user ID
-     * @param {number} amount - Amount to transfer
+     * @param {number} amount - Amount to transfer (in tokens)
      * @param {string} reason - Reason for transaction
+     * @param {string} transactionType - Type for burn calculation ('transfer', 'marketplace', 'investment', etc.)
      * @returns {Object} - Success status and transaction details
      */
-    async transferTokens(fromUserId, toUserId, amount, reason) {
+    async transferTokens(fromUserId, toUserId, amount, reason, transactionType = 'transfer') {
         try {
-            // Remove tokens from sender
-            const removal = await this.removeTokens(fromUserId, amount, reason, 'transfer_out');
+            // Execute transaction burn first (user-funded)
+            let transactionBurn = null;
+            const burnMechanicsService = this.client?.burnMechanicsService;
+            if (burnMechanicsService) {
+                try {
+                    transactionBurn = await burnMechanicsService.executeTransactionBurn(
+                        amount,
+                        transactionType,
+                        fromUserId,
+                        `Transfer burn: ${reason}`
+                    );
+                    
+                    if (transactionBurn.success && transactionBurn.burnAmount > 0) {
+                        console.log(`🔥 Transfer transaction burn: ${transactionBurn.burnAmount.toFixed(6)} VXM deducted from sender`);
+                    }
+                } catch (error) {
+                    console.warn('⚠️ Transaction burn failed (non-critical):', error.message);
+                    // Continue with transfer even if burn fails
+                }
+            }
+            
+            // Remove tokens from sender (applyBurn = false to prevent double-charging since we already applied burn above)
+            const removal = await this.removeTokens(fromUserId, amount, reason, 'transfer_out', false);
             if (!removal.success) {
                 return removal;
             }
 
-            // Add tokens to recipient
-            const addition = await this.addTokens(toUserId, amount, reason, 'transfer_in');
+            // Add tokens to recipient (convert amount to USD for consistency)
+            const usdAmount = this.tokensToUsd(amount);
+            const addition = await this.addTokens(toUserId, usdAmount, reason, 'transfer_in');
             if (!addition.success) {
                 // Rollback - add tokens back to sender
-                await this.addTokens(fromUserId, amount, 'Transfer rollback', 'rollback');
+                await this.addTokens(fromUserId, this.tokensToUsd(amount), 'Transfer rollback', 'rollback');
                 return addition;
             }
 
-            return {
+            const result = {
                 success: true,
                 senderBalance: removal.newBalance,
                 recipientBalance: addition.newBalance,
                 txHash: addition.txHash,
                 message: `Successfully transferred ${amount} Vexium tokens`,
-                explorerUrl: addition.explorerUrl
+                explorerUrl: addition.explorerUrl,
+                transferredAmount: amount
             };
+            
+            // Add burn information if burn was executed
+            if (transactionBurn && transactionBurn.success && transactionBurn.burnAmount > 0) {
+                result.transactionBurn = {
+                    burnAmount: transactionBurn.burnAmount,
+                    burnRate: transactionBurn.burnRate,
+                    burnUsd: this.tokensToUsd(transactionBurn.burnAmount),
+                    userFunded: transactionBurn.userFunded || false
+                };
+            }
+            
+            return result;
 
         } catch (error) {
             console.error('Error transferring tokens:', error);

@@ -117,6 +117,53 @@ module.exports = {
             });
         }
 
+        // Execute activity-based burn for rob attempt (user-funded deflationary economics)
+        let activityBurn = null;
+        const burnMechanicsService = interaction.client.burnMechanicsService;
+        if (burnMechanicsService) {
+            try {
+                activityBurn = await burnMechanicsService.executeActivityBurn(
+                    'rob', 
+                    interaction.user.id,
+                    { target: target.username, riskLevel: 'medium', targetBalance: targetBalance.balance }
+                );
+                
+                // Check if burn failed due to insufficient balance
+                if (!activityBurn.success) {
+                    if (activityBurn.error && activityBurn.error.includes('Insufficient balance')) {
+                        const burnEmbed = new EmbedBuilder()
+                            .setTitle('❌ Robbery Failed - Insufficient Funds!')
+                            .setDescription(`You need to pay a ${activityBurn.burnUsd ? `$${activityBurn.burnUsd}` : ''} burn fee to attempt a robbery, but you don't have enough Vexium.`)
+                            .addFields(
+                                { name: '💵 Required', value: `${activityBurn.requiredBalance ? activityBurn.requiredBalance.toFixed(6) : 'N/A'} Vexium`, inline: true },
+                                { name: '💰 Your Balance', value: `${(await tokenManager.getBalance(interaction.user.id)).balance.toFixed(6)} Vexium`, inline: true },
+                                { name: '💸 Burn Fee', value: `$${activityBurn.burnUsd || 'N/A'} (${activityBurn.burnAmount ? activityBurn.burnAmount.toFixed(6) : 'N/A'} VXM)`, inline: true }
+                            )
+                            .setColor('#ff6b6b')
+                            .setFooter({ text: 'Earn more Vexium with /daily, /work, or other activities!' })
+                            .setTimestamp();
+                        
+                        return await SafeInteractionHandler.safeReply(interaction, { embeds: [burnEmbed], flags: 64 });
+                    } else {
+                        return await SafeInteractionHandler.safeReply(interaction, {
+                            content: `❌ Robbery failed: ${activityBurn.error}`,
+                            flags: 64
+                        });
+                    }
+                }
+                
+                if (activityBurn.success && activityBurn.burnAmount > 0) {
+                    console.log(`🔥 Rob activity burn: ${activityBurn.burnAmount.toFixed(6)} VXM deducted from user ($${activityBurn.burnUsd})`);
+                }
+            } catch (error) {
+                console.error('⚠️ Rob activity burn failed:', error.message);
+                return await SafeInteractionHandler.safeReply(interaction, {
+                    content: `❌ Robbery failed due to system error. Please try again later.`,
+                    flags: 64
+                });
+            }
+        }
+
         // Calculate success probability and potential gain
         const robSuccessRate = 0.6; // 60% success rate
         const isRobSuccessful = Math.random() < robSuccessRate;
@@ -150,6 +197,15 @@ module.exports = {
                 )
                 .setColor('#00ff00')
                 .setTimestamp();
+            
+            // Add burn fee info if burn was executed
+            if (activityBurn && activityBurn.success && activityBurn.burnAmount > 0) {
+                successEmbed.addFields({
+                    name: '🔥 Burn Fee Paid', 
+                    value: `${activityBurn.burnAmount.toFixed(6)} VXM ($${activityBurn.burnUsd})`, 
+                    inline: true
+                });
+            }
 
             if (transfer.txHash && !transfer.txHash.startsWith('simulated_')) {
                 successEmbed.addFields({
@@ -193,6 +249,15 @@ module.exports = {
                 )
                 .setColor('#ff0000')
                 .setTimestamp();
+            
+            // Add burn fee info if burn was executed
+            if (activityBurn && activityBurn.success && activityBurn.burnAmount > 0) {
+                failureEmbed.addFields({
+                    name: '🔥 Burn Fee Paid', 
+                    value: `${activityBurn.burnAmount.toFixed(6)} VXM ($${activityBurn.burnUsd}) - deducted before attempt`, 
+                    inline: false
+                });
+            }
 
             await SafeInteractionHandler.safeReply(interaction, { embeds: [failureEmbed] });
         }

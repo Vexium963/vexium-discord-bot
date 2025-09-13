@@ -185,6 +185,10 @@ async function initializeServices() {
     const PlayerClassService = require('./services/playerClassService');
     client.playerClassService = await safeInit('Player Class Service', () => new PlayerClassService(client));
     
+    // Initialize Enhanced Burn Mechanics Service (deflationary system)
+    const BurnMechanicsService = require('./services/burnMechanicsService');
+    client.burnMechanicsService = await safeInit('Enhanced Burn Mechanics Service', () => new BurnMechanicsService(client));
+    
     // Initialize Sound Effects System
     const SoundEffects = require('./utils/soundEffects');
     client.soundEffects = await safeInit('Sound Effects', () => new SoundEffects());
