@@ -654,7 +654,7 @@ module.exports = {
 
                 // If there was a previous highest bidder, refund their bid
                 if (auction.highestBidderId && auction.highestBid && parseFloat(auction.highestBid) > 0) {
-                    await tokenManager.addTokens(
+                    await tokenManager.addDirectTokens(
                         auction.highestBidderId,
                         parseFloat(auction.highestBid),
                         `Bid refund for ${auction.itemName} (auction ${auctionId})`,

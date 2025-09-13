@@ -66,27 +66,29 @@ module.exports = {
                 });
             }
 
-            // Calculate daily reward using USD-based system
+            // Calculate daily reward using dynamic scaling system
             const tokenManager = interaction.client.tokenManager;
-            const baseUsdReward = tokenManager.USD_REWARDS.DAILY; // $0.50
+            const baseUsdReward = tokenManager.BASE_USD_REWARDS.DAILY; // $0.50 base
             const streakBonusUsd = Math.min(currentStreak * 0.05, 2.50); // Max $2.50 bonus
-            const totalUsdReward = baseUsdReward + streakBonusUsd;
+            const totalBaseUsdReward = baseUsdReward + streakBonusUsd;
             
-            // Convert USD to tokens based on current price
-            const totalReward = tokenManager.usdToTokens(totalUsdReward);
+            // Apply dynamic scaling based on token price
+            const scaledUsdReward = tokenManager.getScaledReward(totalBaseUsdReward);
+            
+            // Get scaling information for display (using scaled amount)
+            const rewardInfo = tokenManager.getRewardInfo(totalBaseUsdReward);
             
             // Calculate new streak
             const yesterday = new Date(today);
             yesterday.setDate(yesterday.getDate() - 1);
             const newStreak = (lastClaim && lastClaim >= yesterday) ? currentStreak + 1 : 1;
 
-            // Distribute real tokens using token manager with USD amount
+            // Distribute real tokens using ONLY scaled USD amount (no double conversion)
             const distribution = await tokenManager.addTokens(
                 interaction.user.id,
-                totalReward,
-                `Daily reward claim - Day ${newStreak}`,
-                'daily_reward',
-                totalUsdReward
+                scaledUsdReward,
+                `Daily reward claim - Day ${newStreak} (${rewardInfo.reductionPercent}% price scaling)`,
+                'daily_reward'
             );
             
             if (!distribution.success) {
@@ -113,14 +115,19 @@ module.exports = {
                 return await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
             }
 
-            // After successful daily claim, guide user to next step
+            // After successful daily claim, guide user to next step with scaling info
             const nextStepEmbed = new EmbedBuilder()
                 .setTitle('🎯 Next Step: Earn More Tokens!')
                 .setDescription('Great job claiming your daily reward! Ready to earn even more?')
                 .addFields([
                     {
                         name: '💼 Work Commands Available',
-                        value: '• `,work` - Choose from 5 different jobs\n• Earn $0.15-$0.50 per job\n• Different cooldowns for each activity',
+                        value: '• `,work` - Choose from 5 different jobs\n• Earn $0.15-$0.50 per job (scaled by price)\n• Different cooldowns for each activity',
+                        inline: false
+                    },
+                    {
+                        name: '⚖️ Smart Economy',
+                        value: `Rewards auto-adjust to token price ($${rewardInfo.currentPrice.toFixed(6)}) for balanced economy`,
                         inline: false
                     },
                     {
@@ -165,15 +172,43 @@ module.exports = {
                 'Your daily Vexium tokens have been successfully claimed!'
             );
 
-            // Add reward details
+            // Add reward details with consistent scaling information
+            const scalingInfo = rewardInfo.reductionPercent > 0 
+                ? ` (${rewardInfo.reductionPercent}% scaling applied)`
+                : '';
+            
+            // Calculate scaled individual components for consistent display
+            const scaledBaseReward = tokenManager.getScaledReward(baseUsdReward);
+            const scaledStreakBonus = tokenManager.getScaledReward(streakBonusUsd);
+            const scaledBaseTokens = tokenManager.usdToTokens(scaledBaseReward);
+            const scaledStreakTokens = tokenManager.usdToTokens(scaledStreakBonus);
+            
             embed.addFields(
-                { name: `${design.emojis.token} Base Reward`, value: `${design.formatNumber(tokenManager.usdToTokens(baseUsdReward))} Vexium`, inline: true },
-                { name: `${design.emojis.streak} Streak Bonus`, value: `${design.formatNumber(tokenManager.usdToTokens(streakBonusUsd))} Vexium`, inline: true },
+                { name: `${design.emojis.token} Base Reward${scalingInfo}`, value: `${design.formatNumber(scaledBaseTokens)} Vexium`, inline: true },
+                { name: `${design.emojis.streak} Streak Bonus${scalingInfo}`, value: `${design.formatNumber(scaledStreakTokens)} Vexium`, inline: true },
                 { name: `${design.emojis.money} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
+                { name: `📈 Token Price`, value: `$${distribution.capturedPrice.toFixed(6)}`, inline: true },
                 { name: `${design.emojis.streak} Current Streak`, value: `${newStreak} days`, inline: true },
-                { name: `${design.emojis.wallet} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true },
-                { name: `${design.emojis.level} Status`, value: design.getTierIndicator(distribution.newBalance), inline: true }
+                { name: `${design.emojis.wallet} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true }
             );
+            
+            // Add scaling explanation if scaling was applied
+            if (rewardInfo.reductionPercent > 0) {
+                embed.addFields({
+                    name: '⚖️ Economic Scaling',
+                    value: `Rewards scaled down by ${rewardInfo.reductionPercent}% due to higher token price ($${distribution.capturedPrice.toFixed(6)}). This maintains economic balance as the token value increases.`,
+                    inline: false
+                });
+            }
+            
+            // Add off-chain accrual notice if applicable
+            if (distribution.isOffChain) {
+                embed.addFields({
+                    name: '🔗 Wallet Linking Required',
+                    value: 'Your tokens are stored off-chain. Use `/linkwallet` to link your Phantom wallet and claim them on-chain!',
+                    inline: false
+                });
+            }
 
             // Add transaction info if real distribution occurred
             if (distribution.txHash && !distribution.txHash.startsWith('simulated_')) {

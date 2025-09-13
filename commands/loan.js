@@ -73,7 +73,7 @@ module.exports = {
         });
 
         // Add real tokens to wallet (loan disbursement)
-        const loanAddition = await tokenManager.addTokens(
+        const loanAddition = await tokenManager.addDirectTokens(
             interaction.user.id,
             loanAmount,
             'Loan disbursement',

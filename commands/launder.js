@@ -146,7 +146,7 @@ module.exports = {
             });
         }
 
-        const addition = await tokenManager.addTokens(
+        const addition = await tokenManager.addDirectTokens(
             interaction.user.id,
             laundered,
             'Money laundering - clean money',

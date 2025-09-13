@@ -159,7 +159,7 @@ module.exports = {
             });
 
             // Add real tokens to wallet (bank withdrawal minus tax)
-            const addition = await tokenManager.addTokens(
+            const addition = await tokenManager.addDirectTokens(
                 interaction.user.id,
                 finalWithdrawAmount,
                 'Bank withdrawal',

@@ -96,13 +96,13 @@ module.exports = {
         const isSuccessful = Math.random() < successRate;
         
         if (isSuccessful) {
-            // Successful heist - use USD-based reward
-            const usdAmount = tokenManager.USD_REWARDS.RISK.HEIST; // $2.00
-            const heistReward = tokenManager.usdToTokens(usdAmount);
+            // Successful heist - use USD-based reward (scaled)
+            const baseUsdAmount = tokenManager.BASE_USD_REWARDS.RISK.HEIST; // $2.00
+            const scaledUsdAmount = tokenManager.getScaledReward(baseUsdAmount);
             
             const reward = await tokenManager.addTokens(
                 interaction.user.id,
-                heistReward,
+                scaledUsdAmount,
                 'Heist reward',
                 'heist'
             );
@@ -118,7 +118,7 @@ module.exports = {
                 .setTitle('🎯 Heist Successful!')
                 .setDescription(`You and your ${participants} accomplices pulled off the perfect heist!`)
                 .addFields(
-                    { name: '💰 Your Share', value: `${heistReward} Vexium`, inline: true },
+                    { name: '💰 Your Share', value: `${reward.netAmount} Vexium`, inline: true },
                     { name: '👥 Participants', value: `${participants} people`, inline: true },
                     { name: '📊 Success Rate', value: `${(successRate * 100).toFixed(1)}%`, inline: true },
                     { name: '💼 New Balance', value: `${reward.newBalance.toFixed(2)} Vexium`, inline: true }

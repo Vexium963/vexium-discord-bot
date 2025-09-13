@@ -103,8 +103,8 @@ module.exports = {
             const totalReturn = sellAmount * yearlyReturn * yearsHeld;
             const totalPayout = sellAmount + totalReturn;
 
-            // Add tokens to wallet
-            const tokenAddition = await tokenManager.addTokens(
+            // Add tokens to wallet using direct token method
+            const tokenAddition = await tokenManager.addDirectTokens(
                 interaction.user.id,
                 totalPayout,
                 'Stake Sale',

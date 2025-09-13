@@ -296,13 +296,13 @@ module.exports = {
                 const rewardData = activity.getTokenReward();
                 const { usdAmount, tokenAmount } = rewardData;
                 
-                // Distribute real tokens
+                // Distribute real tokens using scaled USD amount only
+                const scaledUsdAmount = tokenManager.getScaledReward(usdAmount);
                 const distribution = await tokenManager.addTokens(
                     interaction.user.id,
-                    tokenAmount,
+                    scaledUsdAmount,
                     `Work reward - ${activity.name}`,
-                    'work_reward',
-                    usdAmount
+                    'work_reward'
                 );
                 
                 if (!distribution.success) {
