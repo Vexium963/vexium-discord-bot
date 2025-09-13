@@ -75,19 +75,30 @@ module.exports = {
             // Apply dynamic scaling based on token price
             const scaledUsdReward = tokenManager.getScaledReward(totalBaseUsdReward);
             
-            // Get scaling information for display (using scaled amount)
+            // Apply player class benefits
+            const playerClassService = interaction.client.playerClassService;
+            const currentBalance = parseFloat(wallet.balance || '0');
+            const playerClass = playerClassService.getPlayerClass(currentBalance);
+            
+            // Apply class daily claim bonus
+            const classBonusReward = playerClassService.applyClassBenefit(
+                scaledUsdReward, 'dailyClaimBonus', currentBalance
+            );
+            
+            // Get scaling and class information for display
             const rewardInfo = tokenManager.getRewardInfo(totalBaseUsdReward);
+            const classBonus = ((classBonusReward - scaledUsdReward) / scaledUsdReward) * 100;
             
             // Calculate new streak
             const yesterday = new Date(today);
             yesterday.setDate(yesterday.getDate() - 1);
             const newStreak = (lastClaim && lastClaim >= yesterday) ? currentStreak + 1 : 1;
 
-            // Distribute real tokens using ONLY scaled USD amount (no double conversion)
+            // Distribute real tokens using class bonus amount
             const distribution = await tokenManager.addTokens(
                 interaction.user.id,
-                scaledUsdReward,
-                `Daily reward claim - Day ${newStreak} (${rewardInfo.reductionPercent}% price scaling)`,
+                classBonusReward,
+                `Daily reward claim - Day ${newStreak} (${playerClass.name} ${playerClass.emoji})`,
                 'daily_reward'
             );
             
@@ -183,14 +194,38 @@ module.exports = {
             const scaledBaseTokens = tokenManager.usdToTokens(scaledBaseReward);
             const scaledStreakTokens = tokenManager.usdToTokens(scaledStreakBonus);
             
+            // Add class bonus info to scaling display
+            const classBonusInfo = classBonus > 0 
+                ? ` (+${classBonus.toFixed(1)}% class bonus)`
+                : '';
+            
             embed.addFields(
+                { name: `${playerClass.emoji} Player Class`, value: `**${playerClass.name}**\n${playerClass.description}`, inline: true },
                 { name: `${design.emojis.token} Base Reward${scalingInfo}`, value: `${design.formatNumber(scaledBaseTokens)} Vexium`, inline: true },
                 { name: `${design.emojis.streak} Streak Bonus${scalingInfo}`, value: `${design.formatNumber(scaledStreakTokens)} Vexium`, inline: true },
-                { name: `${design.emojis.money} Total Earned`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
-                { name: `📈 Token Price`, value: `$${distribution.capturedPrice.toFixed(6)}`, inline: true },
+                { name: `${design.emojis.money} Total Earned${classBonusInfo}`, value: `${design.formatNumber(distribution.netAmount)} Vexium`, inline: true },
                 { name: `${design.emojis.streak} Current Streak`, value: `${newStreak} days`, inline: true },
                 { name: `${design.emojis.wallet} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true }
             );
+            
+            // Add class progression info if close to next tier
+            if (playerClass.progressToNext.nextClass && playerClass.progressToNext.progressPercent > 75) {
+                const nextClass = playerClass.progressToNext.nextClass;
+                embed.addFields({
+                    name: '🚀 Class Progression',
+                    value: `You're ${(100 - playerClass.progressToNext.progressPercent).toFixed(1)}% away from ${nextClass.emoji} **${nextClass.name}** class!\nNeed ${design.formatNumber(playerClass.progressToNext.tokensNeeded)} more Vexium`,
+                    inline: false
+                });
+            }
+            
+            // Add class benefits info
+            if (playerClass.benefits.dailyClaimBonus > 0) {
+                embed.addFields({
+                    name: `${playerClass.emoji} Class Benefits Active`,
+                    value: `• Daily Bonus: +${(playerClass.benefits.dailyClaimBonus * 100).toFixed(0)}%\n• Work Cooldown: -${(playerClass.benefits.workCooldownReduction * 100).toFixed(0)}%\n• Transaction Fees: -${(playerClass.benefits.transactionFeeDiscount * 100).toFixed(0)}%`,
+                    inline: false
+                });
+            }
             
             // Add scaling explanation if scaling was applied
             if (rewardInfo.reductionPercent > 0) {

@@ -181,6 +181,10 @@ async function initializeServices() {
     const ProgressionService = require('./services/progressionService');
     client.progressionService = await safeInit('Progression Service', () => new ProgressionService(client));
     
+    // Initialize Player Class Service (4-tier wealth system)
+    const PlayerClassService = require('./services/playerClassService');
+    client.playerClassService = await safeInit('Player Class Service', () => new PlayerClassService(client));
+    
     // Initialize Sound Effects System
     const SoundEffects = require('./utils/soundEffects');
     client.soundEffects = await safeInit('Sound Effects', () => new SoundEffects());
