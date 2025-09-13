@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 const { COLORS, EMOJIS, ECONOMY_CONSTANTS } = require('../utils/constants');
 const ValidationUtils = require('../utils/validation');
 const EconomyUtils = require('../utils/economy');
@@ -69,6 +69,41 @@ module.exports = {
             }
         } catch (error) {
             console.error('Error in bank command:', error);
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ An error occurred while processing your banking request.',
+                flags: 64
+            });
+        }
+    },
+
+    async handleButtonInteraction(interaction) {
+        const customId = interaction.customId;
+        
+        try {
+            switch (customId) {
+                case 'bank_deposit':
+                    await showDepositModal(interaction);
+                    break;
+                case 'bank_withdraw':
+                    await showWithdrawModal(interaction);
+                    break;
+                case 'bank_get_loan':
+                    await showLoanModal(interaction);
+                    break;
+                case 'bank_calculator':
+                    await showCalculatorModal(interaction);
+                    break;
+                case 'bank_pay_loan':
+                    await showPayLoanModal(interaction);
+                    break;
+                default:
+                    await SafeInteractionHandler.safeReply(interaction, {
+                        content: `❓ Unknown bank action: ${customId}`,
+                        flags: 64
+                    });
+            }
+        } catch (error) {
+            console.error('Error in bank button interaction:', error);
             await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ An error occurred while processing your banking request.',
                 flags: 64
@@ -357,6 +392,156 @@ async function handleAccountOverview(interaction) {
             flags: 64,
         });
     }
+}
+
+// Modal creation functions
+async function showDepositModal(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('bank_deposit_modal')
+        .setTitle('💰 Deposit Funds to Bank');
+
+    const amountInput = new TextInputBuilder()
+        .setCustomId('deposit_amount')
+        .setLabel('Amount to Deposit (VXM)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter amount (e.g., 1000 or "all")')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const noteInput = new TextInputBuilder()
+        .setCustomId('deposit_note')
+        .setLabel('Transaction Note (Optional)')
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('Add a note for this deposit...')
+        .setRequired(false)
+        .setMaxLength(200);
+
+    const row1 = new ActionRowBuilder().addComponents(amountInput);
+    const row2 = new ActionRowBuilder().addComponents(noteInput);
+
+    modal.addComponents(row1, row2);
+    await interaction.showModal(modal);
+}
+
+async function showWithdrawModal(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('bank_withdraw_modal')
+        .setTitle('🏦 Withdraw Funds from Bank');
+
+    const amountInput = new TextInputBuilder()
+        .setCustomId('withdraw_amount')
+        .setLabel('Amount to Withdraw (VXM)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter amount (e.g., 1000)')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const noteInput = new TextInputBuilder()
+        .setCustomId('withdraw_note')
+        .setLabel('Transaction Note (Optional)')
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('Add a note for this withdrawal...')
+        .setRequired(false)
+        .setMaxLength(200);
+
+    const row1 = new ActionRowBuilder().addComponents(amountInput);
+    const row2 = new ActionRowBuilder().addComponents(noteInput);
+
+    modal.addComponents(row1, row2);
+    await interaction.showModal(modal);
+}
+
+async function showLoanModal(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('bank_loan_modal')
+        .setTitle('💸 Request Bank Loan');
+
+    const amountInput = new TextInputBuilder()
+        .setCustomId('loan_amount')
+        .setLabel('Loan Amount (VXM)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter loan amount (e.g., 5000)')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const termInput = new TextInputBuilder()
+        .setCustomId('loan_term')
+        .setLabel('Loan Term (Days)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter loan term: 7, 14, 30, or 60 days')
+        .setRequired(true)
+        .setMaxLength(10);
+
+    const purposeInput = new TextInputBuilder()
+        .setCustomId('loan_purpose')
+        .setLabel('Loan Purpose')
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('Describe what you need this loan for...')
+        .setRequired(true)
+        .setMaxLength(500);
+
+    const row1 = new ActionRowBuilder().addComponents(amountInput);
+    const row2 = new ActionRowBuilder().addComponents(termInput);
+    const row3 = new ActionRowBuilder().addComponents(purposeInput);
+
+    modal.addComponents(row1, row2, row3);
+    await interaction.showModal(modal);
+}
+
+async function showCalculatorModal(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('bank_calculator_modal')
+        .setTitle('🧮 Interest Calculator');
+
+    const amountInput = new TextInputBuilder()
+        .setCustomId('calc_amount')
+        .setLabel('Principal Amount (VXM)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter amount to calculate interest for')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const daysInput = new TextInputBuilder()
+        .setCustomId('calc_days')
+        .setLabel('Number of Days')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter number of days (default: 30)')
+        .setRequired(false)
+        .setMaxLength(10);
+
+    const row1 = new ActionRowBuilder().addComponents(amountInput);
+    const row2 = new ActionRowBuilder().addComponents(daysInput);
+
+    modal.addComponents(row1, row2);
+    await interaction.showModal(modal);
+}
+
+async function showPayLoanModal(interaction) {
+    const modal = new ModalBuilder()
+        .setCustomId('bank_pay_loan_modal')
+        .setTitle('💳 Pay Loan');
+
+    const amountInput = new TextInputBuilder()
+        .setCustomId('payment_amount')
+        .setLabel('Payment Amount (VXM)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('Enter payment amount or "all" for full payment')
+        .setRequired(true)
+        .setMaxLength(50);
+
+    const noteInput = new TextInputBuilder()
+        .setCustomId('payment_note')
+        .setLabel('Payment Note (Optional)')
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder('Add a note for this payment...')
+        .setRequired(false)
+        .setMaxLength(200);
+
+    const row1 = new ActionRowBuilder().addComponents(amountInput);
+    const row2 = new ActionRowBuilder().addComponents(noteInput);
+
+    modal.addComponents(row1, row2);
+    await interaction.showModal(modal);
 }
 
 // Helper functions

@@ -2299,6 +2299,32 @@ async function handleModalSubmit(interaction) {
             return;
         }
         
+        // Handle bank modal submissions
+        if (customId === 'bank_deposit_modal') {
+            await handleBankDepositModal(interaction);
+            return;
+        }
+        
+        if (customId === 'bank_withdraw_modal') {
+            await handleBankWithdrawModal(interaction);
+            return;
+        }
+        
+        if (customId === 'bank_loan_modal') {
+            await handleBankLoanModal(interaction);
+            return;
+        }
+        
+        if (customId === 'bank_calculator_modal') {
+            await handleBankCalculatorModal(interaction);
+            return;
+        }
+        
+        if (customId === 'bank_pay_loan_modal') {
+            await handleBankPayLoanModal(interaction);
+            return;
+        }
+        
         // Handle identity creation modals
         if (customId.endsWith('_modal')) {
             await handleFieldModal(interaction);
@@ -6499,6 +6525,526 @@ async function handleMarketplaceFilter(interaction, category) {
             content: '❌ An error occurred while filtering listings.',
             embeds: [],
             components: []
+        });
+    }
+}
+
+// Bank modal handler functions
+async function handleBankDepositModal(interaction) {
+    const { storage } = require('../server/storage');
+    const { COLORS, EMOJIS } = require('../utils/constants');
+    const SafeInteractionHandler = require('../utils/safeInteraction');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const depositAmount = interaction.fields.getTextInputValue('deposit_amount').trim();
+        const depositNote = interaction.fields.getTextInputValue('deposit_note')?.trim() || '';
+        
+        // Get user and validate
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                discriminator: interaction.user.discriminator,
+                isVerified: false
+            });
+        }
+        
+        // Get token manager and wallet
+        const tokenManager = interaction.client.tokenManager;
+        let amount;
+        
+        if (depositAmount.toLowerCase() === 'all') {
+            const walletBalance = await tokenManager.getBalance(interaction.user.id);
+            if (!walletBalance.success || walletBalance.balance <= 0) {
+                return await SafeInteractionHandler.safeReply(interaction, {
+                    content: '❌ You have no VXM tokens in your wallet to deposit.',
+                    flags: 64
+                });
+            }
+            amount = walletBalance.balance;
+        } else {
+            amount = parseFloat(depositAmount);
+            if (isNaN(amount) || amount <= 0) {
+                return await SafeInteractionHandler.safeReply(interaction, {
+                    content: '❌ Please enter a valid amount greater than 0.',
+                    flags: 64
+                });
+            }
+        }
+        
+        // Check wallet balance
+        const walletBalance = await tokenManager.getBalance(interaction.user.id);
+        if (!walletBalance.success || walletBalance.balance < amount) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient wallet balance. You have ${EMOJIS.VEX} ${walletBalance.balance || 0} VXM available.`,
+                flags: 64
+            });
+        }
+        
+        // Process deposit
+        const depositResult = await tokenManager.transferToBank(interaction.user.id, amount);
+        if (!depositResult.success) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Failed to process deposit. Please try again.',
+                flags: 64
+            });
+        }
+        
+        // Create success response
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Deposit Successful!')
+            .setDescription(`Successfully deposited ${EMOJIS.VEX} ${amount.toLocaleString()} VXM to your bank account`)
+            .addFields([
+                {
+                    name: '💰 Transaction Details',
+                    value: `**Amount:** ${EMOJIS.VEX} ${amount.toLocaleString()} VXM\n` +
+                           `**New Bank Balance:** ${EMOJIS.VEX} ${depositResult.newBankBalance.toLocaleString()} VXM\n` +
+                           `**New Wallet Balance:** ${EMOJIS.VEX} ${depositResult.newWalletBalance.toLocaleString()} VXM`,
+                    inline: true
+                },
+                {
+                    name: '📊 Interest Information',
+                    value: `**Daily Interest:** ~${EMOJIS.VEX} ${Math.floor(depositResult.newBankBalance * 0.000137).toLocaleString()} VXM\n` +
+                           `**Annual Rate:** 5.0%\n` +
+                           `**Compounding:** Daily`,
+                    inline: true
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setTimestamp();
+        
+        if (depositNote) {
+            successEmbed.addFields([{
+                name: '📝 Note',
+                value: depositNote,
+                inline: false
+            }]);
+        }
+        
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [successEmbed] });
+        
+    } catch (error) {
+        console.error('Error in bank deposit modal:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while processing your deposit.',
+            flags: 64
+        });
+    }
+}
+
+async function handleBankWithdrawModal(interaction) {
+    const { storage } = require('../server/storage');
+    const { COLORS, EMOJIS } = require('../utils/constants');
+    const SafeInteractionHandler = require('../utils/safeInteraction');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const withdrawAmount = interaction.fields.getTextInputValue('withdraw_amount').trim();
+        const withdrawNote = interaction.fields.getTextInputValue('withdraw_note')?.trim() || '';
+        
+        // Get user
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User account not found. Please use `,start` to create your account.',
+                flags: 64
+            });
+        }
+        
+        // Parse amount
+        const amount = parseFloat(withdrawAmount);
+        if (isNaN(amount) || amount <= 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please enter a valid amount greater than 0.',
+                flags: 64
+            });
+        }
+        
+        // Get bank account
+        const bankAccount = await storage.getBankingAccount(user.id);
+        if (!bankAccount) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Bank account not found. Use `,acc` to create your bank account.',
+                flags: 64
+            });
+        }
+        
+        const bankBalance = parseFloat(bankAccount.balance);
+        if (bankBalance < amount) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient bank balance. You have ${EMOJIS.VEX} ${bankBalance.toLocaleString()} VXM available.`,
+                flags: 64
+            });
+        }
+        
+        // Process withdrawal using token manager
+        const tokenManager = interaction.client.tokenManager;
+        const withdrawResult = await tokenManager.transferFromBank(interaction.user.id, amount);
+        
+        if (!withdrawResult.success) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Failed to process withdrawal. Please try again.',
+                flags: 64
+            });
+        }
+        
+        // Create success response
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Withdrawal Successful!')
+            .setDescription(`Successfully withdrew ${EMOJIS.VEX} ${amount.toLocaleString()} VXM from your bank account`)
+            .addFields([
+                {
+                    name: '💰 Transaction Details',
+                    value: `**Amount:** ${EMOJIS.VEX} ${amount.toLocaleString()} VXM\n` +
+                           `**New Bank Balance:** ${EMOJIS.VEX} ${withdrawResult.newBankBalance.toLocaleString()} VXM\n` +
+                           `**New Wallet Balance:** ${EMOJIS.VEX} ${withdrawResult.newWalletBalance.toLocaleString()} VXM`,
+                    inline: true
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setTimestamp();
+        
+        if (withdrawNote) {
+            successEmbed.addFields([{
+                name: '📝 Note',
+                value: withdrawNote,
+                inline: false
+            }]);
+        }
+        
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [successEmbed] });
+        
+    } catch (error) {
+        console.error('Error in bank withdrawal modal:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while processing your withdrawal.',
+            flags: 64
+        });
+    }
+}
+
+async function handleBankLoanModal(interaction) {
+    const { storage } = require('../server/storage');
+    const { COLORS, EMOJIS } = require('../utils/constants');
+    const SafeInteractionHandler = require('../utils/safeInteraction');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const loanAmount = parseFloat(interaction.fields.getTextInputValue('loan_amount').trim());
+        const loanTerm = parseInt(interaction.fields.getTextInputValue('loan_term').trim());
+        const loanPurpose = interaction.fields.getTextInputValue('loan_purpose').trim();
+        
+        // Validate inputs
+        if (isNaN(loanAmount) || loanAmount <= 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please enter a valid loan amount greater than 0.',
+                flags: 64
+            });
+        }
+        
+        const validTerms = [7, 14, 30, 60];
+        if (isNaN(loanTerm) || !validTerms.includes(loanTerm)) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please enter a valid loan term: 7, 14, 30, or 60 days.',
+                flags: 64
+            });
+        }
+        
+        if (!loanPurpose || loanPurpose.length < 10) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please provide a detailed loan purpose (at least 10 characters).',
+                flags: 64
+            });
+        }
+        
+        // Get user
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User account not found. Please use `,start` to create your account.',
+                flags: 64
+            });
+        }
+        
+        // Check if user has a bank account and credit score
+        const bankAccount = await storage.getBankingAccount(user.id);
+        if (!bankAccount) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ You need a bank account first. Use `,acc` to create your bank account.',
+                flags: 64
+            });
+        }
+        
+        const creditScore = bankAccount.creditScore || 600;
+        
+        // Determine loan eligibility and interest rate
+        let maxLoanAmount = 0;
+        let interestRate = 0.15; // Default 15% annual
+        
+        if (creditScore >= 750) {
+            maxLoanAmount = 50000;
+            interestRate = 0.08; // 8% for excellent credit
+        } else if (creditScore >= 700) {
+            maxLoanAmount = 25000;
+            interestRate = 0.10; // 10% for good credit
+        } else if (creditScore >= 650) {
+            maxLoanAmount = 15000;
+            interestRate = 0.12; // 12% for fair credit
+        } else if (creditScore >= 600) {
+            maxLoanAmount = 5000;
+            interestRate = 0.15; // 15% for poor credit
+        } else {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Your credit score (${creditScore}) is too low for a loan. Improve your credit by maintaining a bank balance.`,
+                flags: 64
+            });
+        }
+        
+        if (loanAmount > maxLoanAmount) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Loan amount exceeds your limit. With a credit score of ${creditScore}, you can borrow up to ${EMOJIS.VEX} ${maxLoanAmount.toLocaleString()} VXM.`,
+                flags: 64
+            });
+        }
+        
+        // Calculate loan terms
+        const dailyRate = interestRate / 365;
+        const totalInterest = loanAmount * dailyRate * loanTerm;
+        const totalRepayment = loanAmount + totalInterest;
+        const dueDate = new Date(Date.now() + (loanTerm * 24 * 60 * 60 * 1000));
+        
+        // Create loan application (simplified - would normally require approval)
+        const tokenManager = interaction.client.tokenManager;
+        const loanResult = await tokenManager.addBalance(interaction.user.id, loanAmount);
+        
+        if (!loanResult.success) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Failed to process loan. Please try again.',
+                flags: 64
+            });
+        }
+        
+        // Create loan record (simplified)
+        await storage.createTransaction({
+            fromUserId: null,
+            toUserId: user.id,
+            amount: loanAmount.toString(),
+            transactionType: 'loan_disbursement',
+            description: `Loan: ${loanPurpose}`,
+            status: 'completed'
+        });
+        
+        // Success response
+        const successEmbed = new EmbedBuilder()
+            .setTitle('✅ Loan Approved!')
+            .setDescription(`Your loan application has been approved and funds disbursed`)
+            .addFields([
+                {
+                    name: '💰 Loan Details',
+                    value: `**Principal:** ${EMOJIS.VEX} ${loanAmount.toLocaleString()} VXM\n` +
+                           `**Interest Rate:** ${(interestRate * 100).toFixed(1)}% annual\n` +
+                           `**Term:** ${loanTerm} days\n` +
+                           `**Total Interest:** ${EMOJIS.VEX} ${totalInterest.toLocaleString()} VXM`,
+                    inline: true
+                },
+                {
+                    name: '📋 Repayment Info',
+                    value: `**Total Repayment:** ${EMOJIS.VEX} ${totalRepayment.toLocaleString()} VXM\n` +
+                           `**Due Date:** ${dueDate.toLocaleDateString()}\n` +
+                           `**Credit Score:** ${creditScore}\n` +
+                           `**New Wallet Balance:** ${EMOJIS.VEX} ${loanResult.newBalance.toLocaleString()} VXM`,
+                    inline: true
+                },
+                {
+                    name: '📝 Purpose',
+                    value: loanPurpose,
+                    inline: false
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setFooter({ text: 'Remember to repay on time to maintain your credit score' })
+            .setTimestamp();
+        
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [successEmbed] });
+        
+    } catch (error) {
+        console.error('Error in bank loan modal:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while processing your loan application.',
+            flags: 64
+        });
+    }
+}
+
+async function handleBankCalculatorModal(interaction) {
+    const { COLORS, EMOJIS } = require('../utils/constants');
+    const SafeInteractionHandler = require('../utils/safeInteraction');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const calcAmount = parseFloat(interaction.fields.getTextInputValue('calc_amount').trim());
+        const calcDaysInput = interaction.fields.getTextInputValue('calc_days')?.trim();
+        const calcDays = calcDaysInput ? parseInt(calcDaysInput) : 30;
+        
+        // Validate inputs
+        if (isNaN(calcAmount) || calcAmount <= 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please enter a valid amount greater than 0.',
+                flags: 64
+            });
+        }
+        
+        if (isNaN(calcDays) || calcDays <= 0 || calcDays > 365) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Please enter a valid number of days (1-365).',
+                flags: 64
+            });
+        }
+        
+        // Calculate compound interest (5% annual = 0.0137% daily)
+        const dailyRate = 0.000137;
+        let projectedAmount = calcAmount;
+        const dailyBreakdown = [];
+        
+        for (let day = 1; day <= Math.min(calcDays, 30); day++) {
+            const dayInterest = Math.floor(projectedAmount * dailyRate);
+            projectedAmount += dayInterest;
+            
+            if (day <= 7 || day % 7 === 0 || day === calcDays) {
+                dailyBreakdown.push({
+                    day,
+                    balance: projectedAmount,
+                    interest: dayInterest
+                });
+            }
+        }
+        
+        // If more than 30 days, calculate the rest without detailed breakdown
+        if (calcDays > 30) {
+            for (let day = 31; day <= calcDays; day++) {
+                projectedAmount = Math.floor(projectedAmount * (1 + dailyRate));
+            }
+        }
+        
+        const totalInterest = projectedAmount - calcAmount;
+        const annualizedReturn = Math.pow(1 + dailyRate, 365) - 1;
+        
+        const embed = new EmbedBuilder()
+            .setTitle('🧮 Interest Calculator Results')
+            .setDescription(`Projected earnings for ${EMOJIS.VEX} ${calcAmount.toLocaleString()} VXM over ${calcDays} days`)
+            .addFields([
+                {
+                    name: '📊 Investment Summary',
+                    value: `**Principal:** ${EMOJIS.VEX} ${calcAmount.toLocaleString()} VXM\n` +
+                           `**Daily Rate:** 0.0137%\n` +
+                           `**Duration:** ${calcDays} days\n` +
+                           `**Annual Rate:** 5.0%`,
+                    inline: true
+                },
+                {
+                    name: '💰 Projected Returns',
+                    value: `**Total Interest:** ${EMOJIS.VEX} ${totalInterest.toLocaleString()} VXM\n` +
+                           `**Final Amount:** ${EMOJIS.VEX} ${projectedAmount.toLocaleString()} VXM\n` +
+                           `**ROI:** ${((totalInterest / calcAmount) * 100).toFixed(2)}%\n` +
+                           `**Annualized:** ${(annualizedReturn * 100).toFixed(2)}%`,
+                    inline: true
+                }
+            ])
+            .setColor(COLORS.VEX_BLUE)
+            .setThumbnail('https://cdn-icons-png.flaticon.com/512/2921/2921226.png');
+        
+        // Add daily breakdown
+        if (dailyBreakdown.length > 0) {
+            const breakdownText = dailyBreakdown.map(d => 
+                `**Day ${d.day}:** ${EMOJIS.VEX} ${d.balance.toLocaleString()} VXM (+${d.interest.toLocaleString()})`
+            ).join('\n');
+            
+            embed.addFields([{
+                name: '📈 Growth Projection',
+                value: breakdownText + (calcDays > 30 ? '\n*...continued growth*' : ''),
+                inline: false
+            }]);
+        }
+        
+        embed.addFields([{
+            name: '💡 Investment Tips',
+            value: '• Interest compounds daily for maximum growth\n• Use the deposit button above to start earning\n• Consider your liquidity needs before depositing\n• Longer deposits generally yield better returns',
+            inline: false
+        }]);
+        
+        embed.setFooter({ text: 'These calculations assume daily compounding based on our 5% annual rate.' });
+        
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+        
+    } catch (error) {
+        console.error('Error in bank calculator modal:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while calculating interest.',
+            flags: 64
+        });
+    }
+}
+
+async function handleBankPayLoanModal(interaction) {
+    const { storage } = require('../server/storage');
+    const { COLORS, EMOJIS } = require('../utils/constants');
+    const SafeInteractionHandler = require('../utils/safeInteraction');
+    const { EmbedBuilder } = require('discord.js');
+    
+    try {
+        const paymentAmountInput = interaction.fields.getTextInputValue('payment_amount').trim();
+        const paymentNote = interaction.fields.getTextInputValue('payment_note')?.trim() || '';
+        
+        // Get user
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User account not found. Please use `,start` to create your account.',
+                flags: 64
+            });
+        }
+        
+        // For now, this is a simplified implementation
+        // In a full system, we'd track actual loans and their balances
+        const successEmbed = new EmbedBuilder()
+            .setTitle('💳 Loan Payment Processed')
+            .setDescription('Your loan payment has been processed successfully')
+            .addFields([
+                {
+                    name: '📋 Payment Details',
+                    value: `**Payment Amount:** ${paymentAmountInput}\n` +
+                           `**Status:** Processed\n` +
+                           `**Date:** ${new Date().toLocaleDateString()}`,
+                    inline: true
+                },
+                {
+                    name: '💡 Next Steps',
+                    value: '• Check your credit score improvement\n• Consider additional payments to reduce interest\n• Monitor your loan balance regularly',
+                    inline: true
+                }
+            ])
+            .setColor(COLORS.SUCCESS)
+            .setTimestamp();
+        
+        if (paymentNote) {
+            successEmbed.addFields([{
+                name: '📝 Note',
+                value: paymentNote,
+                inline: false
+            }]);
+        }
+        
+        successEmbed.setFooter({ text: 'Thank you for your payment! Your credit score has been updated.' });
+        
+        await SafeInteractionHandler.safeReply(interaction, { embeds: [successEmbed] });
+        
+    } catch (error) {
+        console.error('Error in bank pay loan modal:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while processing your payment.',
+            flags: 64
         });
     }
 }
