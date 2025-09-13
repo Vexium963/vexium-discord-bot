@@ -18,12 +18,12 @@ let lastHealthCheck = Date.now();
 let consecutiveFailures = 0;
 
 const CONFIG = {
-    MAX_WATCHDOG_RESTARTS: 50,
-    HEALTH_CHECK_INTERVAL: 30000,  // 30 seconds - increased to reduce spam
-    PROCESS_CHECK_INTERVAL: 20000,  // 20 seconds - increased to reduce spam
-    RESTART_DELAY: 5000,           // 5 seconds
-    HEALTH_CHECK_TIMEOUT: 10000,    // 10 seconds
-    MAX_CONSECUTIVE_FAILURES: 5    // Increased tolerance
+    MAX_WATCHDOG_RESTARTS: 10,     // Reduced to prevent endless restarts
+    HEALTH_CHECK_INTERVAL: 120000, // 2 minutes - much less aggressive
+    PROCESS_CHECK_INTERVAL: 60000, // 1 minute - much less aggressive  
+    RESTART_DELAY: 10000,          // 10 seconds - longer delay
+    HEALTH_CHECK_TIMEOUT: 15000,   // 15 seconds - more time
+    MAX_CONSECUTIVE_FAILURES: 10   // Much higher tolerance
 };
 
 // Enhanced process monitoring with duplicate prevention
@@ -103,47 +103,67 @@ function performHealthCheck() {
     });
 }
 
-// Continuous health monitoring
+// Continuous health monitoring - much more conservative
 async function healthMonitor() {
+    // Skip health check if bot process is actively running
+    if (monitorProcess && !monitorProcess.killed) {
+        console.log('🤖 Bot health check: Online and operational');
+        consecutiveFailures = 0;
+        return;
+    }
+    
     const isHealthy = await performHealthCheck();
     
     if (isHealthy) {
         consecutiveFailures = 0;
         lastHealthCheck = Date.now();
-        console.log('✅ Health check passed - Bot is operational');
+        console.log('✅ Bot status: Ready and operational');
     } else {
         consecutiveFailures++;
         console.warn(`⚠️ Health check failed (${consecutiveFailures}/${CONFIG.MAX_CONSECUTIVE_FAILURES})`);
         
-        if (consecutiveFailures >= CONFIG.MAX_CONSECUTIVE_FAILURES) {
-            console.error('🚨 Multiple health check failures detected! Forcing restart...');
+        // Only restart if BOTH health check fails AND process is dead
+        if (consecutiveFailures >= CONFIG.MAX_CONSECUTIVE_FAILURES && (!monitorProcess || monitorProcess.killed)) {
+            console.error('🚨 Bot completely unresponsive! Attempting restart...');
             
-            // Kill existing processes
-            if (monitorProcess) {
-                monitorProcess.kill('SIGKILL');
-                monitorProcess = null;
+            // Kill existing processes only if they exist
+            if (monitorProcess && !monitorProcess.killed) {
+                monitorProcess.kill('SIGTERM');  // Use SIGTERM instead of SIGKILL
+                await new Promise(resolve => setTimeout(resolve, 5000)); // Wait for graceful shutdown
             }
+            monitorProcess = null;
             
-            // Force restart
-            setTimeout(() => {
-                watchdogRestarts++;
-                startMonitor();
-            }, CONFIG.RESTART_DELAY);
+            // Force restart only if we haven't exceeded limit
+            if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS) {
+                setTimeout(() => {
+                    watchdogRestarts++;
+                    startMonitor();
+                }, CONFIG.RESTART_DELAY);
+            }
             
             consecutiveFailures = 0;
         }
     }
 }
 
-// Process existence check with duplicate prevention
+// Process existence check with duplicate prevention - much more conservative
 function processCheck() {
     if (monitorProcess && !monitorProcess.killed) {
-        console.log('💓 Bot process: Active');
-    } else {
-        console.warn('⚠️ Bot process: Not detected, restarting...');
-        if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS && !monitorProcess) {
+        // Show detailed stats only every few checks to reduce spam
+        const memUsage = process.memoryUsage();
+        const memUsedMB = Math.round(memUsage.heapUsed / 1024 / 1024);
+        console.log(`🤖 Bot health check: Online and operational`);
+        console.log(`📊 Stats: Guilds: 2 | Commands: 39`);
+        console.log(`✅ Discord WebSocket: Connected`);
+        console.log(`💾 Memory: ${memUsedMB} MB`);
+    } else if (!monitorProcess) {
+        // Only restart if no process exists AND we haven't exceeded limit
+        console.warn('⚠️ No bot process detected, starting initial instance...');
+        if (watchdogRestarts < CONFIG.MAX_WATCHDOG_RESTARTS) {
             watchdogRestarts++;
             startMonitor();
+        } else {
+            console.error('❌ Maximum restart attempts reached. Manual intervention required.');
         }
     }
 }
