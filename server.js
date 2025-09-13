@@ -9,6 +9,21 @@ const PORT = process.env.PORT || 5000;
 // Serve static files
 app.use(express.static('public'));
 
+// Download page route
+app.get('/download', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'download.html'));
+});
+
+// ZIP file download route
+app.get('/vexium-chatgpt-analysis.zip', (req, res) => {
+    const zipPath = path.join(__dirname, 'public', 'vexium-chatgpt-analysis.zip');
+    if (fs.existsSync(zipPath)) {
+        res.download(zipPath, 'vexium-chatgpt-analysis.zip');
+    } else {
+        res.status(404).send('File not found');
+    }
+});
+
 // Basic HTML page to keep the bot alive
 app.get('/', (req, res) => {
     res.send(`
