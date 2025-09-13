@@ -304,10 +304,10 @@ class OnboardingService {
 
             // Award badge with celebration
             const badgeResult = await this.awardBadge(userId, step.badge, step.title);
-            console.log(`🎉 Badge earned: ${step.badge} for ${step.title}`);
             
-            // Show badge celebration animation if first time earning
+            // Only log if badge was actually newly awarded
             if (badgeResult && badgeResult.success && !badgeResult.alreadyEarned) {
+                console.log(`🎉 Badge earned: ${step.badge} for ${step.title}`);
                 await this.showBadgeCelebration(userId, step.badge, step.title);
             }
 

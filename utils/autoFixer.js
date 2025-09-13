@@ -668,12 +668,10 @@ class AutoFixer {
         console.log('❌ Discord client error:', error);
         this.logError(`Discord client error: ${error.message}`, 'DISCORD_ERROR');
         
-        // Auto-fix common Discord errors
+        // Auto-fix common Discord errors - but don't create duplicate clients
         if (error.code === 'ECONNRESET' || error.code === 'ENOTFOUND') {
-            console.log('🔄 Attempting to reconnect...');
-            setTimeout(() => {
-                this.client.login(process.env.DISCORD_TOKEN);
-            }, 5000);
+            console.log('🔄 Discord error detected, but letting main process handle reconnection');
+            // Don't call client.login() here to prevent duplicate clients
         }
     }
 
