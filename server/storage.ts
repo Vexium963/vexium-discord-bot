@@ -198,7 +198,7 @@ export class DatabaseStorage implements IStorage {
 
     async getUserLoans(userId: number): Promise<Loan[]> {
         return await db.select().from(loans)
-            .where(eq(loans.borrowerId, userId))
+            .where(eq(loans.userId, userId))
             .orderBy(desc(loans.createdAt));
     }
 
@@ -340,7 +340,7 @@ export class DatabaseStorage implements IStorage {
             .where(
                 and(
                     eq(userBadges.userId, user.id),
-                    eq(userBadges.badgeId, badgeId)
+                    eq(userBadges.badgeId, parseInt(badgeId))
                 )
             )
             .limit(1);
@@ -351,8 +351,8 @@ export class DatabaseStorage implements IStorage {
 
         const badgeData = {
             userId: user.id,
-            badgeId: badgeId,
-            earnedAt: new Date()
+            badgeId: parseInt(badgeId),
+            awardedAt: new Date()
         };
 
         await db
@@ -370,15 +370,73 @@ export class DatabaseStorage implements IStorage {
             .select()
             .from(userBadges)
             .where(eq(userBadges.userId, user.id))
-            .orderBy(desc(userBadges.earnedAt));
+            .orderBy(desc(userBadges.awardedAt));
     }
 
     // User Balance Operations
+    async getUserBalance(userId: number): Promise<{ vexiumBalance: number; bankBalance: number }> {
+        // Input validation
+        if (typeof userId !== 'number' || isNaN(userId) || userId <= 0) {
+            throw new Error('Invalid user ID');
+        }
+
+        try {
+            const wallet = await this.getWallet(userId);
+            const bankAccount = await this.getBankingAccount(userId);
+            
+            return {
+                vexiumBalance: parseFloat(wallet?.vexiumBalance || '0'),
+                bankBalance: parseFloat(bankAccount?.balance || '0')
+            };
+        } catch (error) {
+            console.error(`Error getting balance for user ${userId}:`, error);
+            throw new Error(`Failed to get user balance: ${error.message}`);
+        }
+    }
+
     async updateUserBalance(userId: number, newBalance: number): Promise<void> {
-        await db
-            .update(users)
-            .set({ balance: newBalance.toString(), updatedAt: new Date() })
-            .where(eq(users.id, userId));
+        // Input validation
+        if (typeof userId !== 'number' || isNaN(userId) || userId <= 0) {
+            throw new Error('Invalid user ID');
+        }
+        if (typeof newBalance !== 'number' || isNaN(newBalance) || newBalance < 0) {
+            throw new Error('Invalid balance amount');
+        }
+
+        try {
+            // Format balance with proper decimal precision (8 decimal places to match schema)
+            const formattedBalance = parseFloat(newBalance.toFixed(8)).toString();
+            
+            // Update the wallet balance for Vexium tokens
+            const walletResult = await db
+                .update(wallets)
+                .set({ 
+                    vexiumBalance: formattedBalance,
+                    updatedAt: new Date() 
+                })
+                .where(eq(wallets.userId, userId))
+                .returning();
+
+            // If wallet doesn't exist, create it
+            if (walletResult.length === 0) {
+                await db.insert(wallets).values({
+                    userId: userId,
+                    vexiumBalance: formattedBalance,
+                    isLinked: false,
+                    createdAt: new Date(),
+                    updatedAt: new Date()
+                });
+            }
+            
+            // Also update user's last activity timestamp
+            await db
+                .update(users)
+                .set({ updatedAt: new Date() })
+                .where(eq(users.id, userId));
+        } catch (error) {
+            console.error(`Error updating balance for user ${userId}:`, error);
+            throw new Error(`Failed to update user balance: ${error.message}`);
+        }
     }
 
     // Progression System Operations
@@ -396,8 +454,8 @@ export class DatabaseStorage implements IStorage {
 
         return {
             ...progression,
-            unlockedFeatures: JSON.parse(progression.unlockedFeatures),
-            achievements: JSON.parse(progression.achievements)
+            unlockedFeatures: JSON.parse(progression.unlockedFeatures || '[]'),
+            achievements: JSON.parse(progression.achievements || '[]')
         };
     }
 
@@ -483,57 +541,8 @@ export class DatabaseStorage implements IStorage {
         return dataToUpdate;
     }
 
-    async updateUserBalance(userId: number, newBalance: number): Promise<void> {
-        try {
-            await db.update(users)
-                .set({ balance: newBalance.toString() })
-                .where(eq(users.id, userId));
-        } catch (error) {
-            console.error('Error updating user balance:', error);
-            throw error;
-        }
-    }
 
-    // Onboarding methods
-    async getOnboardingProgress(userId: number) {
-        const progress = await db.select().from(onboardingProgress).where(eq(onboardingProgress.userId, userId));
-        return progress[0] || null;
-    }
 
-    async createOnboardingProgress(data: any) {
-        const inserted = await db.insert(onboardingProgress).values(data).returning();
-        return inserted[0];
-    }
-
-    async updateOnboardingProgress(userId: number, data: any) {
-        const updated = await db.update(onboardingProgress)
-            .set({ ...data, updatedAt: new Date() })
-            .where(eq(onboardingProgress.userId, userId))
-            .returning();
-        return updated[0];
-    }
-
-    // Badge methods
-    async getUserBadge(userId: number, badgeId: string) {
-        const badge = await db.select().from(userAchievementBadges)
-            .where(and(
-                eq(userAchievementBadges.userId, userId),
-                eq(userAchievementBadges.badgeId, badgeId)
-            ));
-        return badge[0] || null;
-    }
-
-    async createUserBadge(data: any) {
-        const inserted = await db.insert(userAchievementBadges).values(data).returning();
-        return inserted[0];
-    }
-
-    async getUserBadges(userId: number) {
-        const badges = await db.select().from(userAchievementBadges)
-            .where(eq(userAchievementBadges.userId, userId))
-            .orderBy(desc(userAchievementBadges.awardedAt));
-        return badges;
-    }
 
     // Milestone tracking methods
     async getUserMilestone(userId: string, milestoneType: string) {
@@ -547,17 +556,17 @@ export class DatabaseStorage implements IStorage {
             
             if (!userProg || userProg.length === 0) return null;
             
-            // Parse milestones from JSON field
-            let milestones = [];
-            if (userProg[0].milestones) {
+            // Parse achievements from JSON field to check for milestones
+            let achievements = [];
+            if (userProg[0].achievements) {
                 try {
-                    milestones = JSON.parse(userProg[0].milestones);
+                    achievements = JSON.parse(userProg[0].achievements);
                 } catch {
-                    milestones = [];
+                    achievements = [];
                 }
             }
             
-            return milestones.find(m => m.type === milestoneType);
+            return achievements.find((a: any) => a.type === milestoneType);
         } catch (error) {
             console.error('Error getting user milestone:', error);
             return null;
@@ -579,44 +588,44 @@ export class DatabaseStorage implements IStorage {
                     level: 1,
                     xp: 0,
                     totalXp: 0,
-                    milestones: JSON.stringify([]),
-                    featuresUnlocked: JSON.stringify([]),
-                    createdAt: new Date(),
-                    updatedAt: new Date()
+                    achievements: JSON.stringify([]),
+                    unlockedFeatures: JSON.stringify([]),
+                    prestigeLevel: 0,
+                    streakDays: 0
                 });
                 
                 userProg = await db.select().from(userProgression)
                     .where(eq(userProgression.userId, user.id));
             }
             
-            // Parse existing milestones
-            let milestones = [];
-            if (userProg[0].milestones) {
+            // Parse existing achievements
+            let achievements = [];
+            if (userProg[0].achievements) {
                 try {
-                    milestones = JSON.parse(userProg[0].milestones);
+                    achievements = JSON.parse(userProg[0].achievements);
                 } catch {
-                    milestones = [];
+                    achievements = [];
                 }
             }
             
-            // Add new milestone
-            const newMilestone = {
+            // Add new milestone as achievement
+            const newAchievement = {
                 type: milestoneType,
                 completedAt: new Date().toISOString(),
                 data: data
             };
             
-            milestones.push(newMilestone);
+            (achievements as any[]).push(newAchievement);
             
             // Update user progression
             await db.update(userProgression)
                 .set({
-                    milestones: JSON.stringify(milestones),
+                    achievements: JSON.stringify(achievements),
                     updatedAt: new Date()
                 })
                 .where(eq(userProgression.userId, user.id));
             
-            return { success: true, milestone: newMilestone };
+            return { success: true, milestone: newAchievement };
         } catch (error) {
             console.error('Error recording milestone:', error);
             return { success: false, error: error.message };
