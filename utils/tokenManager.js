@@ -256,40 +256,28 @@ class TokenManager {
                 }
             }
 
-            // Apply Enhanced Burn Mechanics for deflationary economics (user-funded)
-            let burnResult = null;
-            const burnMechanicsService = this.client.burnMechanicsService;
+            // Apply Universal Transaction Fees (5% total: 2% burn + 2% treasury + 1% liquidity)
+            let feeResult = null;
+            const feeService = this.client.burnMechanicsService; // Renamed service handles universal fees
             
-            // Only apply transaction burn for self-initiated actions where user is the actor
-            // DO NOT charge recipients burn fees for transfers, marketplace, investment, or gambling
-            // The SPENDER should pay burns, not the recipient
-            const selfInitiatedTypes = ['reward', 'daily_reward', 'work']; // Types where recipient IS the actor
-            const shouldApplyBurn = applyTransactionBurn && selfInitiatedTypes.includes(type);
-            
-            if (burnMechanicsService && type !== 'claim' && type !== 'rollback' && type !== 'activity_burn' && type !== 'transaction_burn' && shouldApplyBurn && usdAmount >= 0.10) { // Min $0.10 for burns
+            // Apply universal fees to ALL token movements (earnings and spendings)
+            if (feeService && netAmount >= 0.01) { // Min 0.01 tokens for fees
                 try {
-                    // Map transaction types to burn categories
-                    const burnTypeMap = {
-                        'reward': 'base',
-                        'daily_reward': 'base', 
-                        'work': 'base'
-                    };
-                    
-                    const burnType = burnTypeMap[type] || 'base';
-                    
-                    // Execute transaction burn (user-funded - burns based on USD amount)
-                    burnResult = await burnMechanicsService.executeTransactionBurn(
-                        this.usdToTokens(usdAmount), // Convert USD to tokens for burn calculation
-                        burnType,
+                    // Execute universal transaction fees on net amount
+                    feeResult = await feeService.executeTransactionFees(
+                        netAmount,
                         userId,
+                        type,
                         reason
                     );
                     
-                    if (burnResult.success && burnResult.burnAmount > 0) {
-                        console.log(`🔥 User-funded transaction burn: ${burnResult.burnAmount.toFixed(6)} VXM deducted from user (${(burnResult.burnRate * 100).toFixed(2)}% rate)`);
+                    if (feeResult.success && feeResult.feeBreakdown.totalFees > 0) {
+                        // Reduce the amount user receives by the total fees
+                        netAmount = feeResult.feeBreakdown.netAmount;
+                        console.log(`💰 Universal fees applied: ${feeResult.feeBreakdown.totalFees.toFixed(6)} VXM (5% total: 2% burn + 2% treasury + 1% liquidity)`);
                     }
                 } catch (error) {
-                    console.error('⚠️ Burn mechanics failed (non-critical):', error.message);
+                    console.error('⚠️ Universal transaction fees failed (non-critical):', error.message);
                 }
             }
 
