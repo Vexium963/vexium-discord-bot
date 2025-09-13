@@ -70,3 +70,7 @@ externalPort = 3002
 
 [agent]
 expertMode = true
+
+[deployment]
+deploymentTarget = "vm"
+run = ["node", "watchdog.js"]
