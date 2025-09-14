@@ -321,7 +321,7 @@ class TokenManager {
                     ? `Off-chain accrual: ${netAmount} Vexium tokens ≈ $${usdValue.toFixed(4)} (link wallet to claim on-chain)`
                     : `Successfully added ${netAmount} Vexium tokens ≈ $${usdValue.toFixed(4)}`,
                 explorerUrl: distribution.explorerUrl,
-                burnResult: burnResult // Include burn information for commands to display
+                burnResult: feeResult // Include burn information for commands to display
             };
 
         } catch (error) {
