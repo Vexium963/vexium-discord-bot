@@ -541,15 +541,15 @@ class TokenManager {
                     }
                     
                     // Execute the actual burn (user-funded)
-                    burnResult = await burnMechanicsService.executeTransactionBurn(
+                    burnResult = await burnMechanicsService.executeTransactionFees(
                         amount,
-                        burnType,
                         userId,
+                        burnType,
                         `Spend burn: ${reason}`
                     );
                     
-                    if (burnResult.success && burnResult.burnAmount > 0) {
-                        console.log(`🔥 Spend-side transaction burn: ${burnResult.burnAmount.toFixed(6)} VXM deducted from spender (${(burnResult.burnRate * 100).toFixed(2)}% rate)`);
+                    if (burnResult.success && burnResult.feeBreakdown.burnAmount > 0) {
+                        console.log(`🔥 Spend-side transaction burn: ${burnResult.feeBreakdown.burnAmount.toFixed(6)} VXM deducted from spender (${(burnResult.feeBreakdown.feeRate * 100).toFixed(2)}% rate)`);
                     }
                 } catch (error) {
                     console.error('⚠️ Spend-side burn failed:', error.message);
@@ -624,15 +624,15 @@ class TokenManager {
             const burnMechanicsService = this.client?.burnMechanicsService;
             if (burnMechanicsService) {
                 try {
-                    transactionBurn = await burnMechanicsService.executeTransactionBurn(
+                    transactionBurn = await burnMechanicsService.executeTransactionFees(
                         amount,
-                        transactionType,
                         fromUserId,
+                        transactionType,
                         `Transfer burn: ${reason}`
                     );
                     
-                    if (transactionBurn.success && transactionBurn.burnAmount > 0) {
-                        console.log(`🔥 Transfer transaction burn: ${transactionBurn.burnAmount.toFixed(6)} VXM deducted from sender`);
+                    if (transactionBurn.success && transactionBurn.feeBreakdown.burnAmount > 0) {
+                        console.log(`🔥 Transfer transaction burn: ${transactionBurn.feeBreakdown.burnAmount.toFixed(6)} VXM deducted from sender`);
                     }
                 } catch (error) {
                     console.warn('⚠️ Transaction burn failed (non-critical):', error.message);
