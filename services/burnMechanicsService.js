@@ -287,6 +287,98 @@ class BurnMechanicsService {
         // In production, save to database
         return true;
     }
+    
+    /**
+     * Execute activity-based burn for risk activities (heist, rob, etc.)
+     * @param {string} activityType - Type of activity (heist, rob, etc.)
+     * @param {string} userId - User performing the activity
+     * @param {Object} options - Activity options (target, riskLevel, etc.)
+     * @returns {Object} Activity burn result
+     */
+    async executeActivityBurn(activityType, userId, options = {}) {
+        try {
+            // Activity burn rates based on risk level
+            const activityBurnRates = {
+                heist: { 
+                    high: { baseFee: 5.0, burnUsd: 0.10 },    // $0.10 burn fee
+                    medium: { baseFee: 3.0, burnUsd: 0.05 },  // $0.05 burn fee
+                    low: { baseFee: 1.0, burnUsd: 0.02 }      // $0.02 burn fee
+                },
+                rob: {
+                    high: { baseFee: 3.0, burnUsd: 0.05 },    // $0.05 burn fee
+                    medium: { baseFee: 2.0, burnUsd: 0.03 },  // $0.03 burn fee
+                    low: { baseFee: 1.0, burnUsd: 0.02 }      // $0.02 burn fee
+                },
+                launder: {
+                    high: { baseFee: 4.0, burnUsd: 0.08 },    // $0.08 burn fee
+                    medium: { baseFee: 2.5, burnUsd: 0.04 },  // $0.04 burn fee
+                    low: { baseFee: 1.5, burnUsd: 0.025 }     // $0.025 burn fee
+                }
+            };
+            
+            const riskLevel = options.riskLevel || 'medium';
+            const activity = activityBurnRates[activityType] || activityBurnRates.rob;
+            const burnConfig = activity[riskLevel] || activity.medium;
+            
+            // Calculate burn amount in tokens based on current price
+            const currentPrice = this.client.priceService?.getCurrentPrice() || 0.001;
+            const burnAmount = burnConfig.burnUsd / currentPrice;
+            
+            // Get user's current balance
+            const tokenManager = this.client.tokenManager;
+            const userBalance = await tokenManager.getBalance(userId);
+            
+            if (!userBalance.success || userBalance.balance < burnAmount) {
+                return {
+                    success: false,
+                    error: 'Insufficient balance for activity burn fee',
+                    burnAmount: burnAmount,
+                    burnUsd: burnConfig.burnUsd,
+                    requiredBalance: burnAmount,
+                    userBalance: userBalance.balance || 0
+                };
+            }
+            
+            // Execute the burn by deducting from user's balance
+            const deductResult = await tokenManager.removeTokens(
+                userId, 
+                burnAmount, 
+                `${activityType} activity burn fee`
+            );
+            
+            if (!deductResult.success) {
+                return {
+                    success: false,
+                    error: deductResult.error || 'Failed to deduct burn fee',
+                    burnAmount: burnAmount,
+                    burnUsd: burnConfig.burnUsd
+                };
+            }
+            
+            // Track the burned tokens in statistics
+            this.feeStats.totalBurned += burnAmount;
+            this.feeStats.transactionCount += 1;
+            
+            return {
+                success: true,
+                burnAmount: burnAmount,
+                burnUsd: burnConfig.burnUsd,
+                activityType: activityType,
+                riskLevel: riskLevel,
+                userBalance: deductResult.newBalance || (userBalance.balance - burnAmount),
+                message: `Activity burn executed: ${burnAmount.toFixed(6)} VXM ($${burnConfig.burnUsd}) for ${activityType}`
+            };
+            
+        } catch (error) {
+            console.error(`⚠️ Activity burn failed for ${activityType}:`, error.message);
+            return {
+                success: false,
+                error: error.message,
+                burnAmount: 0,
+                burnUsd: 0
+            };
+        }
+    }
 }
 
 module.exports = BurnMechanicsService;
