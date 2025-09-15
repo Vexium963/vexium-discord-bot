@@ -69,6 +69,17 @@ module.exports = {
                             PermissionFlagsBits.ReadMessageHistory,
                         ],
                     },
+                    {
+                        id: interaction.client.user.id, // Bot permissions
+                        allow: [
+                            PermissionFlagsBits.ViewChannel,
+                            PermissionFlagsBits.SendMessages,
+                            PermissionFlagsBits.ReadMessageHistory,
+                            PermissionFlagsBits.EmbedLinks,
+                            PermissionFlagsBits.UseExternalEmojis,
+                            PermissionFlagsBits.AddReactions
+                        ],
+                    },
                 ],
             });
 
@@ -102,6 +113,36 @@ module.exports = {
                         .setEmoji('🚀')
                 );
 
+            // Check if bot has necessary permissions in the ticket channel
+            const botMember = await interaction.guild.members.fetch(interaction.client.user.id);
+            const permissions = ticketChannel.permissionsFor(botMember);
+            
+            const requiredPermissions = [
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.EmbedLinks
+            ];
+            
+            const missingPermissions = requiredPermissions.filter(perm => !permissions.has(perm));
+            
+            if (missingPermissions.length > 0) {
+                // Try to fix permissions automatically
+                try {
+                    await ticketChannel.permissionOverwrites.edit(interaction.client.user.id, {
+                        ViewChannel: true,
+                        SendMessages: true,
+                        ReadMessageHistory: true,
+                        EmbedLinks: true,
+                        UseExternalEmojis: true,
+                        AddReactions: true
+                    });
+                    console.log(`🔧 Fixed bot permissions for ticket channel ${ticketChannel.id}`);
+                } catch (permError) {
+                    console.error(`❌ Failed to fix permissions for ticket channel ${ticketChannel.id}:`, permError);
+                    throw new Error(`Bot lacks permissions in ticket channel (${ticketChannel.id}). Please check bot permissions.`);
+                }
+            }
+            
             // Send welcome message to ticket channel
             await ticketChannel.send({ 
                 content: `<@${interaction.user.id}>`, 
@@ -117,8 +158,20 @@ module.exports = {
 
         } catch (error) {
             console.error('Error creating verification ticket:', error);
+            
+            // Provide specific feedback based on error type
+            let errorMessage = '❌ There was an error creating your verification ticket.';
+            
+            if (error.message.includes('permission')) {
+                errorMessage += ' The bot lacks necessary permissions. Please contact an administrator to check bot permissions in this server.';
+            } else if (error.code === 50001) {
+                errorMessage += ' Permission error occurred. Please ensure the bot has proper permissions.';
+            } else {
+                errorMessage += ' Please try again or contact an administrator.';
+            }
+            
             await SafeInteractionHandler.safeReply(interaction, {
-                content: '❌ There was an error creating your verification ticket. Please try again or contact an administrator.',
+                content: errorMessage,
                 flags: 64
             });
         }
