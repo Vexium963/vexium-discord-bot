@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const { storage } = require('../server/storage');
 const { rateLimiter } = require('../utils/security');
 
@@ -1270,7 +1270,7 @@ async function handleTicketMessage(message, ticket) {
         if (ticket.userId === message.author.id) return;
         
         // If this is a staff member responding, mark them as assigned
-        if (message.member && message.member.permissions.has('MANAGE_CHANNELS')) {
+        if (message.member && message.member.permissions.has(PermissionFlagsBits.ManageChannels)) {
             try {
                 await storage.updateTicket(message.channel.id, {
                     staffId: message.author.id
