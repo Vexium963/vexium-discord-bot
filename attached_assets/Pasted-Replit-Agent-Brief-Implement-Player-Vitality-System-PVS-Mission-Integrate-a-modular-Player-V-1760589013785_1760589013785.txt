@@ -1,0 +1,60 @@
+Replit Agent Brief — Implement “Player Vitality System (PVS)”
+
+Mission
+
+Integrate a modular Player Vitality System into the existing Discord bot codebase, with persistent storage, scheduled decay, economy routing, and immersive embeds. Ship production-ready code with tests, docs, and a staged rollout.
+
+⸻
+
+Guardrails (follow strictly)
+	•	No breaking changes to existing commands or economy. All new features are additive and behind config flags.
+	•	Config-driven: all rates/thresholds in /config/vitality.config.js.
+	•	Database-safe: support current store (JSON) + ready path for PostgreSQL (via a DAL). No raw SQL in command files.
+	•	Idempotent schedulers (lock per user). No double-decay.
+	•	Economy routing must respect current tax pipeline (Treasury 2% • Burn 2% • LP 1% • Staking 1%) via existing utilities.
+	•	Feature flag: ENABLE_VITALITY=true in .env; system fully bypasses if disabled.
+
+⸻
+
+Deliverables
+	1.	Code
+	•	/utils/vitality/ (new folder)
+	•	VitalityService.js (reads/writes user vitals, computes VI & status)
+	•	VitalityScheduler.js (cron/interval decay; per-user lock; backoff)
+	•	VitalityEffects.js (status thresholds → gameplay effects)
+	•	VitalityEconomy.js (consumables & service payments → route taxes)
+	•	VitalityValidators.js (all input validation in one place)
+	•	index.js re-exports
+	•	/config/vitality.config.js (all tunables; see values below)
+	•	/commands/vitality/ (new)
+	•	eat.js, drink.js, sleep.js, clean.js, relax.js
+	•	vitals.js (view panel)
+	•	hospital.js (revival flow)
+	•	insurance.js (buy/renew insurance)
+	•	/commands/banking/ (augment)
+	•	add penalty & insurance auto-debit hooks
+	•	/events/interactionCreate.js
+	•	wire slash commands, component handlers (buttons/selects)
+	•	/docs/PVS.md (feature doc, admin ops, tuning guide)
+	•	/tests/vitality/*.test.js (unit + integration)
+	2.	Migrations
+	•	Add vitals object to user profile; unobtrusive default.
+	•	For JSON store: extend User.js model with defaults.
+	•	For PG (if enabled): add migration stub database/migrations/XXXX_add_vitals.sql (nullable, defaults).
+	3.	UX
+	•	Rich embed panels with progress bars (Hunger/Thirst/Sleep/Hygiene/Mental), color-coded status.
+	•	Button sets:
+	•	On /vitals: Eat, Drink, Sleep, Clean, Relax, Hospital
+	•	On /hospital: NPC revive, Player revive, Buy insurance
+	•	Error messages plain, helpful, and rate-limited.
+	4.	QA
+	•	Jest tests: service logic, decay math, status transitions, insurance discounts, hospital costs, economy routing.
+	•	Smoke test script: seed 10 users, simulate 48h.
+	5.	Rollout
+	•	Ship feature behind ENABLE_VITALITY.
+	•	Dry-run mode: VITALITY_DRY_RUN=true logs would-change without writes.
+	•	Admin toggle: /admin vitality on|off (Admin ID gated).
+
+⸻
+
+Data Model (add to User profile)

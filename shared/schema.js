@@ -38,6 +38,8 @@ const profiles = pgTable('profiles', {
   location: text('location'),
   biography: text('biography'),
   profilePicture: text('profile_picture'),
+  // Player Vitality System (PVS) - stored as JSONB for flexibility
+  vitals: text('vitals'), // JSON string storing vitality data
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });

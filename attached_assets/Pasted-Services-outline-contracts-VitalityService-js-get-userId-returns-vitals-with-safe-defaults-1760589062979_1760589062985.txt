@@ -1,0 +1,91 @@
+Services (outline & contracts)
+
+VitalityService.js
+	•	get(userId): returns vitals with safe defaults.
+	•	decay(userId, {activity}): applies time-based decay once per tick; stores lastDecayAt.
+	•	applyDelta(userId, deltaObj): clamp 0–100, recompute VI & status.
+	•	computeStatus(VI): map to thresholds; return effects.
+	•	ensureAlive(userId): if VI ≤ 0 → set status Coma, stamp comaAt.
+
+VitalityScheduler.js
+	•	Runs every 30 min (node-cron). For each active user:
+	•	Acquire lock vitality:decay:${userId} (Redis if available; fallback in-mem for single instance).
+	•	Call VitalityService.decay().
+	•	If status transitions, emit log + optional DM (rate-limited).
+	•	Dry-run support (env).
+
+VitalityEconomy.js
+	•	purchase(userId, itemKey): peg-aware price (USD→VEX), call global economy chargeAndRouteTaxes(), then applyDelta.
+	•	hospitalReviveNPC(user): compute cost = base + wealthScale, apply insurance copay if applicable, route taxes, reset vitals to safe baseline, apply credit penalty, set cooldown.
+	•	hospitalRevivePlayer(user, doctorUser, price): validate doctor license/NFT, transfer VEX P2P, small treasury skim (2%), set vitals baseline.
+
+VitalityEffects.js
+	•	Export effect helpers: blockIf(status, featureKey), rewardMultiplier(status), xpMultiplier(status), applyDailyPenaltyIfNeeded().
+
+VitalityValidators.js
+	•	Centralize all input checks (amounts > 0, cooldowns, insured status, etc.), reusable by commands.
+
+⸻
+
+Commands (slash)
+	•	/vitals → show panel embed (bars, status, buttons)
+	•	/eat [item] → FOOD_MEAL by default
+	•	/drink [item]
+	•	/sleep [hours] → uses REST_6H or home/hotel context if exists
+	•	/clean → shower/spa
+	•	/relax → meditation/music
+	•	/hospital → menu: NPC revive, Player revive, Buy insurance, Renew insurance
+
+Buttons/flows:
+	•	On /vitals embed: Eat, Drink, Sleep, Clean, Relax, Hospital
+	•	On /hospital: buttons for revive types; modal for player-doctor price
+	•	All embeds use the bot’s existing style helpers (consistent theme).
+
+⸻
+
+Economy & Banking hooks
+	•	All vitality purchases route taxes through the existing economy util (do not re-implement tax logic).
+	•	Banking:
+	•	If NearDeath, assess small “daily penalty tax” (config-driven) debited from bank on next login (grace on zero balance).
+	•	Insurance billing: monthly auto-debit from bank; if funds < premium, mark lapsed.
+
+⸻
+
+Tests (Jest)
+
+Create /tests/vitality/:
+	•	service.decay.test.js: decay math over time, clamps.
+	•	status.effects.test.js: status thresholds & multipliers.
+	•	economy.routing.test.js: peg price → tax splits → net deltas.
+	•	hospital.flows.test.js: NPC vs player revive, insurance copay.
+	•	scheduler.idempotency.test.js: lock prevents double-apply.
+
+⸻
+
+Staged rollout
+	1.	Ship code behind ENABLE_VITALITY=false.
+	2.	Turn on VITALITY_DRY_RUN=true for 24h on staging; log proposed changes only.
+	3.	Enable on a pilot guild (env GUILD_ID) with only /vitals & /eat|drink|sleep|clean|relax.
+	4.	Enable /hospital + insurance after 48h once no regressions.
+	5.	Document admin ops in /docs/PVS.md.
+
+⸻
+
+Acceptance Criteria (must pass)
+	•	✅ With vitality disabled, bot behavior unchanged.
+	•	✅ Enabling vitality shows /vitals and allows recoveries; no crashes on high concurrency.
+	•	✅ Decay runs every 30m, exactly once per user per tick.
+	•	✅ Purchasing items adjusts vitals correctly, routes economy taxes via existing pipeline.
+	•	✅ Coma → hospital revive works; insurance reduces cost; cooldown enforced.
+	•	✅ All new commands have helpful error messages and rate limits.
+	•	✅ Tests: ≥ 90% coverage on utils/vitality/*.
+	•	✅ Docs updated (/docs/PVS.md) with tuning instructions for staff.
+
+⸻
+
+Implementation order (do not deviate)
+	1.	Config + data model defaults → 2) VitalityService → 3) Economy wiring → 4) Commands & embeds → 5) Scheduler + locks → 6) Tests → 7) Docs → 8) Staged rollout flags.
+
+⸻
+
+If anything in the repo blocks this plan (file paths, utility names), adapt non-breaking and note the delta in /docs/PVS.md. Otherwise, implement exactly as specified.

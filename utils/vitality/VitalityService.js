@@ -1,0 +1,274 @@
+/**
+ * VitalityService - Core service for managing user vitality data
+ * Handles reads/writes, decay calculations, VI computation, and status determination
+ */
+
+const { storage } = require('../../server/storage');
+const vitalityConfig = require('../../config/vitality.config');
+
+class VitalityService {
+  constructor() {
+    this.config = vitalityConfig;
+  }
+
+  /**
+   * Get user vitals with safe defaults
+   * @param {number} userId - Internal user ID
+   * @returns {Promise<Object>} Vitals object
+   */
+  async get(userId) {
+    try {
+      const profile = await storage.getProfile(userId);
+      
+      if (!profile || !profile.vitals) {
+        return { ...this.config.defaults };
+      }
+
+      // Parse stored JSON vitals
+      const vitals = typeof profile.vitals === 'string' 
+        ? JSON.parse(profile.vitals) 
+        : profile.vitals;
+
+      // Ensure all fields exist with defaults
+      return {
+        ...this.config.defaults,
+        ...vitals
+      };
+    } catch (error) {
+      console.error('Error getting vitals:', error);
+      return { ...this.config.defaults };
+    }
+  }
+
+  /**
+   * Apply time-based decay to vitals
+   * @param {number} userId - Internal user ID
+   * @param {Object} options - Decay options
+   * @param {string} options.activity - 'active' or 'idle'
+   * @returns {Promise<Object>} Updated vitals
+   */
+  async decay(userId, { activity = 'idle' } = {}) {
+    if (!this.config.enabled) return null;
+
+    try {
+      const vitals = await this.get(userId);
+      const now = new Date();
+      const lastDecay = vitals.lastDecayAt ? new Date(vitals.lastDecayAt) : now;
+      
+      // Calculate hours since last decay
+      const hoursSinceDecay = (now - lastDecay) / (1000 * 60 * 60);
+      
+      if (hoursSinceDecay < 0.5) {
+        // Less than 30 minutes, skip decay
+        return vitals;
+      }
+
+      // Apply decay based on activity
+      const decayRates = this.config.decay;
+      const isActive = activity === 'active';
+
+      const newVitals = {
+        ...vitals,
+        hunger: Math.max(0, vitals.hunger - (hoursSinceDecay * (isActive ? decayRates.hunger.active : decayRates.hunger.idle))),
+        thirst: Math.max(0, vitals.thirst - (hoursSinceDecay * (isActive ? decayRates.thirst.active : decayRates.thirst.idle))),
+        hygiene: Math.max(0, vitals.hygiene - (hoursSinceDecay * decayRates.hygiene.any)),
+        mental: Math.max(0, vitals.mental - (hoursSinceDecay * decayRates.mental.any)),
+        lastDecayAt: now.toISOString()
+      };
+
+      // Sleep decay (only after awake threshold)
+      const hoursAwake = vitals.lastSleepAt 
+        ? (now - new Date(vitals.lastSleepAt)) / (1000 * 60 * 60)
+        : 0;
+      
+      if (hoursAwake > decayRates.sleep.awakeOverHours) {
+        newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+      }
+
+      // Compute new status
+      const vi = this.computeVI(newVitals);
+      const status = this.computeStatus(vi);
+      newVitals.status = status.label;
+
+      // Check for coma
+      if (vi === 0 && vitals.status !== 'Coma') {
+        newVitals.status = 'Coma';
+        newVitals.comaAt = now.toISOString();
+      }
+
+      // Save if not dry-run
+      if (!this.config.dryRun) {
+        await this.save(userId, newVitals);
+      } else {
+        console.log(`[DRY-RUN] Would update vitals for user ${userId}:`, newVitals);
+      }
+
+      return newVitals;
+    } catch (error) {
+      console.error('Error applying decay:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Apply delta changes to vitals
+   * @param {number} userId - Internal user ID
+   * @param {Object} deltaObj - Changes to apply (e.g., {hunger: 30, sleep: -10})
+   * @returns {Promise<Object>} Updated vitals
+   */
+  async applyDelta(userId, deltaObj) {
+    if (!this.config.enabled) return null;
+
+    try {
+      const vitals = await this.get(userId);
+      const newVitals = { ...vitals };
+
+      // Apply each delta and clamp to 0-100
+      for (const [key, value] of Object.entries(deltaObj)) {
+        if (['hunger', 'thirst', 'sleep', 'hygiene', 'mental'].includes(key)) {
+          newVitals[key] = Math.max(0, Math.min(100, (newVitals[key] || 0) + value));
+        }
+      }
+
+      // Update last activity timestamp
+      newVitals.lastActivityAt = new Date().toISOString();
+
+      // Recompute VI and status
+      const vi = this.computeVI(newVitals);
+      const status = this.computeStatus(vi);
+      newVitals.status = status.label;
+
+      // Reset coma if VI > 0
+      if (vi > 0 && newVitals.comaAt) {
+        newVitals.comaAt = null;
+      }
+
+      // Save if not dry-run
+      if (!this.config.dryRun) {
+        await this.save(userId, newVitals);
+      }
+
+      return newVitals;
+    } catch (error) {
+      console.error('Error applying delta:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Compute Vital Integrity (VI) - average of all vitals
+   * @param {Object} vitals - Vitals object
+   * @returns {number} VI score (0-100)
+   */
+  computeVI(vitals) {
+    const { hunger, thirst, sleep, hygiene, mental } = vitals;
+    const vi = (hunger + thirst + sleep + hygiene + mental) / 5;
+    return Math.round(vi);
+  }
+
+  /**
+   * Compute status based on VI
+   * @param {number} vi - Vital Integrity score
+   * @returns {Object} Status object with label, color, and effects
+   */
+  computeStatus(vi) {
+    if (vi === 0) {
+      return {
+        label: 'Coma',
+        color: '#000000',
+        effects: {
+          rewardMult: 0,
+          xpMult: 0,
+          block: ['all']
+        }
+      };
+    }
+
+    // Find matching threshold
+    for (const threshold of this.config.thresholds) {
+      if (vi >= threshold.min) {
+        return {
+          label: threshold.label,
+          color: threshold.color,
+          effects: threshold.effects
+        };
+      }
+    }
+
+    // Fallback
+    return this.config.thresholds[this.config.thresholds.length - 1];
+  }
+
+  /**
+   * Ensure user is alive (not in coma)
+   * @param {number} userId - Internal user ID
+   * @returns {Promise<boolean>} True if alive, false if in coma
+   */
+  async ensureAlive(userId) {
+    const vitals = await this.get(userId);
+    const vi = this.computeVI(vitals);
+    
+    if (vi === 0 && vitals.status !== 'Coma') {
+      // Set to coma
+      vitals.status = 'Coma';
+      vitals.comaAt = new Date().toISOString();
+      await this.save(userId, vitals);
+      return false;
+    }
+
+    return vitals.status !== 'Coma';
+  }
+
+  /**
+   * Save vitals to database
+   * @param {number} userId - Internal user ID
+   * @param {Object} vitals - Vitals object to save
+   */
+  async save(userId, vitals) {
+    try {
+      const vitalsJSON = JSON.stringify(vitals);
+      await storage.updateProfile(userId, { vitals: vitalsJSON });
+    } catch (error) {
+      console.error('Error saving vitals:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check if user needs activity update
+   * @param {Object} vitals - Vitals object
+   * @returns {string} 'active' or 'idle'
+   */
+  getActivityStatus(vitals) {
+    if (!vitals.lastActivityAt) return 'idle';
+    
+    const now = new Date();
+    const lastActivity = new Date(vitals.lastActivityAt);
+    const minutesSinceActivity = (now - lastActivity) / (1000 * 60);
+    
+    return minutesSinceActivity < this.config.activityThresholdMinutes ? 'active' : 'idle';
+  }
+
+  /**
+   * Get progress bar for a vital stat
+   * @param {number} value - Vital value (0-100)
+   * @param {number} max - Max value (default 100)
+   * @returns {string} Progress bar string
+   */
+  getProgressBar(value, max = 100) {
+    const percentage = Math.max(0, Math.min(100, (value / max) * 100));
+    const filled = Math.round(percentage / 10);
+    const empty = 10 - filled;
+    
+    const bar = '█'.repeat(filled) + '░'.repeat(empty);
+    
+    // Color based on percentage
+    if (percentage >= 80) return `🟢 ${bar} ${value}%`;
+    if (percentage >= 60) return `🟡 ${bar} ${value}%`;
+    if (percentage >= 40) return `🟠 ${bar} ${value}%`;
+    if (percentage >= 20) return `🔴 ${bar} ${value}%`;
+    return `⚫ ${bar} ${value}%`;
+  }
+}
+
+module.exports = new VitalityService();
