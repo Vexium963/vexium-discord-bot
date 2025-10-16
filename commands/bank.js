@@ -11,8 +11,8 @@ module.exports = {
         .setDescription('Manage your Vexium bank account and view banking information')
         .addSubcommand(subcommand =>
             subcommand
-                .setName('status')
-                .setDescription('View your complete banking status and deposit information'))
+                .setName('transactions')
+                .setDescription('View your transaction history and previous purchases'))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('calculate')
@@ -50,12 +50,12 @@ module.exports = {
                 .setDescription('View your full account overview')),
 
     async execute(interaction) {
-        const subcommand = interaction.options.getSubcommand(false) || 'status';
+        const subcommand = interaction.options.getSubcommand(false) || 'acc';
         
         try {
             switch (subcommand) {
-                case 'status':
-                    await handleBankStatus(interaction);
+                case 'transactions':
+                    await handleTransactionHistory(interaction);
                     break;
                 case 'calculate':
                     await handleCalculateInterest(interaction);
@@ -112,10 +112,10 @@ module.exports = {
     },
 };
 
-async function handleBankStatus(interaction) {
+async function handleTransactionHistory(interaction) {
     const userId = interaction.user.id;
     
-    // Ensure user exists and has banking account
+    // Ensure user exists
     let user = await storage.getUserByDiscordId(userId);
     if (!user) {
         user = await storage.createUser({
@@ -126,82 +126,104 @@ async function handleBankStatus(interaction) {
         });
     }
 
-    let bankAccount = await storage.getBankingAccount(user.id);
-    if (!bankAccount) {
-        const accountNumber = `VXM${Date.now().toString().slice(-8)}`;
-        bankAccount = await storage.createBankingAccount({
-            userId: user.id,
-            accountNumber,
-            balance: '0',
-            interestRate: '0.05',
-            creditScore: 600
-        });
-    }
-
-    const totalBankBalance = parseFloat(bankAccount.balance || 0);
-    const creditScore = bankAccount.creditScore || 600;
+    // Get user's transaction history (last 15 transactions)
+    const transactions = await storage.getUserTransactions(user.id, 15);
     
     const embed = new EmbedBuilder()
-        .setTitle('🏦 Vexium Bank Account')
-        .setDescription(`Complete banking overview for ${interaction.user.username}`)
-        .addFields([
-            {
-                name: '💰 Account Summary',
-                value: `**Total Bank Balance:** ${EMOJIS.VEX} ${totalBankBalance.toLocaleString()} VXM\n` +
-                       `**Account Number:** ${bankAccount.accountNumber}\n` +
-                       `**Account Status:** ${getAccountStatus(totalBankBalance)}\n` +
-                       `**Credit Score:** ${creditScore}/850`,
-                inline: true
-            },
-            {
-                name: '📊 Banking Statistics',
-                value: `**Daily Interest:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.000137).toLocaleString()} VXM\n` +
-                       `**Monthly Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.0041).toLocaleString()} VXM\n` +
-                       `**Annual Projection:** ~${EMOJIS.VEX} ${Math.floor(totalBankBalance * 0.05).toLocaleString()} VXM`,
-                inline: true
-            }
-        ])
+        .setTitle('📊 Transaction History')
+        .setDescription(`Recent transactions and purchases for ${interaction.user.username}`)
         .setColor(COLORS.VEX_BLUE)
-        .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
+        .setThumbnail('https://cdn-icons-png.flaticon.com/512/2697/2697432.png')
         .setTimestamp();
     
-    if (totalBankBalance === 0) {
+    if (!transactions || transactions.length === 0) {
         embed.addFields([{
-            name: '💡 Get Started with Banking',
-            value: '• Use `,dep all` to deposit your wallet tokens and start earning interest\n• Choose longer terms for higher rates\n• Your funds are secure and guaranteed\n• Interest compounds daily for maximum growth',
+            name: '📭 No Transactions Yet',
+            value: 'You haven\'t made any transactions yet. Start by:\n• Claiming your daily rewards with `/daily`\n• Depositing funds with `/deposit`\n• Making purchases in the marketplace\n• Investing or staking tokens',
             inline: false
         }]);
     } else {
+        // Group transactions by type
+        const transactionsByType = {
+            deposit: [],
+            withdrawal: [],
+            purchase: [],
+            sale: [],
+            loan: [],
+            investment: [],
+            reward: [],
+            transfer: [],
+            other: []
+        };
+
+        transactions.forEach(tx => {
+            const type = tx.type?.toLowerCase() || 'other';
+            if (transactionsByType[type]) {
+                transactionsByType[type].push(tx);
+            } else {
+                transactionsByType.other.push(tx);
+            }
+        });
+
+        // Display recent transactions (last 10)
+        const recentTransactions = transactions.slice(0, 10);
+        let transactionsList = '';
+        
+        recentTransactions.forEach((tx, index) => {
+            const amount = parseFloat(tx.amount || 0);
+            const emoji = getTransactionEmoji(tx.type);
+            const direction = tx.fromUserId === user.id ? '↗️' : '↘️';
+            const amountDisplay = tx.fromUserId === user.id ? `-${amount.toLocaleString()}` : `+${amount.toLocaleString()}`;
+            const description = tx.description || tx.type || 'Transaction';
+            const date = new Date(tx.timestamp).toLocaleDateString();
+            
+            transactionsList += `${emoji} ${direction} **${amountDisplay}** VXM - ${description}\n`;
+            transactionsList += `   *${date}* • ${tx.status || 'completed'}\n`;
+        });
+
         embed.addFields([{
-            name: '🎯 Banking Features',
-            value: '• **5% Annual Interest:** Earn passive income on your deposits\n• **Secure Storage:** Protected from theft and loss\n• **Instant Access:** Withdraw anytime with `,withdraw` command\n• **Credit Building:** Higher balances improve your credit score',
+            name: '📋 Recent Transactions',
+            value: transactionsList || 'No recent transactions',
             inline: false
+        }]);
+
+        // Transaction summary
+        const deposits = transactionsByType.deposit.length;
+        const purchases = transactionsByType.purchase.length;
+        const investments = transactionsByType.investment.length;
+        
+        embed.addFields([{
+            name: '📊 Transaction Summary',
+            value: `**Total Transactions:** ${transactions.length}\n` +
+                   `**Deposits:** ${deposits}\n` +
+                   `**Purchases:** ${purchases}\n` +
+                   `**Investments:** ${investments}`,
+            inline: true
         }]);
     }
     
-    // Add quick action buttons
-    const actionButtons = new ActionRowBuilder()
-        .addComponents(
-            new ButtonBuilder()
-                .setCustomId('bank_deposit')
-                .setLabel('Deposit Tokens')
-                .setStyle(ButtonStyle.Success)
-                .setEmoji('💰'),
-            new ButtonBuilder()
-                .setCustomId('bank_withdraw')
-                .setLabel('Withdraw Funds')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('🏦'),
-            new ButtonBuilder()
-                .setCustomId('bank_calculator')
-                .setLabel('Interest Calculator')
-                .setStyle(ButtonStyle.Secondary)
-                .setEmoji('🧮')
-        );
+    embed.setFooter({ text: 'Showing last 15 transactions • Use /bank acc for account overview' });
     
-    embed.setFooter({ text: 'Use ,dep and ,withdraw commands or the buttons below for quick actions' });
-    
-    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed], components: [actionButtons] });
+    await SafeInteractionHandler.safeReply(interaction, { embeds: [embed] });
+}
+
+function getTransactionEmoji(type) {
+    const emojiMap = {
+        deposit: '💰',
+        withdrawal: '🏦',
+        purchase: '🛒',
+        sale: '💵',
+        loan: '💸',
+        investment: '📈',
+        reward: '🎁',
+        transfer: '↔️',
+        daily: '🎁',
+        work: '💼',
+        heist: '🎯',
+        rob: '😈',
+        interest: '📊'
+    };
+    return emojiMap[type?.toLowerCase()] || '💳';
 }
 
 async function handleCalculateInterest(interaction) {
