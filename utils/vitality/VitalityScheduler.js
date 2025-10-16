@@ -72,6 +72,7 @@ class VitalityScheduler {
 
   /**
    * Run a single decay cycle for all users
+   * Note: Currently uses on-demand decay (when users interact) for efficiency
    */
   async runDecayCycle() {
     if (!this.config.enabled) return;
@@ -79,16 +80,15 @@ class VitalityScheduler {
     const startTime = Date.now();
     this.lastRunTime = new Date().toISOString();
 
-    console.log(`🔄 [VitalityScheduler] Starting decay cycle...`);
+    console.log(`🔄 [VitalityScheduler] Decay handled on-demand (per interaction)`);
 
     try {
-      // Get all users
-      const users = await storage.getAllUsers();
+      // On-demand decay approach: vitals decay when users interact with commands
+      // This is more efficient than processing all users periodically
+      // The VitalityService.get() and VitalityService.decay() methods handle this automatically
       
-      if (!users || users.length === 0) {
-        console.log('⏭️ [VitalityScheduler] No users to process');
-        return;
-      }
+      console.log('✅ [VitalityScheduler] On-demand decay system active');
+      return;
 
       let processedCount = 0;
       let errorCount = 0;

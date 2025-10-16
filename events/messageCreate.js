@@ -91,8 +91,8 @@ async function checkUserAccess(userId, commandName) {
             'reset-onboarding': 5
         };
         
-        // Always allow wallet linking and profile commands (including deletion)
-        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile', 'purge'];
+        // Always allow wallet linking, profile, and vitality commands (core features)
+        const alwaysAllowedAfterProfile = ['linkwallet', 'unlinkwallet', 'walletbalance', 'profile', 'purge', 'vitals', 'hospital'];
         if (alwaysAllowedAfterProfile.includes(commandName)) {
             return { allowed: true };
         }

@@ -4,10 +4,10 @@
  */
 
 module.exports = {
-  // Feature flag - disable entire system if false
-  enabled: process.env.ENABLE_VITALITY === 'true',
+  // Vitality system is now a permanent core feature
+  enabled: true,
   
-  // Dry-run mode - logs changes without writing to database
+  // Dry-run mode - logs changes without writing to database (for testing only)
   dryRun: process.env.VITALITY_DRY_RUN === 'true',
 
   // Decay rates (per real-time hour)
