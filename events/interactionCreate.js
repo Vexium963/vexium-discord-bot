@@ -2395,6 +2395,15 @@ async function handleSelectMenu(interaction) {
             return;
         }
         
+        // Handle vitality shop selection
+        if (customId === 'vitals_shop_select') {
+            const vitalsCommand = interaction.client.commands.get('vitals');
+            if (vitalsCommand && vitalsCommand.handleSelectMenuInteraction) {
+                await vitalsCommand.handleSelectMenuInteraction(interaction);
+                return;
+            }
+        }
+        
         // Default response for unknown select menus
         const { MessageFlags } = require('discord.js');
         await interaction.reply({

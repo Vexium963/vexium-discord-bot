@@ -189,6 +189,21 @@ async function initializeServices() {
     const BurnMechanicsService = require('./services/burnMechanicsService');
     client.burnMechanicsService = await safeInit('Enhanced Burn Mechanics Service', () => new BurnMechanicsService(client));
     
+    // Initialize Player Vitality System (PVS)
+    const { VitalityEconomy, VitalityScheduler } = require('./utils/vitality');
+    const vitalityConfig = require('./config/vitality.config');
+    if (vitalityConfig.enabled) {
+        await safeInit('Vitality Economy', async () => {
+            await VitalityEconomy.initialize(client);
+            return VitalityEconomy;
+        });
+        
+        // Start vitality scheduler for automated decay
+        VitalityScheduler.start();
+    } else {
+        console.log('🔒 Player Vitality System disabled (ENABLE_VITALITY=false)');
+    }
+    
     // Initialize Sound Effects System
     const SoundEffects = require('./utils/soundEffects');
     client.soundEffects = await safeInit('Sound Effects', () => new SoundEffects());
