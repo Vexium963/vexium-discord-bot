@@ -620,6 +620,7 @@ async function executeInsurancePurchase(interaction) {
             });
         }
 
+        const userId = user.id;
         const result = await VitalityEconomy.purchaseInsurance(userId);
 
         if (!result.success) {

@@ -13,22 +13,23 @@ module.exports = {
   // Decay rates (per real-time hour)
   decay: {
     hunger: { 
-      active: 5,  // Active users (recent command usage)
-      idle: 2     // Idle users
+      active: 1.04,  // 25% per day
+      idle: 1.04     // Same rate for idle
     },
     thirst: { 
-      active: 7, 
-      idle: 4 
+      active: 2.08,  // 50% per day
+      idle: 2.08 
     },
     sleep: { 
-      awakeOverHours: 10, // Decay starts after this many hours awake
-      perHour: 5 
+      awakeOverHours: 0, // Decay always (35% per day)
+      perHour: 1.46,
+      regenPerHourOffline: 5  // 5% per hour when offline with home/apartment
     },
     hygiene: { 
-      any: 2  // Constant decay regardless of activity
+      any: 0.42  // 10% per day
     },
     mental: { 
-      any: 3  // Constant decay regardless of activity
+      any: 0.12  // 20% per week (168 hours)
     }
   },
 

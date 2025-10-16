@@ -76,13 +76,21 @@ class VitalityService {
         lastDecayAt: now.toISOString()
       };
 
-      // Sleep decay (only after awake threshold)
-      const hoursAwake = vitals.lastSleepAt 
-        ? (now - new Date(vitals.lastSleepAt)) / (1000 * 60 * 60)
-        : 0;
+      // Sleep handling: regenerate if offline with home, otherwise decay
+      const ownsHome = await this.checkOwnsHome(userId);
       
-      if (hoursAwake > decayRates.sleep.awakeOverHours) {
-        newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+      if (!isActive && ownsHome && decayRates.sleep.regenPerHourOffline) {
+        // Regenerate sleep when offline and owns home/apartment
+        newVitals.sleep = Math.min(100, vitals.sleep + (hoursSinceDecay * decayRates.sleep.regenPerHourOffline));
+      } else {
+        // Normal sleep decay
+        const hoursAwake = vitals.lastSleepAt 
+          ? (now - new Date(vitals.lastSleepAt)) / (1000 * 60 * 60)
+          : 0;
+        
+        if (hoursAwake > decayRates.sleep.awakeOverHours) {
+          newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+        }
       }
 
       // Compute new status
@@ -231,6 +239,28 @@ class VitalityService {
     } catch (error) {
       console.error('Error saving vitals:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Check if user owns a home or apartment
+   * @param {number} userId - Internal user ID
+   * @returns {Promise<boolean>} True if user owns home/apartment
+   */
+  async checkOwnsHome(userId) {
+    try {
+      const purchases = await storage.getUserPurchases(userId);
+      
+      // Check if user owns any apartments or houses
+      const ownsHome = purchases.some(purchase => 
+        (purchase.category === 'apartments' || purchase.category === 'houses') && 
+        purchase.status === 'sold'
+      );
+      
+      return ownsHome;
+    } catch (error) {
+      console.error('Error checking home ownership:', error);
+      return false; // Default to false if error
     }
   }
 
