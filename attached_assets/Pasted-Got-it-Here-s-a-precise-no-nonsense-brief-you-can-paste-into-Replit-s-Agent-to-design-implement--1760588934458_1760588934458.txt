@@ -1,0 +1,225 @@
+Got it. Here’s a precise, no-nonsense brief you can paste into Replit’s Agent to design, implement, test, and ship the Player Vitality System (PVS) safely into your VexiumVerse bot.
+
+⸻
+
+🔧 Replit Agent Brief — Implement “Player Vitality System (PVS)”
+
+Mission
+
+Integrate a modular Player Vitality System into the existing Discord bot codebase, with persistent storage, scheduled decay, economy routing, and immersive embeds. Ship production-ready code with tests, docs, and a staged rollout.
+
+⸻
+
+Guardrails (follow strictly)
+	•	No breaking changes to existing commands or economy. All new features are additive and behind config flags.
+	•	Config-driven: all rates/thresholds in /config/vitality.config.js.
+	•	Database-safe: support current store (JSON) + ready path for PostgreSQL (via a DAL). No raw SQL in command files.
+	•	Idempotent schedulers (lock per user). No double-decay.
+	•	Economy routing must respect current tax pipeline (Treasury 2% • Burn 2% • LP 1% • Staking 1%) via existing utilities.
+	•	Feature flag: ENABLE_VITALITY=true in .env; system fully bypasses if disabled.
+
+⸻
+
+Deliverables
+	1.	Code
+	•	/utils/vitality/ (new folder)
+	•	VitalityService.js (reads/writes user vitals, computes VI & status)
+	•	VitalityScheduler.js (cron/interval decay; per-user lock; backoff)
+	•	VitalityEffects.js (status thresholds → gameplay effects)
+	•	VitalityEconomy.js (consumables & service payments → route taxes)
+	•	VitalityValidators.js (all input validation in one place)
+	•	index.js re-exports
+	•	/config/vitality.config.js (all tunables; see values below)
+	•	/commands/vitality/ (new)
+	•	eat.js, drink.js, sleep.js, clean.js, relax.js
+	•	vitals.js (view panel)
+	•	hospital.js (revival flow)
+	•	insurance.js (buy/renew insurance)
+	•	/commands/banking/ (augment)
+	•	add penalty & insurance auto-debit hooks
+	•	/events/interactionCreate.js
+	•	wire slash commands, component handlers (buttons/selects)
+	•	/docs/PVS.md (feature doc, admin ops, tuning guide)
+	•	/tests/vitality/*.test.js (unit + integration)
+	2.	Migrations
+	•	Add vitals object to user profile; unobtrusive default.
+	•	For JSON store: extend User.js model with defaults.
+	•	For PG (if enabled): add migration stub database/migrations/XXXX_add_vitals.sql (nullable, defaults).
+	3.	UX
+	•	Rich embed panels with progress bars (Hunger/Thirst/Sleep/Hygiene/Mental), color-coded status.
+	•	Button sets:
+	•	On /vitals: Eat, Drink, Sleep, Clean, Relax, Hospital
+	•	On /hospital: NPC revive, Player revive, Buy insurance
+	•	Error messages plain, helpful, and rate-limited.
+	4.	QA
+	•	Jest tests: service logic, decay math, status transitions, insurance discounts, hospital costs, economy routing.
+	•	Smoke test script: seed 10 users, simulate 48h.
+	5.	Rollout
+	•	Ship feature behind ENABLE_VITALITY.
+	•	Dry-run mode: VITALITY_DRY_RUN=true logs would-change without writes.
+	•	Admin toggle: /admin vitality on|off (Admin ID gated).
+
+⸻
+
+Data Model (add to User profile)
+
+vitals: {
+  hunger: 100,   // 0–100
+  thirst: 100,   // 0–100
+  sleep: 100,    // 0–100
+  hygiene: 100,  // 0–100
+  mental: 100,   // 0–100
+  lastDecayAt: ISOString,
+  status: "Optimal" | "Weakened" | "Fatigued" | "Critical" | "NearDeath" | "Coma",
+  insured: false,
+  lastHospitalAt: null,
+  comaAt: null    // timestamp when VI hit 0 (for reset timer)
+}
+
+Vital Integrity (VI):
+
+VI = (hunger + thirst + sleep + hygiene + mental) / 5
+
+
+⸻
+
+Config (/config/vitality.config.js)
+
+module.exports = {
+  enabled: process.env.ENABLE_VITALITY === 'true',
+
+  // Decay (per real-time hour)
+  decay: {
+    hunger: { active: 5, idle: 2 },
+    thirst: { active: 7, idle: 4 },
+    sleep:  { awakeOverHours: 10, perHour: 5 }, // after 10h awake
+    hygiene:{ any: 2 },
+    mental: { any: 3 }
+  },
+
+  // Thresholds → effects
+  thresholds: [
+    { min: 80, label: 'Optimal',  effects: { rewardMult: 1.00, xpMult: 1.00, enabled: ['all'] } },
+    { min: 60, label: 'Weakened', effects: { rewardMult: 0.90, xpMult: 0.90 } },
+    { min: 40, label: 'Fatigued', effects: { rewardMult: 0.75, xpMult: 0.85, block: [] } },
+    { min: 20, label: 'Critical', effects: { rewardMult: 0.60, xpMult: 0.70, block: ['work','jobs','ranked'] } },
+    { min: 1,  label: 'NearDeath',effects: { rewardMult: 0.40, xpMult: 0.60, dailyPenalty: true } }
+    // 0 → Coma
+  ],
+
+  // Economy routing (use existing tax util)
+  taxes: { treasury: 0.02, burn: 0.02, lp: 0.01, stake: 0.01 },
+
+  // Consumables (may reuse /shop catalog)
+  items: {
+    FOOD_MEAL:   { +hunger: 30, costUSD: 4.00 },
+    WATER:       { +thirst: 25, costUSD: 1.00 },
+    ENERGY_DRINK:{ +thirst: 20, +mental: 10, -sleep: 10, costUSD: 3.00 },
+    SHOWER_KIT:  { +hygiene: 40, costUSD: 2.00 },
+    REST_6H:     { +sleep: 50, +mental: 10, costUSD: 6.00 },
+    MEDITATE:    { +mental: 20, costUSD: 1.50 }
+  },
+
+  hospital: {
+    npc: { base: 250, wealthScalePct: 0.20, cooldownHrs: 12, creditPenalty: 10 },
+    playerRevive: { min: 100, max: 400, repGain: 1 },
+    insurance: { enabled: true, monthlyUSD: 6.00, reviveCopayPct: 0.20 }
+  },
+
+  coma: { resetAfterHours: 24 } // if not revived
+};
+
+
+⸻
+
+Services (outline & contracts)
+
+VitalityService.js
+	•	get(userId): returns vitals with safe defaults.
+	•	decay(userId, {activity}): applies time-based decay once per tick; stores lastDecayAt.
+	•	applyDelta(userId, deltaObj): clamp 0–100, recompute VI & status.
+	•	computeStatus(VI): map to thresholds; return effects.
+	•	ensureAlive(userId): if VI ≤ 0 → set status Coma, stamp comaAt.
+
+VitalityScheduler.js
+	•	Runs every 30 min (node-cron). For each active user:
+	•	Acquire lock vitality:decay:${userId} (Redis if available; fallback in-mem for single instance).
+	•	Call VitalityService.decay().
+	•	If status transitions, emit log + optional DM (rate-limited).
+	•	Dry-run support (env).
+
+VitalityEconomy.js
+	•	purchase(userId, itemKey): peg-aware price (USD→VEX), call global economy chargeAndRouteTaxes(), then applyDelta.
+	•	hospitalReviveNPC(user): compute cost = base + wealthScale, apply insurance copay if applicable, route taxes, reset vitals to safe baseline, apply credit penalty, set cooldown.
+	•	hospitalRevivePlayer(user, doctorUser, price): validate doctor license/NFT, transfer VEX P2P, small treasury skim (2%), set vitals baseline.
+
+VitalityEffects.js
+	•	Export effect helpers: blockIf(status, featureKey), rewardMultiplier(status), xpMultiplier(status), applyDailyPenaltyIfNeeded().
+
+VitalityValidators.js
+	•	Centralize all input checks (amounts > 0, cooldowns, insured status, etc.), reusable by commands.
+
+⸻
+
+Commands (slash)
+	•	/vitals → show panel embed (bars, status, buttons)
+	•	/eat [item] → FOOD_MEAL by default
+	•	/drink [item]
+	•	/sleep [hours] → uses REST_6H or home/hotel context if exists
+	•	/clean → shower/spa
+	•	/relax → meditation/music
+	•	/hospital → menu: NPC revive, Player revive, Buy insurance, Renew insurance
+
+Buttons/flows:
+	•	On /vitals embed: Eat, Drink, Sleep, Clean, Relax, Hospital
+	•	On /hospital: buttons for revive types; modal for player-doctor price
+	•	All embeds use the bot’s existing style helpers (consistent theme).
+
+⸻
+
+Economy & Banking hooks
+	•	All vitality purchases route taxes through the existing economy util (do not re-implement tax logic).
+	•	Banking:
+	•	If NearDeath, assess small “daily penalty tax” (config-driven) debited from bank on next login (grace on zero balance).
+	•	Insurance billing: monthly auto-debit from bank; if funds < premium, mark lapsed.
+
+⸻
+
+Tests (Jest)
+
+Create /tests/vitality/:
+	•	service.decay.test.js: decay math over time, clamps.
+	•	status.effects.test.js: status thresholds & multipliers.
+	•	economy.routing.test.js: peg price → tax splits → net deltas.
+	•	hospital.flows.test.js: NPC vs player revive, insurance copay.
+	•	scheduler.idempotency.test.js: lock prevents double-apply.
+
+⸻
+
+Staged rollout
+	1.	Ship code behind ENABLE_VITALITY=false.
+	2.	Turn on VITALITY_DRY_RUN=true for 24h on staging; log proposed changes only.
+	3.	Enable on a pilot guild (env GUILD_ID) with only /vitals & /eat|drink|sleep|clean|relax.
+	4.	Enable /hospital + insurance after 48h once no regressions.
+	5.	Document admin ops in /docs/PVS.md.
+
+⸻
+
+Acceptance Criteria (must pass)
+	•	✅ With vitality disabled, bot behavior unchanged.
+	•	✅ Enabling vitality shows /vitals and allows recoveries; no crashes on high concurrency.
+	•	✅ Decay runs every 30m, exactly once per user per tick.
+	•	✅ Purchasing items adjusts vitals correctly, routes economy taxes via existing pipeline.
+	•	✅ Coma → hospital revive works; insurance reduces cost; cooldown enforced.
+	•	✅ All new commands have helpful error messages and rate limits.
+	•	✅ Tests: ≥ 90% coverage on utils/vitality/*.
+	•	✅ Docs updated (/docs/PVS.md) with tuning instructions for staff.
+
+⸻
+
+Implementation order (do not deviate)
+	1.	Config + data model defaults → 2) VitalityService → 3) Economy wiring → 4) Commands & embeds → 5) Scheduler + locks → 6) Tests → 7) Docs → 8) Staged rollout flags.
+
+⸻
+
+If anything in the repo blocks this plan (file paths, utility names), adapt non-breaking and note the delta in /docs/PVS.md. Otherwise, implement exactly as specified.
