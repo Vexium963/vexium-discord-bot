@@ -212,6 +212,15 @@ const nftMarketplaceListings = pgTable('nft_marketplace_listings', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
+const vitalityInventory = pgTable('vitality_inventory', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  itemKey: text('item_key').notNull(), // FOOD_MEAL, WATER, etc.
+  quantity: integer('quantity').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
 // Relations
 const usersRelations = relations(users, ({ one, many }) => ({
   profile: one(profiles),
@@ -228,6 +237,7 @@ const usersRelations = relations(users, ({ one, many }) => ({
   nftTransfersFrom: many(nftTransfers, { relationName: 'fromUser' }),
   nftTransfersTo: many(nftTransfers, { relationName: 'toUser' }),
   nftMarketplaceListings: many(nftMarketplaceListings),
+  vitalityInventory: many(vitalityInventory),
 }));
 
 const profilesRelations = relations(profiles, ({ one }) => ({
@@ -289,6 +299,10 @@ const nftMarketplaceListingsRelations = relations(nftMarketplaceListings, ({ one
   nft: one(nfts, { fields: [nftMarketplaceListings.nftId], references: [nfts.id] }),
   seller: one(users, { fields: [nftMarketplaceListings.sellerId], references: [users.id] }),
   highestBidder: one(users, { fields: [nftMarketplaceListings.highestBidderId], references: [users.id] }),
+}));
+
+const vitalityInventoryRelations = relations(vitalityInventory, ({ one }) => ({
+  user: one(users, { fields: [vitalityInventory.userId], references: [users.id] }),
 }));
 
 // Onboarding and Achievement Tables
@@ -391,6 +405,7 @@ module.exports = {
   nfts,
   nftTransfers,
   nftMarketplaceListings,
+  vitalityInventory,
   onboardingProgress,
   achievementBadges,
   userAchievementBadges,
@@ -411,4 +426,5 @@ module.exports = {
   nftsRelations,
   nftTransfersRelations,
   nftMarketplaceListingsRelations,
+  vitalityInventoryRelations,
 };

@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences, vitalityInventory } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte, sql } = require('drizzle-orm');
 
@@ -1027,6 +1027,84 @@ class DatabaseStorage {
         } catch (error) {
             console.error('Error getting achievement by ID:', error);
             return null;
+        }
+    }
+
+    // Vitality Inventory Operations
+    async getInventoryItem(userId, itemKey) {
+        try {
+            const [item] = await db.select().from(vitalityInventory)
+                .where(and(eq(vitalityInventory.userId, userId), eq(vitalityInventory.itemKey, itemKey)));
+            return item || null;
+        } catch (error) {
+            console.error('Error getting inventory item:', error);
+            return null;
+        }
+    }
+
+    async getUserInventory(userId) {
+        try {
+            const items = await db.select().from(vitalityInventory)
+                .where(eq(vitalityInventory.userId, userId));
+            return items || [];
+        } catch (error) {
+            console.error('Error getting user inventory:', error);
+            return [];
+        }
+    }
+
+    async addInventoryItem(userId, itemKey, quantity = 1) {
+        try {
+            const existing = await this.getInventoryItem(userId, itemKey);
+            
+            if (existing) {
+                const [updated] = await db.update(vitalityInventory)
+                    .set({ 
+                        quantity: existing.quantity + quantity,
+                        updatedAt: new Date()
+                    })
+                    .where(and(eq(vitalityInventory.userId, userId), eq(vitalityInventory.itemKey, itemKey)))
+                    .returning();
+                return updated;
+            } else {
+                const [created] = await db.insert(vitalityInventory)
+                    .values({ userId, itemKey, quantity })
+                    .returning();
+                return created;
+            }
+        } catch (error) {
+            console.error('Error adding inventory item:', error);
+            return null;
+        }
+    }
+
+    async removeInventoryItem(userId, itemKey, quantity = 1) {
+        try {
+            const existing = await this.getInventoryItem(userId, itemKey);
+            
+            if (!existing || existing.quantity < quantity) {
+                return { success: false, error: 'Insufficient quantity' };
+            }
+
+            const newQuantity = existing.quantity - quantity;
+
+            if (newQuantity === 0) {
+                await db.delete(vitalityInventory)
+                    .where(and(eq(vitalityInventory.userId, userId), eq(vitalityInventory.itemKey, itemKey)));
+                return { success: true, newQuantity: 0 };
+            } else {
+                const [updated] = await db.update(vitalityInventory)
+                    .set({ 
+                        quantity: newQuantity,
+                        updatedAt: new Date()
+                    })
+                    .where(and(eq(vitalityInventory.userId, userId), eq(vitalityInventory.itemKey, itemKey)))
+                    .returning();
+                return { success: true, newQuantity: updated.quantity };
+            }
+        } catch (error) {
+            console.error('Error removing inventory item:', error);
+            return { success: false, error: error.message };
         }
     }
 }

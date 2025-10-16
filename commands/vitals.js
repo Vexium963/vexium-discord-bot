@@ -85,6 +85,19 @@ module.exports = {
                 await handleViewVitals(interaction, true);
             } else if (customId === 'vitals_shop') {
                 await handleShop(interaction);
+            } else if (customId === 'vitals_eat') {
+                await showInventoryCategory(interaction, 'hunger');
+            } else if (customId === 'vitals_drink') {
+                await showInventoryCategory(interaction, 'thirst');
+            } else if (customId === 'vitals_rest') {
+                await showInventoryCategory(interaction, 'sleep');
+            } else if (customId === 'vitals_clean') {
+                await showInventoryCategory(interaction, 'hygiene');
+            } else if (customId === 'vitals_relax') {
+                await showInventoryCategory(interaction, 'mental');
+            } else if (customId.startsWith('vitals_use_')) {
+                const itemKey = customId.replace('vitals_use_', '');
+                await handleUseItem(interaction, itemKey);
             }
         } catch (error) {
             console.error('Error in vitals button interaction:', error);
@@ -199,8 +212,32 @@ async function handleViewVitals(interaction, isUpdate = false) {
             });
         }
 
-        // Action buttons
-        const row = new ActionRowBuilder()
+        // Action buttons - one for each vital
+        const row1 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('vitals_eat')
+                    .setLabel('🍖 Eat')
+                    .setStyle(ButtonStyle.Success),
+                new ButtonBuilder()
+                    .setCustomId('vitals_drink')
+                    .setLabel('💧 Drink')
+                    .setStyle(ButtonStyle.Primary),
+                new ButtonBuilder()
+                    .setCustomId('vitals_rest')
+                    .setLabel('😴 Rest')
+                    .setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder()
+                    .setCustomId('vitals_clean')
+                    .setLabel('🧼 Clean')
+                    .setStyle(ButtonStyle.Primary),
+                new ButtonBuilder()
+                    .setCustomId('vitals_relax')
+                    .setLabel('🧠 Relax')
+                    .setStyle(ButtonStyle.Success)
+            );
+        
+        const row2 = new ActionRowBuilder()
             .addComponents(
                 new ButtonBuilder()
                     .setCustomId('vitals_shop')
@@ -212,7 +249,7 @@ async function handleViewVitals(interaction, isUpdate = false) {
                     .setStyle(ButtonStyle.Secondary)
             );
 
-        const payload = { embeds: [embed], components: [row] };
+        const payload = { embeds: [embed], components: [row1, row2] };
 
         if (isUpdate) {
             await SafeInteractionHandler.safeUpdate(interaction, payload);
@@ -294,7 +331,6 @@ async function handleShop(interaction) {
 async function handlePurchaseItem(interaction, itemKey) {
     try {
         const user = await storage.getUserByDiscordId(interaction.user.id);
-        const userId = user.id;
         if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
@@ -302,44 +338,86 @@ async function handlePurchaseItem(interaction, itemKey) {
             });
         }
 
-        // Purchase item
-        const result = await VitalityEconomy.purchase(userId, itemKey, interaction);
+        const userId = user.id;
 
-        if (!result.success) {
+        // Get item details
+        const item = vitalityConfig.items[itemKey];
+        if (!item) {
             return await SafeInteractionHandler.safeReply(interaction, {
-                content: `❌ ${result.errors.join('\n')}`,
+                content: '❌ Item not found.',
                 flags: 64
             });
         }
 
-        // Create success embed
-        const embed = new EmbedBuilder()
-            .setColor('#00ff00')
-            .setTitle('✅ Purchase Successful!')
-            .setDescription(`You purchased **${result.item.emoji} ${result.item.name}**`)
-            .addFields(
-                {
-                    name: '💰 Cost',
-                    value: `${result.cost.toLocaleString()} VXM`,
-                    inline: true
-                },
-                {
-                    name: '💳 New Balance',
-                    value: `${result.newBalance.toLocaleString()} VXM`,
-                    inline: true
-                },
-                {
-                    name: '📊 Vitals Updated',
-                    value: `VI: ${VitalityService.computeVI(result.vitals)}/100\nStatus: ${result.vitals.status}`,
-                    inline: false
-                }
-            )
-            .setTimestamp();
+        // Calculate cost
+        const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
+        const totalCost = await VitalityEconomy.calculateWithFees(costVXM);
 
-        await SafeInteractionHandler.safeReply(interaction, {
-            embeds: [embed],
-            flags: 64
-        });
+        // Check balance
+        const wallet = await storage.getWallet(userId);
+        const balance = parseFloat(wallet?.balance || 0);
+
+        if (balance < totalCost) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient balance. You need ${totalCost.toLocaleString()} VXM but have ${balance.toLocaleString()} VXM.`,
+                flags: 64
+            });
+        }
+
+        // Atomically deduct balance and add to inventory
+        try {
+            // Update wallet balance (debit)
+            const newBalance = balance - totalCost;
+            const updatedWallet = await storage.updateWallet(userId, { balance: newBalance.toString() });
+            
+            if (!updatedWallet) {
+                throw new Error('Failed to update wallet balance');
+            }
+
+            // Add to inventory
+            const inventoryItem = await storage.addInventoryItem(userId, itemKey, 1);
+            
+            if (!inventoryItem) {
+                // Rollback wallet update if inventory add fails
+                await storage.updateWallet(userId, { balance: balance.toString() });
+                throw new Error('Failed to add item to inventory');
+            }
+
+            // Create success embed
+            const embed = new EmbedBuilder()
+                .setColor('#00ff00')
+                .setTitle('✅ Purchase Successful!')
+                .setDescription(`You purchased **${item.emoji} ${item.name}** and added it to your inventory!`)
+                .addFields(
+                    {
+                        name: '💰 Cost',
+                        value: `${totalCost.toLocaleString()} VXM`,
+                        inline: true
+                    },
+                    {
+                        name: '💳 New Balance',
+                        value: `${newBalance.toLocaleString()} VXM`,
+                        inline: true
+                    },
+                    {
+                        name: '📦 In Inventory',
+                        value: `Use action buttons in \`/vitals\` to consume!`,
+                        inline: false
+                    }
+                )
+                .setTimestamp();
+
+            await SafeInteractionHandler.safeReply(interaction, {
+                embeds: [embed],
+                flags: 64
+            });
+        } catch (walletError) {
+            console.error('Error in purchase transaction:', walletError);
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Purchase failed: ${walletError.message}`,
+                flags: 64
+            });
+        }
     } catch (error) {
         console.error('Error purchasing item:', error);
         await SafeInteractionHandler.safeReply(interaction, {
@@ -424,5 +502,204 @@ async function handleQuickAction(interaction, itemKey, actionVerb) {
     } catch (error) {
         console.error(`Error in ${actionVerb} action:`, error);
         throw error;
+    }
+}
+
+async function showInventoryCategory(interaction, category) {
+    try {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User not found. Please use `/start` to begin!',
+                flags: 64
+            });
+        }
+
+        const userId = user.id;
+        const inventory = await storage.getUserInventory(userId);
+
+        // Filter items by category
+        const categoryItems = [];
+        for (const invItem of inventory) {
+            const item = vitalityConfig.items[invItem.itemKey];
+            if (item && item[category]) {
+                categoryItems.push({ ...invItem, ...item });
+            }
+        }
+
+        if (categoryItems.length === 0) {
+            const categoryEmoji = {
+                hunger: '🍖',
+                thirst: '💧',
+                sleep: '😴',
+                hygiene: '🧼',
+                mental: '🧠'
+            };
+            
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `${categoryEmoji[category]} You don't have any items for **${category}** in your inventory!\nVisit the shop to purchase items.`,
+                flags: 64
+            });
+        }
+
+        // Create embed
+        const embed = new EmbedBuilder()
+            .setColor('#9945ff')
+            .setTitle(`📦 ${category.charAt(0).toUpperCase() + category.slice(1)} Inventory`)
+            .setDescription(`Select an item to use:`);
+
+        for (const item of categoryItems) {
+            const effects = [];
+            if (item.hunger) effects.push(`+${item.hunger} Hunger`);
+            if (item.thirst) effects.push(`+${item.thirst} Thirst`);
+            if (item.sleep) effects.push(`${item.sleep > 0 ? '+' : ''}${item.sleep} Sleep`);
+            if (item.hygiene) effects.push(`+${item.hygiene} Hygiene`);
+            if (item.mental) effects.push(`+${item.mental} Mental`);
+
+            embed.addFields({
+                name: `${item.emoji} ${item.name}`,
+                value: `${effects.join(', ')}\n**Quantity:** ${item.quantity}`,
+                inline: true
+            });
+        }
+
+        // Create buttons for each item
+        const rows = [];
+        for (let i = 0; i < categoryItems.length; i += 5) {
+            const row = new ActionRowBuilder();
+            const chunk = categoryItems.slice(i, i + 5);
+            
+            for (const item of chunk) {
+                row.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(`vitals_use_${item.itemKey}`)
+                        .setLabel(`${item.emoji} Use ${item.name}`)
+                        .setStyle(ButtonStyle.Primary)
+                );
+            }
+            rows.push(row);
+        }
+
+        // Add back button
+        const backRow = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('vitals_refresh')
+                    .setLabel('← Back to Vitals')
+                    .setStyle(ButtonStyle.Secondary)
+            );
+        rows.push(backRow);
+
+        await SafeInteractionHandler.safeUpdate(interaction, {
+            embeds: [embed],
+            components: rows
+        });
+    } catch (error) {
+        console.error('Error showing inventory category:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while viewing inventory.',
+            flags: 64
+        });
+    }
+}
+
+async function handleUseItem(interaction, itemKey) {
+    try {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User not found. Please use `/start` to begin!',
+                flags: 64
+            });
+        }
+
+        const userId = user.id;
+        const item = vitalityConfig.items[itemKey];
+        
+        if (!item) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Item not found.',
+                flags: 64
+            });
+        }
+
+        // Check inventory
+        const invItem = await storage.getInventoryItem(userId, itemKey);
+        if (!invItem || invItem.quantity <= 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ You don't have any ${item.name} in your inventory!`,
+                flags: 64
+            });
+        }
+
+        // Build delta object from item effects
+        const delta = {};
+        if (item.hunger) delta.hunger = item.hunger;
+        if (item.thirst) delta.thirst = item.thirst;
+        if (item.sleep) delta.sleep = item.sleep;
+        if (item.hygiene) delta.hygiene = item.hygiene;
+        if (item.mental) delta.mental = item.mental;
+
+        // Apply effects
+        await VitalityService.applyDelta(userId, delta);
+
+        // Remove from inventory
+        const removeResult = await storage.removeInventoryItem(userId, itemKey, 1);
+
+        if (!removeResult.success) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ ${removeResult.error}`,
+                flags: 64
+            });
+        }
+
+        // Get updated vitals
+        const vitals = await VitalityService.get(userId);
+        const vi = VitalityService.computeVI(vitals);
+
+        // Create success embed
+        const effects = [];
+        if (item.hunger) effects.push(`+${item.hunger} Hunger`);
+        if (item.thirst) effects.push(`+${item.thirst} Thirst`);
+        if (item.sleep) effects.push(`${item.sleep > 0 ? '+' : ''}${item.sleep} Sleep`);
+        if (item.hygiene) effects.push(`+${item.hygiene} Hygiene`);
+        if (item.mental) effects.push(`+${item.mental} Mental`);
+
+        const embed = new EmbedBuilder()
+            .setColor('#00ff00')
+            .setTitle(`✅ Used ${item.emoji} ${item.name}!`)
+            .setDescription(effects.join('\n'))
+            .addFields(
+                {
+                    name: '💚 Vital Integrity',
+                    value: `${vi}/100`,
+                    inline: true
+                },
+                {
+                    name: '📦 Remaining',
+                    value: `${removeResult.newQuantity}`,
+                    inline: true
+                }
+            )
+            .setTimestamp();
+
+        await SafeInteractionHandler.safeUpdate(interaction, {
+            embeds: [embed],
+            components: [
+                new ActionRowBuilder()
+                    .addComponents(
+                        new ButtonBuilder()
+                            .setCustomId('vitals_refresh')
+                            .setLabel('🔄 View Vitals')
+                            .setStyle(ButtonStyle.Primary)
+                    )
+            ]
+        });
+    } catch (error) {
+        console.error('Error using item:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred while using the item.',
+            flags: 64
+        });
     }
 }
