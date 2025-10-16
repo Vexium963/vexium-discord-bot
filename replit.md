@@ -73,6 +73,7 @@ Token creation understanding: User understands that token creation involves FREE
 -   **Ticket System**: Support ticket creation and management.
 -   **Market Dynamics & Social Trading**: Real-time market volatility, bull/bear cycles, market events, copy trading, and trading competitions.
 -   **Gamified Progression**: XP rewards, user levels, unlockable features, achievement badges, and a comprehensive onboarding system.
+-   **Player Vitality System (PVS)**: Comprehensive survival mechanics with 5 vital stats (Hunger, Thirst, Sleep, Hygiene, Mental), time-based decay, status effects affecting rewards/XP, consumable shop, hospital revival system (NPC and player-to-player), insurance, and coma mechanics. Fully integrated with Universal Transaction Fees (5% routing). Feature-flagged for staged rollout.
 -   **Autonomous Agent Fixer**: Real-time error detection, proactive problem-solving, and intelligent self-repair capabilities for continuous bot operation. This includes automatic resolution of interaction timeouts, database errors, and session system failures.
 -   **Background Prevention System**: Operates continuously to fix problems before commands or buttons are used, including proactive memory management, command optimization, and predictive analytics.
 
