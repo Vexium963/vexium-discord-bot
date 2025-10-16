@@ -94,14 +94,15 @@ module.exports = {
 
 async function handleStatus(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
             });
         }
 
+        const userId = user.id;
         const vitals = await VitalityService.get(userId);
         const vi = VitalityService.computeVI(vitals);
         const status = VitalityService.computeStatus(vi);
@@ -193,14 +194,15 @@ async function handleStatus(interaction) {
 
 async function handleNPCRevive(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
             });
         }
 
+        const userId = user.id;
         const vitals = await VitalityService.get(userId);
         const vi = VitalityService.computeVI(vitals);
 
@@ -316,8 +318,8 @@ async function handleNPCRevive(interaction) {
 
 async function executeNPCRevive(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found.',
                 flags: 64
@@ -373,7 +375,7 @@ async function executeNPCRevive(interaction) {
 
 async function handlePlayerReviveOffer(interaction) {
     try {
-        const doctorId = await storage.findUserByDiscordId(interaction.user.id);
+        const doctorId = await storage.getUserByDiscordId(interaction.user.id);
         const patient = interaction.options.getUser('patient');
         const price = interaction.options.getInteger('price');
 
@@ -391,7 +393,7 @@ async function handlePlayerReviveOffer(interaction) {
             });
         }
 
-        const patientUserId = await storage.findUserByDiscordId(patient.id);
+        const patientUserId = await storage.getUserByDiscordId(patient.id);
         if (!patientUserId) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Patient not found in the system.',
@@ -472,7 +474,7 @@ async function handlePlayerReviveOffer(interaction) {
 
 async function executePlayerRevive(interaction, doctorIdStr, price) {
     try {
-        const patientUserId = await storage.findUserByDiscordId(interaction.user.id);
+        const patientUserId = await storage.getUserByDiscordId(interaction.user.id);
         const doctorUserId = parseInt(doctorIdStr);
 
         if (!patientUserId) {
@@ -533,8 +535,8 @@ async function executePlayerRevive(interaction, doctorIdStr, price) {
 
 async function handleInsurance(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
@@ -610,8 +612,8 @@ async function handleInsurance(interaction) {
 
 async function executeInsurancePurchase(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found.',
                 flags: 64

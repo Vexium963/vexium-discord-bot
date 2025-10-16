@@ -115,13 +115,15 @@ module.exports = {
 
 async function handleViewVitals(interaction, isUpdate = false) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
             });
         }
+
+        const userId = user.id;
 
         // Apply decay before showing vitals
         const activity = await VitalityService.getActivityStatus(await VitalityService.get(userId));
@@ -225,13 +227,15 @@ async function handleViewVitals(interaction, isUpdate = false) {
 
 async function handleShop(interaction) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
             });
         }
+
+        const userId = user.id;
 
         // Get wallet balance
         const wallet = await storage.getWallet(userId);
@@ -289,8 +293,9 @@ async function handleShop(interaction) {
 
 async function handlePurchaseItem(interaction, itemKey) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        const userId = user.id;
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
@@ -366,8 +371,9 @@ async function handleRelax(interaction) {
 
 async function handleQuickAction(interaction, itemKey, actionVerb) {
     try {
-        const userId = await storage.findUserByDiscordId(interaction.user.id);
-        if (!userId) {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        const userId = user.id;
+        if (!user) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
