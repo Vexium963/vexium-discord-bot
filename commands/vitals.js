@@ -112,7 +112,13 @@ module.exports = {
         const customId = interaction.customId;
         
         try {
-            if (customId === 'vitals_shop_select') {
+            if (customId === 'vitals_category_select') {
+                const categoryKey = interaction.values[0];
+                await handleCategoryItems(interaction, categoryKey);
+            } else if (customId === 'vitals_item_select') {
+                const itemKey = interaction.values[0];
+                await handlePurchaseItem(interaction, itemKey);
+            } else if (customId === 'vitals_shop_select') {
                 const itemKey = interaction.values[0];
                 await handlePurchaseItem(interaction, itemKey);
             }
@@ -278,40 +284,33 @@ async function handleShop(interaction) {
         const wallet = await storage.getWallet(userId);
         const balance = parseFloat(wallet?.balance || 0);
 
-        // Build shop embed
+        // Build shop category selection embed
         const embed = new EmbedBuilder()
             .setColor('#9945ff')
-            .setTitle('🛒 Vitality Shop')
-            .setDescription(`Your Balance: **${balance.toLocaleString()} VXM**\n\nSelect an item to purchase:`)
-            .setFooter({ text: 'Prices shown in VXM | All purchases include 5% transaction fee' });
+            .setTitle('🛒 Vitality Shop - Categories')
+            .setDescription(`**Your Balance:** ${balance.toLocaleString()} VXM\n\n**Choose a category to browse:**`)
+            .setFooter({ text: 'All purchases include 5% transaction fee' });
 
-        // Add items to embed
-        for (const [key, item] of Object.entries(vitalityConfig.items)) {
-            const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
-            const effects = [];
-            if (item.hunger) effects.push(`+${item.hunger} Hunger`);
-            if (item.thirst) effects.push(`+${item.thirst} Thirst`);
-            if (item.sleep) effects.push(`${item.sleep > 0 ? '+' : ''}${item.sleep} Sleep`);
-            if (item.hygiene) effects.push(`+${item.hygiene} Hygiene`);
-            if (item.mental) effects.push(`+${item.mental} Mental`);
-
+        // Add category descriptions
+        for (const [key, category] of Object.entries(vitalityConfig.categories)) {
+            const categoryItems = Object.values(vitalityConfig.items).filter(item => item.category === key);
             embed.addFields({
-                name: `${item.emoji} ${item.name}`,
-                value: `${effects.join(', ')}\n**${costVXM.toLocaleString()} VXM**`,
-                inline: true
+                name: `${category.emoji} ${category.name}`,
+                value: `${category.description}\n*${categoryItems.length} items available*`,
+                inline: false
             });
         }
 
-        // Create select menu
+        // Create category select menu
         const selectMenu = new StringSelectMenuBuilder()
-            .setCustomId('vitals_shop_select')
-            .setPlaceholder('Choose an item to purchase')
+            .setCustomId('vitals_category_select')
+            .setPlaceholder('Choose a category')
             .addOptions(
-                Object.entries(vitalityConfig.items).map(([key, item]) => ({
-                    label: item.name,
-                    description: `${item.costUSD.toFixed(2)} USD`,
+                Object.entries(vitalityConfig.categories).map(([key, category]) => ({
+                    label: category.name,
+                    description: category.description,
                     value: key,
-                    emoji: item.emoji
+                    emoji: category.emoji
                 }))
             );
 
@@ -324,6 +323,98 @@ async function handleShop(interaction) {
         });
     } catch (error) {
         console.error('Error in shop:', error);
+        throw error;
+    }
+}
+
+async function handleCategoryItems(interaction, categoryKey) {
+    try {
+        const user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ User not found. Please use `/start` to begin!',
+                flags: 64
+            });
+        }
+
+        const userId = user.id;
+        const category = vitalityConfig.categories[categoryKey];
+        
+        if (!category) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Category not found.',
+                flags: 64
+            });
+        }
+
+        // Get wallet balance
+        const wallet = await storage.getWallet(userId);
+        const balance = parseFloat(wallet?.balance || 0);
+
+        // Filter items by category
+        const categoryItems = Object.entries(vitalityConfig.items)
+            .filter(([_, item]) => item.category === categoryKey);
+
+        // Build category items embed
+        const embed = new EmbedBuilder()
+            .setColor('#9945ff')
+            .setTitle(`${category.emoji} ${category.name}`)
+            .setDescription(`**Your Balance:** ${balance.toLocaleString()} VXM\n\n${category.description}\n\n**Available Items:**`)
+            .setFooter({ text: 'Prices shown in VXM | Select an item to purchase' });
+
+        // Add items to embed
+        for (const [key, item] of categoryItems) {
+            const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
+            const totalCost = await VitalityEconomy.calculateWithFees(costVXM);
+            const effects = [];
+            
+            if (item.hunger) effects.push(`+${item.hunger} Hunger`);
+            if (item.thirst) effects.push(`+${item.thirst} Thirst`);
+            if (item.sleep) {
+                const sign = item.sleep > 0 ? '+' : '';
+                effects.push(`${sign}${item.sleep} Sleep`);
+            }
+            if (item.hygiene) effects.push(`+${item.hygiene} Hygiene`);
+            if (item.mental) effects.push(`+${item.mental} Mental`);
+
+            embed.addFields({
+                name: `${item.emoji} ${item.name}`,
+                value: `${item.description}\n${effects.join(' • ')}\n**💰 ${totalCost.toLocaleString()} VXM**`,
+                inline: true
+            });
+        }
+
+        // Create item select menu (max 25 items)
+        const selectMenu = new StringSelectMenuBuilder()
+            .setCustomId('vitals_item_select')
+            .setPlaceholder('Choose an item to purchase')
+            .addOptions(
+                categoryItems.slice(0, 25).map(([key, item]) => ({
+                    label: item.name,
+                    description: `$${item.costUSD.toFixed(2)} USD`,
+                    value: key,
+                    emoji: item.emoji
+                }))
+            );
+
+        const row1 = new ActionRowBuilder().addComponents(selectMenu);
+        
+        // Back button
+        const row2 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('vitals_shop')
+                    .setLabel('← Back to Categories')
+                    .setStyle(ButtonStyle.Secondary)
+            );
+
+        await SafeInteractionHandler.safeReply(interaction, {
+            embeds: [embed],
+            components: [row1, row2],
+            flags: 64
+        });
+    } catch (error) {
+        console.error('Error showing category items:', error);
         throw error;
     }
 }
@@ -505,7 +596,7 @@ async function handleQuickAction(interaction, itemKey, actionVerb) {
     }
 }
 
-async function showInventoryCategory(interaction, category) {
+async function showInventoryCategory(interaction, vitalType) {
     try {
         const user = await storage.getUserByDiscordId(interaction.user.id);
         if (!user) {
@@ -518,26 +609,30 @@ async function showInventoryCategory(interaction, category) {
         const userId = user.id;
         const inventory = await storage.getUserInventory(userId);
 
+        // Map vital type to category
+        const vitalToCategory = {
+            'hunger': 'FOOD',
+            'thirst': 'DRINKS',
+            'sleep': 'BEDS',
+            'hygiene': 'HYGIENE',
+            'mental': 'ACTIVITIES'
+        };
+
+        const categoryKey = vitalToCategory[vitalType];
+        const categoryInfo = vitalityConfig.categories[categoryKey];
+
         // Filter items by category
         const categoryItems = [];
         for (const invItem of inventory) {
             const item = vitalityConfig.items[invItem.itemKey];
-            if (item && item[category]) {
+            if (item && item.category === categoryKey) {
                 categoryItems.push({ ...invItem, ...item });
             }
         }
 
         if (categoryItems.length === 0) {
-            const categoryEmoji = {
-                hunger: '🍖',
-                thirst: '💧',
-                sleep: '😴',
-                hygiene: '🧼',
-                mental: '🧠'
-            };
-            
             return await SafeInteractionHandler.safeReply(interaction, {
-                content: `${categoryEmoji[category]} You don't have any items for **${category}** in your inventory!\nVisit the shop to purchase items.`,
+                content: `${categoryInfo.emoji} You don't have any **${categoryInfo.name}** items in your inventory!\nVisit the shop to purchase items.`,
                 flags: 64
             });
         }
@@ -545,27 +640,30 @@ async function showInventoryCategory(interaction, category) {
         // Create embed
         const embed = new EmbedBuilder()
             .setColor('#9945ff')
-            .setTitle(`📦 ${category.charAt(0).toUpperCase() + category.slice(1)} Inventory`)
+            .setTitle(`📦 ${categoryInfo.name} Inventory`)
             .setDescription(`Select an item to use:`);
 
         for (const item of categoryItems) {
             const effects = [];
             if (item.hunger) effects.push(`+${item.hunger} Hunger`);
             if (item.thirst) effects.push(`+${item.thirst} Thirst`);
-            if (item.sleep) effects.push(`${item.sleep > 0 ? '+' : ''}${item.sleep} Sleep`);
+            if (item.sleep) {
+                const sign = item.sleep > 0 ? '+' : '';
+                effects.push(`${sign}${item.sleep} Sleep`);
+            }
             if (item.hygiene) effects.push(`+${item.hygiene} Hygiene`);
             if (item.mental) effects.push(`+${item.mental} Mental`);
 
             embed.addFields({
                 name: `${item.emoji} ${item.name}`,
-                value: `${effects.join(', ')}\n**Quantity:** ${item.quantity}`,
+                value: `${effects.join(' • ')}\n**Quantity:** ${item.quantity}`,
                 inline: true
             });
         }
 
-        // Create buttons for each item
+        // Create buttons for each item (max 5 per row, max 5 rows)
         const rows = [];
-        for (let i = 0; i < categoryItems.length; i += 5) {
+        for (let i = 0; i < Math.min(categoryItems.length, 25); i += 5) {
             const row = new ActionRowBuilder();
             const chunk = categoryItems.slice(i, i + 5);
             
@@ -573,7 +671,8 @@ async function showInventoryCategory(interaction, category) {
                 row.addComponents(
                     new ButtonBuilder()
                         .setCustomId(`vitals_use_${item.itemKey}`)
-                        .setLabel(`${item.emoji} Use ${item.name}`)
+                        .setLabel(`Use ${item.name}`)
+                        .setEmoji(item.emoji)
                         .setStyle(ButtonStyle.Primary)
                 );
             }
