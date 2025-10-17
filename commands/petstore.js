@@ -657,8 +657,11 @@ async function handleCategoryView(interaction, category) {
 
 async function handleMyPets(interaction, user, wallet) {
     try {
-        // Fetch user's pets from inventory
-        const pets = await storage.getUserInventory(user.id, 'pet');
+        // Fetch all user's inventory items
+        const allInventory = await storage.getUserInventory(user.id);
+        
+        // Filter for pet items (keys starting with 'pet_')
+        const petItems = allInventory.filter(item => item.itemKey && item.itemKey.startsWith('pet_'));
 
         const embed = new EmbedBuilder()
             .setTitle('🏠 My Pet Collection')
@@ -666,7 +669,7 @@ async function handleMyPets(interaction, user, wallet) {
             .setColor('#FF69B4')
             .setTimestamp();
 
-        if (pets.length === 0) {
+        if (petItems.length === 0) {
             embed.addFields({
                 name: '📦 No Pets Yet',
                 value: 'You haven\'t adopted any pets yet!\n\nVisit `/petstore browse` to find your perfect companion.',
@@ -688,20 +691,46 @@ async function handleMyPets(interaction, user, wallet) {
             });
         }
 
+        // Get transaction history to find costs
+        const transactions = await storage.getUserTransactions(user.id);
+        const petTransactions = transactions.filter(t => t.type === 'pet_purchase');
+
         // Display each pet with their benefits
         let totalValue = 0;
-        pets.forEach(pet => {
-            const metadata = pet.metadata ? JSON.parse(pet.metadata) : {};
-            const modifiers = metadata.modifiers || {};
-            const category = metadata.category || 'unknown';
-            const description = metadata.description || 'A wonderful companion';
+        petItems.forEach(petItem => {
+            // Parse pet key: 'pet_dogs_golden_retriever' -> category='dogs', name='golden retriever'
+            const keyParts = petItem.itemKey.split('_');
+            const category = keyParts[1];
+            const petNameKey = keyParts.slice(2).join('_');
             
-            // Calculate total spent
-            totalValue += parseFloat(pet.costVXM || 0);
+            // Find pet in catalog
+            let pet = null;
+            let petData = null;
+            if (PET_CATEGORIES[category]) {
+                petData = PET_CATEGORIES[category];
+                pet = petData.items.find(p => p.name.toLowerCase().replace(/\s+/g, '_') === petNameKey);
+            }
+
+            if (!pet) {
+                return; // Skip if pet not found in catalog
+            }
+
+            // Find transaction to get cost
+            const petTransaction = petTransactions.find(t => {
+                try {
+                    const metadata = JSON.parse(t.metadata || '{}');
+                    return metadata.petKey === petItem.itemKey;
+                } catch {
+                    return false;
+                }
+            });
+
+            const costVXM = petTransaction ? Math.abs(parseFloat(petTransaction.amount || 0)) : 0;
+            totalValue += costVXM;
 
             // Build modifiers text
             let modifiersText = '';
-            for (const [stat, value] of Object.entries(modifiers)) {
+            for (const [stat, value] of Object.entries(pet.modifiers)) {
                 const sign = value < 0 ? '' : '+';
                 const emoji = value < 0 ? '📉' : '📈';
                 modifiersText += `${emoji} **${stat.charAt(0).toUpperCase() + stat.slice(1)}:** ${sign}${value}% decay\n`;
@@ -710,9 +739,9 @@ async function handleMyPets(interaction, user, wallet) {
             embed.addFields({
                 name: `${pet.emoji || '🐾'} ${pet.name}`,
                 value: 
-                    `*${description}*\n\n` +
+                    `*${pet.description}*\n\n` +
                     `**Category:** ${category.charAt(0).toUpperCase() + category.slice(1)}\n` +
-                    `**Cost:** ${parseFloat(pet.costVXM || 0).toLocaleString()} VXM\n\n` +
+                    `**Cost:** ${costVXM.toLocaleString()} VXM\n\n` +
                     `**Vitality Bonuses:**\n${modifiersText || 'No special bonuses'}`,
                 inline: true
             });
@@ -722,7 +751,7 @@ async function handleMyPets(interaction, user, wallet) {
         embed.addFields({
             name: '\n📊 Collection Summary',
             value: 
-                `**Total Pets:** ${pets.length}\n` +
+                `**Total Pets:** ${petItems.length}\n` +
                 `**Total Investment:** ${totalValue.toLocaleString()} VXM\n` +
                 `**Active Bonuses:** All vitality modifiers are currently active!`,
             inline: false
@@ -790,9 +819,12 @@ async function handlePurchasePet(interaction, category, petName) {
             });
         }
 
+        // Create unique pet key (e.g., 'pet_dogs_golden_retriever')
+        const petKey = `pet_${category}_${petName.toLowerCase().replace(/\s+/g, '_')}`;
+        
         // Check if user already owns this pet
-        const existingPets = await storage.getUserInventory(user.id, 'pet');
-        const alreadyOwns = existingPets.some(item => item.name === pet.name);
+        const existingPet = await storage.getInventoryItem(user.id, petKey);
+        const alreadyOwns = existingPet && existingPet.quantity > 0;
         
         if (alreadyOwns) {
             const embed = new EmbedBuilder()
@@ -839,33 +871,23 @@ async function handlePurchasePet(interaction, category, petName) {
         const newBalance = balance - totalCost;
         await storage.updateWallet(wallet.id, { balance: newBalance.toString() });
 
-        // Add to inventory
-        await storage.addInventoryItem({
-            userId: user.id,
-            itemType: 'pet',
-            name: pet.name,
-            emoji: pet.emoji,
-            costVXM: totalCost,
-            metadata: JSON.stringify({
-                category,
-                modifiers: pet.modifiers,
-                description: pet.description,
-                costUSD: pet.price,
-                purchaseDate: new Date().toISOString()
-            })
-        });
+        // Add to inventory (simple key-value storage)
+        await storage.addInventoryItem(user.id, petKey, 1);
 
-        // Create transaction record
+        // Create transaction record for audit trail
         await storage.createTransaction({
             userId: user.id,
             type: 'pet_purchase',
             amount: -totalCost,
             description: `Adopted ${pet.name}`,
             metadata: JSON.stringify({
+                petKey,
                 petName: pet.name,
                 category,
                 costVXM: totalCost,
-                fee: fee
+                costUSD: pet.price,
+                fee: fee,
+                purchaseDate: new Date().toISOString()
             })
         });
 
