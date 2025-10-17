@@ -53,7 +53,9 @@ class VitalityService {
     try {
       const vitals = await this.get(userId);
       const now = new Date();
-      const lastDecay = vitals.lastDecayAt ? new Date(vitals.lastDecayAt) : now;
+      
+      // If first time checking vitals, set lastDecayAt to 1 hour ago to trigger decay
+      const lastDecay = vitals.lastDecayAt ? new Date(vitals.lastDecayAt) : new Date(now - 60 * 60 * 1000);
       
       // Calculate hours since last decay
       const hoursSinceDecay = (now - lastDecay) / (1000 * 60 * 60);
