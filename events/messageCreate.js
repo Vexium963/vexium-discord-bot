@@ -519,6 +519,55 @@ async function handleGuildMessage(message) {
                 return;
             }
         }
+
+        // Handle vitals command
+        if (commandName === 'vitals') {
+            const vitalsCommand = message.client.commands.get('vitals');
+            if (vitalsCommand) {
+                const vitalsMockInteraction = {
+                    user: message.author,
+                    member: message.member,
+                    guild: message.guild,
+                    channel: message.channel,
+                    client: message.client,
+                    replied: false,
+                    deferred: false,
+                    reply: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.reply(content);
+                        } else if (content.embeds && content.components) {
+                            return await message.reply({ embeds: content.embeds, components: content.components });
+                        } else if (content.embeds) {
+                            return await message.reply({ embeds: content.embeds });
+                        } else if (content.components) {
+                            return await message.reply({ components: content.components });
+                        } else {
+                            return await message.reply(content);
+                        }
+                    },
+                    followUp: async (content) => {
+                        if (typeof content === 'string') {
+                            return await message.channel.send(content);
+                        } else if (content.embeds) {
+                            return await message.channel.send({ embeds: content.embeds });
+                        } else {
+                            return await message.channel.send(content);
+                        }
+                    },
+                    deferReply: async () => {
+                        return await message.channel.sendTyping();
+                    },
+                    options: {
+                        getSubcommand: (required) => {
+                            return args[0]?.toLowerCase() || 'view';
+                        }
+                    }
+                };
+                
+                await vitalsCommand.execute(vitalsMockInteraction);
+                return;
+            }
+        }
         
         // Handle purge command
         if (commandName === 'purge') {
