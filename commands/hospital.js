@@ -1,8 +1,39 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 const { storage } = require('../server/storage');
-const { VitalityService, VitalityEffects, VitalityValidators, VitalityEconomy } = require('../utils/vitality');
+const { VitalityService, VitalityEffects, VitalityValidators } = require('../utils/vitality');
 const vitalityConfig = require('../config/vitality.config');
 const SafeInteractionHandler = require('../utils/safeInteraction');
+
+// Helper function to convert USD to VXM
+async function convertUSDtoVXM(usdAmount) {
+    try {
+        const priceService = require('../services/priceService');
+        const vxmPriceUSD = await priceService.getVexiumPrice();
+        
+        if (vxmPriceUSD && vxmPriceUSD > 0) {
+            return Math.ceil(usdAmount / vxmPriceUSD);
+        }
+        
+        // Fallback: Use $0.001 per VXM
+        return Math.ceil(usdAmount / 0.001);
+    } catch (error) {
+        console.error('Error converting USD to VXM:', error);
+        return Math.ceil(usdAmount / 0.001);
+    }
+}
+
+// Helper function to calculate NPC revival cost
+async function calculateNPCRevivalCost(userId, vitals) {
+    const baseUSD = vitalityConfig.hospital.npc.baseCostUSD;
+    const baseVXM = await convertUSDtoVXM(baseUSD);
+    
+    // Apply insurance discount if applicable
+    if (vitals.insured) {
+        return Math.ceil(baseVXM * vitalityConfig.hospital.insurance.reviveCopayPct);
+    }
+    
+    return baseVXM;
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -125,7 +156,7 @@ async function handleStatus(interaction) {
             );
 
         if (vi === 0) {
-            const npcCost = await VitalityEconomy.calculateNPCRevivalCost(userId, vitals);
+            const npcCost = await calculateNPCRevivalCost(userId, vitals);
             
             embed.addFields({
                 name: '☠️ Coma Status',
@@ -249,7 +280,7 @@ async function handleNPCRevive(interaction) {
         }
 
         // Calculate NPC revival cost
-        const cost = await VitalityEconomy.calculateNPCRevivalCost(userId, vitals);
+        const cost = await calculateNPCRevivalCost(userId, vitals);
         const wallet = await storage.getWallet(userId);
         const balance = parseFloat(wallet?.balance || 0);
 
@@ -326,7 +357,78 @@ async function executeNPCRevive(interaction) {
             });
         }
 
-        const result = await VitalityEconomy.hospitalReviveNPC(userId, interaction);
+        const userId = user.id;
+        const vitals = await VitalityService.get(userId);
+        
+        // Check if in coma
+        const vi = VitalityService.computeVI(vitals);
+        if (vi > 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ You are not in a coma!',
+                flags: 64
+            });
+        }
+
+        // Check cooldown
+        const cooldownCheck = VitalityValidators.validateNPCRevivalCooldown(vitals);
+        if (!cooldownCheck.valid) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ ${cooldownCheck.error}`,
+                flags: 64
+            });
+        }
+
+        // Calculate cost
+        const cost = await calculateNPCRevivalCost(userId, vitals);
+        const wallet = await storage.getWallet(userId);
+        const balance = parseFloat(wallet?.balance || 0);
+
+        if (balance < cost) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient funds! You need ${cost.toLocaleString()} VXM but only have ${balance.toLocaleString()} VXM.`,
+                flags: 64
+            });
+        }
+
+        // Execute revival
+        const newBalance = balance - cost;
+        await storage.updateWallet(userId, { balance: newBalance.toString() });
+
+        // Reset vitals
+        const resetVitals = {
+            ...vitals,
+            hunger: vitalityConfig.coma.vitalResetValue,
+            thirst: vitalityConfig.coma.vitalResetValue,
+            sleep: vitalityConfig.coma.vitalResetValue,
+            hygiene: vitalityConfig.coma.vitalResetValue,
+            mental: vitalityConfig.coma.vitalResetValue,
+            status: 'Weakened',
+            comaAt: null,
+            lastNPCRevival: new Date()
+        };
+
+        await VitalityService.save(userId, resetVitals);
+
+        // Apply credit penalty
+        const creditPenalty = vitalityConfig.hospital.npc.creditPenalty;
+
+        // Log transaction
+        await storage.createTransaction({
+            fromUserId: userId,
+            toUserId: null,
+            amount: cost.toString(),
+            type: 'hospital_npc',
+            status: 'completed',
+            description: 'NPC Hospital Revival',
+            timestamp: new Date()
+        });
+
+        const result = {
+            success: true,
+            cost,
+            newBalance,
+            creditPenalty
+        };
 
         if (!result.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
@@ -375,16 +477,18 @@ async function executeNPCRevive(interaction) {
 
 async function handlePlayerReviveOffer(interaction) {
     try {
-        const doctorId = await storage.getUserByDiscordId(interaction.user.id);
+        const doctorUser = await storage.getUserByDiscordId(interaction.user.id);
         const patient = interaction.options.getUser('patient');
         const price = interaction.options.getInteger('price');
 
-        if (!doctorId) {
+        if (!doctorUser) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found. Please use `/start` to begin!',
                 flags: 64
             });
         }
+
+        const doctorId = doctorUser.id;
 
         if (patient.id === interaction.user.id) {
             return await SafeInteractionHandler.safeReply(interaction, {
@@ -393,13 +497,15 @@ async function handlePlayerReviveOffer(interaction) {
             });
         }
 
-        const patientUserId = await storage.getUserByDiscordId(patient.id);
-        if (!patientUserId) {
+        const patientUser = await storage.getUserByDiscordId(patient.id);
+        if (!patientUser) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Patient not found in the system.',
                 flags: 64
             });
         }
+
+        const patientUserId = patientUser.id;
 
         // Check if patient is in coma
         const patientVitals = await VitalityService.get(patientUserId);
@@ -474,17 +580,86 @@ async function handlePlayerReviveOffer(interaction) {
 
 async function executePlayerRevive(interaction, doctorIdStr, price) {
     try {
-        const patientUserId = await storage.getUserByDiscordId(interaction.user.id);
+        const patientUser = await storage.getUserByDiscordId(interaction.user.id);
         const doctorUserId = parseInt(doctorIdStr);
 
-        if (!patientUserId) {
+        if (!patientUser) {
             return await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ User not found.',
                 flags: 64
             });
         }
 
-        const result = await VitalityEconomy.hospitalRevivePlayer(patientUserId, doctorUserId, price, interaction);
+        const patientUserId = patientUser.id;
+        const patientVitals = await VitalityService.get(patientUserId);
+        
+        // Check if in coma
+        const vi = VitalityService.computeVI(patientVitals);
+        if (vi > 0) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ You are not in a coma!',
+                flags: 64
+            });
+        }
+
+        // Check balance
+        const patientWallet = await storage.getWallet(patientUserId);
+        const patientBalance = parseFloat(patientWallet?.balance || 0);
+
+        if (patientBalance < price) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient funds! You need ${price.toLocaleString()} VXM but only have ${patientBalance.toLocaleString()} VXM.`,
+                flags: 64
+            });
+        }
+
+        // Calculate split
+        const treasuryFee = Math.floor(price * vitalityConfig.hospital.playerRevive.treasurySkimPct);
+        const doctorAmount = price - treasuryFee;
+        const doctorRepGain = vitalityConfig.hospital.playerRevive.doctorRepGain;
+
+        // Deduct from patient
+        const newPatientBalance = patientBalance - price;
+        await storage.updateWallet(patientUserId, { balance: newPatientBalance.toString() });
+
+        // Add to doctor
+        const doctorWallet = await storage.getWallet(doctorUserId);
+        const doctorBalance = parseFloat(doctorWallet?.balance || 0);
+        const newDoctorBalance = doctorBalance + doctorAmount;
+        await storage.updateWallet(doctorUserId, { balance: newDoctorBalance.toString() });
+
+        // Reset patient vitals
+        const resetVitals = {
+            ...patientVitals,
+            hunger: vitalityConfig.coma.vitalResetValue,
+            thirst: vitalityConfig.coma.vitalResetValue,
+            sleep: vitalityConfig.coma.vitalResetValue,
+            hygiene: vitalityConfig.coma.vitalResetValue,
+            mental: vitalityConfig.coma.vitalResetValue,
+            status: 'Weakened',
+            comaAt: null
+        };
+
+        await VitalityService.save(patientUserId, resetVitals);
+
+        // Log transactions
+        await storage.createTransaction({
+            fromUserId: patientUserId,
+            toUserId: doctorUserId,
+            amount: price.toString(),
+            type: 'hospital_player',
+            status: 'completed',
+            description: 'Player Revival Service',
+            timestamp: new Date()
+        });
+
+        const result = {
+            success: true,
+            price,
+            newPatientBalance,
+            doctorAmount,
+            doctorRepGain
+        };
 
         if (!result.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
@@ -550,9 +725,10 @@ async function handleInsurance(interaction) {
             });
         }
 
+        const userId = user.id;
         const vitals = await VitalityService.get(userId);
         const monthlyUSD = vitalityConfig.hospital.insurance.monthlyUSD;
-        const costVXM = await VitalityEconomy.convertUSDtoVXM(monthlyUSD);
+        const costVXM = await convertUSDtoVXM(monthlyUSD);
 
         const embed = new EmbedBuilder()
             .setColor('#9945ff')
@@ -621,7 +797,56 @@ async function executeInsurancePurchase(interaction) {
         }
 
         const userId = user.id;
-        const result = await VitalityEconomy.purchaseInsurance(userId);
+        const vitals = await VitalityService.get(userId);
+        
+        // Calculate cost
+        const monthlyUSD = vitalityConfig.hospital.insurance.monthlyUSD;
+        const cost = await convertUSDtoVXM(monthlyUSD);
+        
+        // Check balance
+        const wallet = await storage.getWallet(userId);
+        const balance = parseFloat(wallet?.balance || 0);
+        
+        if (balance < cost) {
+            return await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient funds! You need ${cost.toLocaleString()} VXM but only have ${balance.toLocaleString()} VXM.`,
+                flags: 64
+            });
+        }
+
+        // Execute purchase
+        const newBalance = balance - cost;
+        await storage.updateWallet(userId, { balance: newBalance.toString() });
+
+        // Set insurance
+        const renewAt = new Date();
+        renewAt.setDate(renewAt.getDate() + 30);
+
+        const updatedVitals = {
+            ...vitals,
+            insured: true,
+            insuranceRenewAt: renewAt
+        };
+
+        await VitalityService.save(userId, updatedVitals);
+
+        // Log transaction
+        await storage.createTransaction({
+            fromUserId: userId,
+            toUserId: null,
+            amount: cost.toString(),
+            type: 'insurance',
+            status: 'completed',
+            description: 'Vitality Insurance - 30 Days',
+            timestamp: new Date()
+        });
+
+        const result = {
+            success: true,
+            cost,
+            newBalance,
+            renewAt
+        };
 
         if (!result.success) {
             return await SafeInteractionHandler.safeReply(interaction, {
