@@ -701,6 +701,14 @@ async function handleMyPets(interaction, user, wallet) {
         const transactions = await storage.getUserTransactions(user.id);
         const petTransactions = transactions.filter(t => t.type === 'pet_purchase');
 
+        console.log(`[DEBUG] Found ${transactions.length} total transactions for user ${user.id}`);
+        console.log(`[DEBUG] Found ${petTransactions.length} pet purchase transactions`);
+        console.log(`[DEBUG] Pet transactions:`, petTransactions.map(t => ({
+            type: t.type,
+            amount: t.amount,
+            metadata: t.metadata
+        })));
+
         // Display each pet with their benefits
         let totalValue = 0;
         petItems.forEach(petItem => {
@@ -731,22 +739,32 @@ async function handleMyPets(interaction, user, wallet) {
                 }
             });
 
+            console.log(`[DEBUG] Looking for transaction for pet: ${petItem.itemKey}`);
+            console.log(`[DEBUG] Found transaction:`, petTransaction ? {
+                amount: petTransaction.amount,
+                metadata: petTransaction.metadata
+            } : 'NOT FOUND');
+
             let costVXM = 0;
             if (petTransaction) {
                 // Try to get from amount first
                 costVXM = Math.abs(parseFloat(petTransaction.amount || 0));
+                console.log(`[DEBUG] Cost from amount: ${costVXM}`);
                 
                 // If amount is 0, try to get from metadata
                 if (costVXM === 0) {
                     try {
                         const metadata = JSON.parse(petTransaction.metadata || '{}');
                         costVXM = parseFloat(metadata.costVXM || 0);
+                        console.log(`[DEBUG] Cost from metadata: ${costVXM}`);
                     } catch {
                         costVXM = 0;
+                        console.log(`[DEBUG] Failed to parse metadata`);
                     }
                 }
             }
             
+            console.log(`[DEBUG] Final cost for ${petItem.itemKey}: ${costVXM} VXM`);
             totalValue += costVXM;
 
             // Build modifiers text
