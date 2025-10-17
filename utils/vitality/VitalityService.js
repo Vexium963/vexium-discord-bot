@@ -275,22 +275,29 @@ class VitalityService {
    */
   async checkOwnsHome(userId) {
     try {
-      const purchases = await storage.getUserPurchases(userId);
+      const { db } = require('../../server/db');
+      const { marketplaceListings } = require('../../shared/schema');
+      const { eq, and, desc, or } = require('drizzle-orm');
       
-      // Find the highest-tier home/apartment (by price)
-      const properties = purchases.filter(purchase => 
-        (purchase.category === 'apartments' || purchase.category === 'houses') && 
-        purchase.status === 'sold'
-      );
+      // Query real estate properties owned by user (where they are the sellerId)
+      // Filter for apartments and houses, order by price descending, limit to 1
+      const [bestProperty] = await db
+        .select()
+        .from(marketplaceListings)
+        .where(
+          and(
+            eq(marketplaceListings.sellerId, userId),
+            eq(marketplaceListings.status, 'sold'),
+            or(
+              eq(marketplaceListings.category, 'apartments'),
+              eq(marketplaceListings.category, 'houses')
+            )
+          )
+        )
+        .orderBy(desc(marketplaceListings.price))
+        .limit(1);
       
-      if (properties.length === 0) return null;
-      
-      // Return the most expensive property (best benefits)
-      const bestProperty = properties.reduce((best, current) => {
-        const currentPrice = parseFloat(current.price) || 0;
-        const bestPrice = parseFloat(best.price) || 0;
-        return currentPrice > bestPrice ? current : best;
-      });
+      if (!bestProperty) return null;
       
       return {
         category: bestProperty.category,
