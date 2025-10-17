@@ -681,6 +681,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
 
+        // Handle pet store buttons
+        if (customId.startsWith('petstore_')) {
+            await handlePetStoreButtons(interaction);
+            return;
+        }
+
         // Handle marketplace buttons
         if (customId.startsWith('marketplace_') || customId.startsWith('investsim_')) {
             await handleMarketplaceButtons(interaction);
@@ -7251,6 +7257,79 @@ async function handleBankCalculatorModal(interaction) {
             content: '❌ An error occurred while calculating interest.',
             flags: 64
         });
+    }
+}
+
+async function handlePetStoreButtons(interaction) {
+    const customId = interaction.customId;
+
+    // Handle back button
+    if (customId === 'petstore_back') {
+        const petStoreCommand = interaction.client.commands.get('petstore');
+        if (petStoreCommand) {
+            await petStoreCommand.execute(interaction);
+        }
+        return;
+    }
+
+    // Handle category view buttons
+    if (customId.startsWith('petstore_category_')) {
+        const category = customId.split('_')[2];
+        const petStoreCommand = interaction.client.commands.get('petstore');
+        if (petStoreCommand && petStoreCommand.handleCategoryView) {
+            await petStoreCommand.handleCategoryView(interaction, category);
+        }
+        return;
+    }
+
+    // Handle my pets quick access
+    if (customId === 'petstore_mypets_quick') {
+        const storage = require('../server/storage');
+        
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        const { EmbedBuilder } = require('discord.js');
+        const embed = new EmbedBuilder()
+            .setTitle('🏠 My Pet Collection')
+            .setDescription('*Your beloved companions*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+            .setColor('#FF69B4')
+            .addFields({
+                name: '📦 Coming Soon',
+                value: 'Pet ownership tracking will be available soon!\nAdopt pets and track your collection here.',
+                inline: false
+            })
+            .setTimestamp();
+
+        await interaction.update({
+            embeds: [embed],
+            components: []
+        });
+        return;
+    }
+
+    // Handle adopt button (placeholder)
+    if (customId.startsWith('petstore_adopt_')) {
+        await interaction.update({
+            content: '🚧 Pet adoption system coming soon! Purchase functionality will be available shortly.',
+            embeds: [],
+            components: []
+        });
+        return;
     }
 }
 

@@ -1,0 +1,601 @@
+const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const SafeInteractionHandler = require('../utils/safeInteractionHandler');
+const storage = require('../server/storage');
+
+// Pet Store Categories with decay modifiers
+const PET_CATEGORIES = {
+    dogs: {
+        name: '🐕 Dogs',
+        emoji: '🐕',
+        description: 'Loyal companions that boost mental health',
+        items: [
+            { 
+                name: 'Golden Retriever', 
+                price: 150, 
+                description: 'Friendly and loyal family companion', 
+                emoji: '🦮',
+                modifiers: { mental: -10, hygiene: 3 } // -10% mental decay, +3% hygiene decay
+            },
+            { 
+                name: 'German Shepherd', 
+                price: 200, 
+                description: 'Protective and intelligent guardian', 
+                emoji: '🐕‍🦺',
+                modifiers: { mental: -15, hygiene: 5 }
+            },
+            { 
+                name: 'Corgi', 
+                price: 180, 
+                description: 'Cute and playful royal companion', 
+                emoji: '🐕',
+                modifiers: { mental: -12, hygiene: 4 }
+            },
+            { 
+                name: 'Husky', 
+                price: 220, 
+                description: 'Energetic and adventurous sled dog', 
+                emoji: '🐺',
+                modifiers: { mental: -18, sleep: 2, hygiene: 6 }
+            }
+        ]
+    },
+    cats: {
+        name: '🐈 Cats',
+        emoji: '🐈',
+        description: 'Independent pets that improve relaxation',
+        items: [
+            { 
+                name: 'Persian Cat', 
+                price: 120, 
+                description: 'Elegant and calm lap cat', 
+                emoji: '🐱',
+                modifiers: { sleep: -8, hygiene: 2 } // -8% sleep decay, +2% hygiene decay
+            },
+            { 
+                name: 'Maine Coon', 
+                price: 160, 
+                description: 'Gentle giant with playful nature', 
+                emoji: '😺',
+                modifiers: { sleep: -10, mental: -5, hygiene: 3 }
+            },
+            { 
+                name: 'Siamese Cat', 
+                price: 140, 
+                description: 'Vocal and social companion', 
+                emoji: '😸',
+                modifiers: { mental: -8, sleep: -6, hygiene: 2 }
+            },
+            { 
+                name: 'Scottish Fold', 
+                price: 180, 
+                description: 'Adorable folded ears and sweet personality', 
+                emoji: '😻',
+                modifiers: { sleep: -12, hygiene: 4 }
+            }
+        ]
+    },
+    reptiles: {
+        name: '🦎 Reptiles',
+        emoji: '🦎',
+        description: 'Low-maintenance exotic pets',
+        items: [
+            { 
+                name: 'Bearded Dragon', 
+                price: 100, 
+                description: 'Docile and easy-care desert lizard', 
+                emoji: '🦎',
+                modifiers: { hygiene: -5 } // -5% hygiene decay (no mess)
+            },
+            { 
+                name: 'Ball Python', 
+                price: 130, 
+                description: 'Calm and beautiful constrictor', 
+                emoji: '🐍',
+                modifiers: { hygiene: -8, hunger: 1 }
+            },
+            { 
+                name: 'Leopard Gecko', 
+                price: 90, 
+                description: 'Small and friendly spotted gecko', 
+                emoji: '🦎',
+                modifiers: { hygiene: -6 }
+            },
+            { 
+                name: 'Chameleon', 
+                price: 200, 
+                description: 'Color-changing exotic marvel', 
+                emoji: '🦎',
+                modifiers: { mental: -8, hygiene: -10 }
+            }
+        ]
+    },
+    birds: {
+        name: '🦜 Birds',
+        emoji: '🦜',
+        description: 'Cheerful singers that lift spirits',
+        items: [
+            { 
+                name: 'Parakeet', 
+                price: 80, 
+                description: 'Colorful and chatty budgie', 
+                emoji: '🐦',
+                modifiers: { mental: -10, hygiene: 4 } // -10% mental decay, +4% hygiene decay
+            },
+            { 
+                name: 'Cockatiel', 
+                price: 110, 
+                description: 'Friendly whistling companion', 
+                emoji: '🦜',
+                modifiers: { mental: -12, hygiene: 5 }
+            },
+            { 
+                name: 'African Grey Parrot', 
+                price: 250, 
+                description: 'Intelligent talking genius', 
+                emoji: '🦜',
+                modifiers: { mental: -20, hygiene: 6 }
+            },
+            { 
+                name: 'Canary', 
+                price: 90, 
+                description: 'Beautiful singer with melodious voice', 
+                emoji: '🐤',
+                modifiers: { mental: -8, hygiene: 3 }
+            }
+        ]
+    },
+    fish: {
+        name: '🐟 Aquatic Pets',
+        emoji: '🐟',
+        description: 'Calming aquarium companions',
+        items: [
+            { 
+                name: 'Betta Fish', 
+                price: 40, 
+                description: 'Stunning colors and flowing fins', 
+                emoji: '🐠',
+                modifiers: { sleep: -5, mental: -3 } // Calming effect
+            },
+            { 
+                name: 'Goldfish', 
+                price: 30, 
+                description: 'Classic pet fish for beginners', 
+                emoji: '🐟',
+                modifiers: { sleep: -4, mental: -2 }
+            },
+            { 
+                name: 'Koi Fish', 
+                price: 150, 
+                description: 'Elegant Japanese pond fish', 
+                emoji: '🐠',
+                modifiers: { sleep: -10, mental: -8 }
+            },
+            { 
+                name: 'Axolotl', 
+                price: 120, 
+                description: 'Adorable smiling salamander', 
+                emoji: '🦎',
+                modifiers: { mental: -12, sleep: -6 }
+            }
+        ]
+    },
+    exotics: {
+        name: '🦔 Exotic Pets',
+        emoji: '🦔',
+        description: 'Unique and rare companions',
+        items: [
+            { 
+                name: 'Hedgehog', 
+                price: 140, 
+                description: 'Cute spiky night owl', 
+                emoji: '🦔',
+                modifiers: { mental: -8, sleep: -4, hygiene: 3 }
+            },
+            { 
+                name: 'Sugar Glider', 
+                price: 180, 
+                description: 'Adorable gliding marsupial', 
+                emoji: '🐿️',
+                modifiers: { mental: -10, sleep: -5, hygiene: 4 }
+            },
+            { 
+                name: 'Ferret', 
+                price: 160, 
+                description: 'Playful and mischievous explorer', 
+                emoji: '🦡',
+                modifiers: { mental: -15, hygiene: 6 }
+            },
+            { 
+                name: 'Chinchilla', 
+                price: 200, 
+                description: 'Soft and fluffy jumper', 
+                emoji: '🐿️',
+                modifiers: { mental: -12, sleep: -8, hygiene: 5 }
+            }
+        ]
+    }
+};
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('petstore')
+        .setDescription('🐾 Visit the pet store and adopt a companion')
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('browse')
+                .setDescription('Browse available pets')
+        )
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('mypets')
+                .setDescription('View your pet collection')
+        ),
+
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand();
+
+        // Get or create user
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        switch (subcommand) {
+            case 'browse':
+                await handleBrowsePets(interaction);
+                break;
+            case 'mypets':
+                await handleMyPets(interaction, user, wallet);
+                break;
+        }
+    },
+
+    // Export for button interactions
+    handleCategoryView,
+    PET_CATEGORIES
+};
+
+async function handleBrowsePets(interaction) {
+    const tokenManager = interaction.client.tokenManager;
+    
+    const embed = new EmbedBuilder()
+        .setTitle('🐾 Welcome to Vexium Pet Store!')
+        .setDescription(
+            '*Your perfect companion awaits - pets that enhance your vitality journey*\n\n' +
+            '> 🌟 **Why Adopt a Pet?**\n' +
+            '> Pets provide **passive vitality decay reduction** bonuses\n' +
+            '> Each species offers unique benefits to your lifestyle\n' +
+            '> Build your collection and optimize your vitality stats!\n\n' +
+            '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+        )
+        .setColor('#FF69B4')
+        .setTimestamp();
+
+    // Calculate price ranges dynamically
+    const getCategoryPrices = (category) => {
+        const prices = PET_CATEGORIES[category].items.map(i => i.price);
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+        const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
+        const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
+        return `${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()}`;
+    };
+
+    // Dogs
+    embed.addFields({
+        name: '\n🐕 Dogs - Loyal Companions',
+        value: `> **Reduce Mental Health Decay**\n` +
+               `> Perfect for players seeking emotional support\n\n` +
+               `🧠 **Primary Benefit:** Significant mental health protection\n` +
+               `💰 **Price Range:** ${getCategoryPrices('dogs')} VXM\n` +
+               `📦 **Available:** 4 breeds from friendly to protective\n` +
+               `⚠️ **Trade-off:** Slight hygiene decay increase\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    // Cats
+    embed.addFields({
+        name: '🐈 Cats - Relaxation Masters',
+        value: `> **Improve Sleep & Mental Health**\n` +
+               `> Independent companions for better rest\n\n` +
+               `😴 **Primary Benefit:** Better sleep quality and relaxation\n` +
+               `💰 **Price Range:** ${getCategoryPrices('cats')} VXM\n` +
+               `📦 **Available:** 4 breeds from elegant to playful\n` +
+               `⚠️ **Trade-off:** Minimal hygiene maintenance needed\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    // Reptiles
+    embed.addFields({
+        name: '🦎 Reptiles - Low Maintenance',
+        value: `> **Reduce Hygiene Decay**\n` +
+               `> Clean pets with minimal upkeep\n\n` +
+               `🚿 **Primary Benefit:** Cleanliness and low maintenance\n` +
+               `💰 **Price Range:** ${getCategoryPrices('reptiles')} VXM\n` +
+               `📦 **Available:** 4 species from geckos to pythons\n` +
+               `✅ **Bonus:** No hygiene penalties!\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    // Birds
+    embed.addFields({
+        name: '🦜 Birds - Cheerful Singers',
+        value: `> **Lift Your Spirits Daily**\n` +
+               `> Bright and vocal mood boosters\n\n` +
+               `🎵 **Primary Benefit:** Mental health through companionship\n` +
+               `💰 **Price Range:** ${getCategoryPrices('birds')} VXM\n` +
+               `📦 **Available:** 4 species from budgies to parrots\n` +
+               `⚠️ **Trade-off:** Some cleaning required\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    // Fish
+    embed.addFields({
+        name: '🐟 Aquatic Pets - Zen Masters',
+        value: `> **Calming Aquarium Effect**\n` +
+               `> Peaceful companions for better sleep\n\n` +
+               `🧘 **Primary Benefit:** Sleep and mental relaxation\n` +
+               `💰 **Price Range:** ${getCategoryPrices('fish')} VXM\n` +
+               `📦 **Available:** 4 species from bettas to koi\n` +
+               `✅ **Bonus:** Perfect for stress relief\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    // Exotics
+    embed.addFields({
+        name: '🦔 Exotic Pets - Unique Companions',
+        value: `> **Multi-Benefit Rare Pets**\n` +
+               `> Stand out with exclusive companions\n\n` +
+               `⭐ **Primary Benefit:** Balanced mental & sleep support\n` +
+               `💰 **Price Range:** ${getCategoryPrices('exotics')} VXM\n` +
+               `📦 **Available:** 4 rare species from hedgehogs to chinchillas\n` +
+               `💎 **Special:** Unique status symbols\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
+    });
+
+    const row1 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('petstore_category_dogs')
+                .setLabel('Dogs')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🐕'),
+            new ButtonBuilder()
+                .setCustomId('petstore_category_cats')
+                .setLabel('Cats')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🐈'),
+            new ButtonBuilder()
+                .setCustomId('petstore_category_reptiles')
+                .setLabel('Reptiles')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('🦎')
+        );
+
+    const row2 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('petstore_category_birds')
+                .setLabel('Birds')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🦜'),
+            new ButtonBuilder()
+                .setCustomId('petstore_category_fish')
+                .setLabel('Fish')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🐟'),
+            new ButtonBuilder()
+                .setCustomId('petstore_category_exotics')
+                .setLabel('Exotics')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('🦔')
+        );
+
+    const row3 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('petstore_mypets_quick')
+                .setLabel('My Pets')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🏠')
+        );
+
+    await SafeInteractionHandler.safeReply(interaction, {
+        embeds: [embed],
+        components: [row1, row2, row3]
+    });
+}
+
+async function handleCategoryView(interaction, category) {
+    const selectedCategory = PET_CATEGORIES[category];
+    if (!selectedCategory) {
+        await interaction.update({
+            content: '❌ Invalid category selected.',
+            embeds: [],
+            components: []
+        });
+        return;
+    }
+
+    const tokenManager = interaction.client.tokenManager;
+    
+    // Premium category titles and descriptions
+    const categoryHeaders = {
+        dogs: {
+            title: '✨ Loyal Dog Companions',
+            tagline: '*Man\'s best friend for mental wellness*',
+            description: '> Perfect for players seeking **emotional support** and companionship\n> Each breed provides **mental health protection** with unique traits'
+        },
+        cats: {
+            title: '✨ Independent Cat Companions',
+            tagline: '*Purrfect for relaxation and better sleep*',
+            description: '> Ideal for players who value **rest and peace**\n> Feline friends help you **sleep better** and reduce stress'
+        },
+        reptiles: {
+            title: '✨ Low-Maintenance Reptiles',
+            tagline: '*Clean companions with minimal upkeep*',
+            description: '> Perfect for **busy players** seeking easy care\n> Exotic pets that actually **reduce hygiene decay**'
+        },
+        birds: {
+            title: '✨ Cheerful Bird Companions',
+            tagline: '*Singing friends that lift your spirits*',
+            description: '> Vocal companions that **boost mental health** daily\n> From budgies to parrots, they bring **joy and energy**'
+        },
+        fish: {
+            title: '✨ Calming Aquatic Friends',
+            tagline: '*Peaceful zen masters for your aquarium*',
+            description: '> Watching fish provides **stress relief** and better sleep\n> The ultimate **relaxation companions** for your journey'
+        },
+        exotics: {
+            title: '✨ Rare Exotic Companions',
+            tagline: '*Unique pets for distinguished collectors*',
+            description: '> Stand out with **exclusive rare pets**\n> Multi-benefit companions that provide **balanced support**'
+        }
+    };
+    
+    const header = categoryHeaders[category] || { title: selectedCategory.name, tagline: '', description: '' };
+    
+    const embed = new EmbedBuilder()
+        .setTitle(header.title)
+        .setDescription(`${header.tagline}\n${header.description}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
+        .setColor('#FF69B4')
+        .setTimestamp();
+
+    // Display pets with premium formatting
+    selectedCategory.items.forEach((pet) => {
+        const priceInTokens = tokenManager ? tokenManager.usdToTokens(pet.price) : pet.price * 1000;
+        
+        let value = `> *${pet.description}*\n\n`;
+        value += `💰 **Adoption Fee:** ${priceInTokens.toLocaleString()} VXM\n`;
+        
+        // Add modifier benefits with premium formatting
+        if (pet.modifiers) {
+            value += `✨ **Vitality Effects:**\n`;
+            if (pet.modifiers.mental && pet.modifiers.mental < 0) {
+                value += `   🧠 -${Math.abs(pet.modifiers.mental)}% mental health decay reduction\n`;
+            }
+            if (pet.modifiers.sleep && pet.modifiers.sleep < 0) {
+                value += `   💤 -${Math.abs(pet.modifiers.sleep)}% sleep decay reduction\n`;
+            }
+            if (pet.modifiers.hygiene && pet.modifiers.hygiene < 0) {
+                value += `   🚿 -${Math.abs(pet.modifiers.hygiene)}% hygiene decay reduction\n`;
+            }
+            if (pet.modifiers.hunger && pet.modifiers.hunger < 0) {
+                value += `   🍔 -${Math.abs(pet.modifiers.hunger)}% hunger decay reduction\n`;
+            }
+            
+            // Show trade-offs (positive modifiers = increased decay)
+            const tradeoffs = [];
+            if (pet.modifiers.mental && pet.modifiers.mental > 0) {
+                tradeoffs.push(`🧠 +${pet.modifiers.mental}% mental decay`);
+            }
+            if (pet.modifiers.sleep && pet.modifiers.sleep > 0) {
+                tradeoffs.push(`💤 +${pet.modifiers.sleep}% sleep decay`);
+            }
+            if (pet.modifiers.hygiene && pet.modifiers.hygiene > 0) {
+                tradeoffs.push(`🚿 +${pet.modifiers.hygiene}% hygiene decay`);
+            }
+            if (pet.modifiers.hunger && pet.modifiers.hunger > 0) {
+                tradeoffs.push(`🍔 +${pet.modifiers.hunger}% hunger decay`);
+            }
+            
+            if (tradeoffs.length > 0) {
+                value += `\n⚠️ **Care Requirements:** ${tradeoffs.join(' • ')}\n`;
+            }
+        }
+        
+        value += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+        
+        embed.addFields({
+            name: `${pet.emoji} ${pet.name}`,
+            value: value,
+            inline: false
+        });
+    });
+
+    // Create purchase buttons
+    const buttons = [];
+    selectedCategory.items.forEach((pet, index) => {
+        if (index < 5) {
+            buttons.push(
+                new ButtonBuilder()
+                    .setCustomId(`petstore_adopt_${category}_${pet.name}`)
+                    .setLabel(pet.name.length > 20 ? pet.name.substring(0, 17) + '...' : pet.name)
+                    .setStyle(ButtonStyle.Success)
+                    .setEmoji(pet.emoji)
+            );
+        }
+    });
+
+    // Handle overflow buttons (more than 5 items)
+    if (selectedCategory.items.length > 5) {
+        selectedCategory.items.slice(5).forEach((pet, index) => {
+            if (index < 5) {
+                buttons.push(
+                    new ButtonBuilder()
+                        .setCustomId(`petstore_adopt_${category}_${pet.name}`)
+                        .setLabel(pet.name.length > 20 ? pet.name.substring(0, 17) + '...' : pet.name)
+                        .setStyle(ButtonStyle.Success)
+                        .setEmoji(pet.emoji)
+                );
+            }
+        });
+    }
+
+    const rows = [];
+    // Split buttons into rows of 5
+    for (let i = 0; i < buttons.length; i += 5) {
+        rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, Math.min(i + 5, buttons.length))));
+    }
+
+    // Add back button
+    rows.push(new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('petstore_back')
+            .setLabel('Back to Pet Store')
+            .setStyle(ButtonStyle.Secondary)
+            .setEmoji('🔙')
+    ));
+
+    await interaction.update({
+        embeds: [embed],
+        components: rows
+    });
+}
+
+async function handleMyPets(interaction, user, wallet) {
+    // Placeholder for now - will implement pet ownership tracking
+    const embed = new EmbedBuilder()
+        .setTitle('🏠 My Pet Collection')
+        .setDescription('*Your beloved companions*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+        .setColor('#FF69B4')
+        .addFields({
+            name: '📦 Coming Soon',
+            value: 'Pet ownership tracking will be available soon!\nAdopt pets and track your collection here.',
+            inline: false
+        })
+        .setTimestamp();
+
+    await SafeInteractionHandler.safeReply(interaction, {
+        embeds: [embed]
+    });
+}
