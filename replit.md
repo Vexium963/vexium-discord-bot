@@ -65,7 +65,7 @@ Token creation understanding: User understands that token creation involves FREE
 -   **Economy System**: Complete virtual currency system with VXM (Vexium) tokens, including real token distribution and a deflationary mechanism (burn rate).
 -   **Banking**: Interest calculations, loans, credit scoring system, daily withdrawal limits, and semi-annual interest payments.
 -   **Marketplace**: Item listings, auctions, bidding system, with advanced security features like escrow transactions and fraud prevention. Includes an NFT system for collections, minting, and trading.
--   **Real Estate System**: Advanced real estate marketplace with monthly returns, property filtering, purchase confirmation (full or financing), and selling functionality.
+-   **Real Estate System**: Advanced real estate marketplace with monthly returns, property filtering, purchase confirmation (full or financing), and selling functionality. **PVS Integration**: Real estate properties provide passive vitality regeneration bonuses when offline - apartments offer sleep regeneration (3-10%/hour), while houses provide multi-stat bonuses including sleep (8-20%), mental health (2-12%), and hygiene (2-8%) based on property tier.
 -   **Risk Activities**: Rob, heist, money laundering features.
 -   **Profile System**: User profiles with verification, customizable themes, badges, and social links.
 -   **Wallet Integration**: Phantom wallet linking with Solana blockchain, including live balance display and token configuration.
