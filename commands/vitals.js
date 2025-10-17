@@ -176,49 +176,93 @@ async function handleViewVitals(interaction, isUpdate = false) {
         const vi = VitalityService.computeVI(vitals);
         const status = VitalityService.computeStatus(vi);
 
-        // Create embed
+        // Calculate time since last decay
+        let decayInfo = '';
+        if (vitals.lastDecayAt) {
+            const lastDecay = new Date(vitals.lastDecayAt);
+            const now = new Date();
+            const minutesSince = Math.floor((now - lastDecay) / (1000 * 60));
+            const hoursSince = Math.floor(minutesSince / 60);
+            const remainingMinutes = minutesSince % 60;
+            
+            if (hoursSince > 0) {
+                decayInfo = `🕐 Last decay: ${hoursSince}h ${remainingMinutes}m ago`;
+            } else {
+                decayInfo = `🕐 Last decay: ${remainingMinutes}m ago`;
+            }
+        } else {
+            decayInfo = '🕐 First check - decay starting now';
+        }
+
+        // ASCII art header based on status
+        let asciiArt = '';
+        if (vi >= 80) {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║    ⚡ OPTIMAL CONDITION ⚡    ║\n╚═══════════════════════════════╝```';
+        } else if (vi >= 60) {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║    ⚠️  WEAKENED STATE  ⚠️     ║\n╚═══════════════════════════════╝```';
+        } else if (vi >= 40) {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║    😰 FATIGUED STATUS 😰      ║\n╚═══════════════════════════════╝```';
+        } else if (vi >= 20) {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║    🚨 CRITICAL DANGER 🚨      ║\n╚═══════════════════════════════╝```';
+        } else if (vi > 0) {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║   ☠️  NEAR DEATH STATE ☠️     ║\n╚═══════════════════════════════╝```';
+        } else {
+            asciiArt = '```\n╔═══════════════════════════════╗\n║      💀 COMATOSE 💀          ║\n╚═══════════════════════════════╝```';
+        }
+
+        // Create enhanced embed
         const embed = new EmbedBuilder()
             .setColor(VitalityEffects.getStatusColor(status.label))
-            .setTitle(`${VitalityEffects.getStatusEmoji(status.label)} ${interaction.user.username}'s Vitality Status`)
-            .setDescription(VitalityEffects.getStatusDescription(status.label))
+            .setTitle(`${VitalityEffects.getStatusEmoji(status.label)} ${interaction.user.username}'s Vitality Monitor`)
+            .setDescription(`${asciiArt}\n${VitalityEffects.getStatusDescription(status.label)}\n\n**═══ VITAL STATISTICS ═══**`)
             .addFields(
                 {
                     name: '🍖 Hunger',
-                    value: VitalityService.getProgressBar(Math.round(vitals.hunger)),
+                    value: VitalityService.getProgressBar(vitals.hunger, 100, 'hunger'),
                     inline: true
                 },
                 {
                     name: '💧 Thirst',
-                    value: VitalityService.getProgressBar(Math.round(vitals.thirst)),
+                    value: VitalityService.getProgressBar(vitals.thirst, 100, 'thirst'),
                     inline: true
                 },
                 {
                     name: '😴 Sleep',
-                    value: VitalityService.getProgressBar(Math.round(vitals.sleep)),
+                    value: VitalityService.getProgressBar(vitals.sleep, 100, 'sleep'),
                     inline: true
                 },
                 {
                     name: '🧼 Hygiene',
-                    value: VitalityService.getProgressBar(Math.round(vitals.hygiene)),
+                    value: VitalityService.getProgressBar(vitals.hygiene, 100, 'hygiene'),
                     inline: true
                 },
                 {
                     name: '🧠 Mental',
-                    value: VitalityService.getProgressBar(Math.round(vitals.mental)),
+                    value: VitalityService.getProgressBar(vitals.mental, 100, 'mental'),
+                    inline: true
+                },
+                {
+                    name: '\u200b',
+                    value: '\u200b',
                     inline: true
                 },
                 {
                     name: '💚 Vital Integrity (VI)',
-                    value: `${vi}/100`,
+                    value: `\`▰▰▰▰▰\` **${vi}/100**`,
                     inline: true
                 },
                 {
-                    name: '📊 Status Effects',
-                    value: `• Rewards: ${Math.round(status.effects.rewardMult * 100)}%\n• XP: ${Math.round(status.effects.xpMult * 100)}%`,
-                    inline: false
+                    name: '📊 Performance Impact',
+                    value: `💰 **${Math.round(status.effects.rewardMult * 100)}%** rewards\n⭐ **${Math.round(status.effects.xpMult * 100)}%** XP gain`,
+                    inline: true
+                },
+                {
+                    name: '⏱️ System Info',
+                    value: decayInfo,
+                    inline: true
                 }
             )
-            .setFooter({ text: `Status: ${status.label} | Vitals decay every 30 minutes` })
+            .setFooter({ text: `Status: ${status.label} • Vitals decay continuously based on activity` })
             .setTimestamp();
 
         // Add insurance info if applicable
