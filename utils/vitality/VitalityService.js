@@ -69,30 +69,54 @@ class VitalityService {
       const decayRates = this.config.decay;
       const isActive = activity === 'active';
 
+      // Always apply hunger and thirst decay
       const newVitals = {
         ...vitals,
         hunger: Math.max(0, vitals.hunger - (hoursSinceDecay * (isActive ? decayRates.hunger.active : decayRates.hunger.idle))),
         thirst: Math.max(0, vitals.thirst - (hoursSinceDecay * (isActive ? decayRates.thirst.active : decayRates.thirst.idle))),
-        hygiene: Math.max(0, vitals.hygiene - (hoursSinceDecay * decayRates.hygiene.any)),
-        mental: Math.max(0, vitals.mental - (hoursSinceDecay * decayRates.mental.any)),
         lastDecayAt: now.toISOString()
       };
 
-      // Sleep handling: regenerate if offline with home, otherwise decay
-      const ownsHome = await this.checkOwnsHome(userId);
+      // Property-based regeneration: check if user owns home/apartment
+      const property = await this.checkOwnsHome(userId);
       
-      if (!isActive && ownsHome && decayRates.sleep.regenPerHourOffline) {
-        // Regenerate sleep when offline and owns home/apartment
-        newVitals.sleep = Math.min(100, vitals.sleep + (hoursSinceDecay * decayRates.sleep.regenPerHourOffline));
-      } else {
-        // Normal sleep decay
-        const hoursAwake = vitals.lastSleepAt 
-          ? (now - new Date(vitals.lastSleepAt)) / (1000 * 60 * 60)
-          : 0;
+      if (!isActive && property) {
+        // Apply property-based regeneration bonuses when offline
+        const regenConfig = this.config.propertyRegeneration[property.category];
+        const propertyBonuses = regenConfig ? regenConfig[property.name] : null;
         
-        if (hoursAwake > decayRates.sleep.awakeOverHours) {
+        if (propertyBonuses) {
+          // Apply sleep regeneration
+          if (propertyBonuses.sleep) {
+            newVitals.sleep = Math.min(100, vitals.sleep + (hoursSinceDecay * propertyBonuses.sleep));
+          } else {
+            newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+          }
+          
+          // Apply mental regeneration (houses only) or decay
+          if (propertyBonuses.mental) {
+            newVitals.mental = Math.min(100, vitals.mental + (hoursSinceDecay * propertyBonuses.mental));
+          } else {
+            newVitals.mental = Math.max(0, vitals.mental - (hoursSinceDecay * decayRates.mental.any));
+          }
+          
+          // Apply hygiene regeneration (houses only) or decay
+          if (propertyBonuses.hygiene) {
+            newVitals.hygiene = Math.min(100, vitals.hygiene + (hoursSinceDecay * propertyBonuses.hygiene));
+          } else {
+            newVitals.hygiene = Math.max(0, vitals.hygiene - (hoursSinceDecay * decayRates.hygiene.any));
+          }
+        } else {
+          // No property bonuses found, apply normal decay
           newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+          newVitals.mental = Math.max(0, vitals.mental - (hoursSinceDecay * decayRates.mental.any));
+          newVitals.hygiene = Math.max(0, vitals.hygiene - (hoursSinceDecay * decayRates.hygiene.any));
         }
+      } else {
+        // Active or no property: apply normal decay to all stats
+        newVitals.sleep = Math.max(0, vitals.sleep - (hoursSinceDecay * decayRates.sleep.perHour));
+        newVitals.mental = Math.max(0, vitals.mental - (hoursSinceDecay * decayRates.mental.any));
+        newVitals.hygiene = Math.max(0, vitals.hygiene - (hoursSinceDecay * decayRates.hygiene.any));
       }
 
       // Compute new status
@@ -245,24 +269,37 @@ class VitalityService {
   }
 
   /**
-   * Check if user owns a home or apartment
+   * Check if user owns a home or apartment and return property details
    * @param {number} userId - Internal user ID
-   * @returns {Promise<boolean>} True if user owns home/apartment
+   * @returns {Promise<Object|null>} Property details {category, name} or null
    */
   async checkOwnsHome(userId) {
     try {
       const purchases = await storage.getUserPurchases(userId);
       
-      // Check if user owns any apartments or houses
-      const ownsHome = purchases.some(purchase => 
+      // Find the highest-tier home/apartment (by price)
+      const properties = purchases.filter(purchase => 
         (purchase.category === 'apartments' || purchase.category === 'houses') && 
         purchase.status === 'sold'
       );
       
-      return ownsHome;
+      if (properties.length === 0) return null;
+      
+      // Return the most expensive property (best benefits)
+      const bestProperty = properties.reduce((best, current) => {
+        const currentPrice = parseFloat(current.price) || 0;
+        const bestPrice = parseFloat(best.price) || 0;
+        return currentPrice > bestPrice ? current : best;
+      });
+      
+      return {
+        category: bestProperty.category,
+        name: bestProperty.title,
+        price: bestProperty.price
+      };
     } catch (error) {
       console.error('Error checking home ownership:', error);
-      return false; // Default to false if error
+      return null;
     }
   }
 
