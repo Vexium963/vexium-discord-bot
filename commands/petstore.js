@@ -731,7 +731,22 @@ async function handleMyPets(interaction, user, wallet) {
                 }
             });
 
-            const costVXM = petTransaction ? Math.abs(parseFloat(petTransaction.amount || 0)) : 0;
+            let costVXM = 0;
+            if (petTransaction) {
+                // Try to get from amount first
+                costVXM = Math.abs(parseFloat(petTransaction.amount || 0));
+                
+                // If amount is 0, try to get from metadata
+                if (costVXM === 0) {
+                    try {
+                        const metadata = JSON.parse(petTransaction.metadata || '{}');
+                        costVXM = parseFloat(metadata.costVXM || 0);
+                    } catch {
+                        costVXM = 0;
+                    }
+                }
+            }
+            
             totalValue += costVXM;
 
             // Build modifiers text
