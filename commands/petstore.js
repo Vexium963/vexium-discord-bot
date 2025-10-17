@@ -334,6 +334,12 @@ module.exports = {
             const petName = parts.slice(1).join('_');
             return await handlePurchasePet(interaction, category, petName);
         }
+
+        // Handle pet sell (petstore_sell_pet_category_petname)
+        if (customId.startsWith('petstore_sell_')) {
+            const petKey = customId.replace('petstore_sell_', '');
+            return await handleSellPet(interaction, petKey);
+        }
     },
 
     // Export for button interactions
@@ -737,13 +743,11 @@ async function handleMyPets(interaction, user, wallet) {
             }
 
             embed.addFields({
-                name: `${pet.emoji || '🐾'} ${pet.name}`,
+                name: `\n${pet.emoji} ${pet.name}`,
                 value: 
-                    `*${pet.description}*\n\n` +
-                    `**Category:** ${category.charAt(0).toUpperCase() + category.slice(1)}\n` +
-                    `**Cost:** ${costVXM.toLocaleString()} VXM\n\n` +
-                    `**Vitality Bonuses:**\n${modifiersText || 'No special bonuses'}`,
-                inline: true
+                    `**Benefits:**\n${modifiersText || 'No special bonuses'}\n` +
+                    `**Paid:** ${costVXM.toLocaleString()} VXM`,
+                inline: false
             });
         });
 
@@ -757,18 +761,53 @@ async function handleMyPets(interaction, user, wallet) {
             inline: false
         });
 
-        const row = new ActionRowBuilder()
+        // Create sell buttons (up to 5 pets per row, max 2 rows = 10 pets)
+        const rows = [];
+        const sellButtons = [];
+        
+        petItems.forEach((petItem, index) => {
+            if (index < 10) { // Discord limit: max 25 buttons total (5 rows x 5 buttons)
+                const keyParts = petItem.itemKey.split('_');
+                const category = keyParts[1];
+                const petNameKey = keyParts.slice(2).join('_');
+                
+                if (PET_CATEGORIES[category]) {
+                    const pet = PET_CATEGORIES[category].items.find(p => 
+                        p.name.toLowerCase().replace(/\s+/g, '_') === petNameKey
+                    );
+                    
+                    if (pet) {
+                        sellButtons.push(
+                            new ButtonBuilder()
+                                .setCustomId(`petstore_sell_${petItem.itemKey}`)
+                                .setLabel(`Sell ${pet.name.length > 15 ? pet.name.substring(0, 12) + '...' : pet.name}`)
+                                .setStyle(ButtonStyle.Danger)
+                                .setEmoji('💰')
+                        );
+                    }
+                }
+            }
+        });
+
+        // Split into rows of 5 buttons each
+        for (let i = 0; i < sellButtons.length; i += 5) {
+            rows.push(new ActionRowBuilder().addComponents(sellButtons.slice(i, Math.min(i + 5, sellButtons.length))));
+        }
+
+        // Add navigation row
+        rows.push(new ActionRowBuilder()
             .addComponents(
                 new ButtonBuilder()
                     .setCustomId('petstore_back')
                     .setLabel('Browse More Pets')
                     .setStyle(ButtonStyle.Primary)
                     .setEmoji('🐾')
-            );
+            )
+        );
 
         await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
-            components: [row]
+            components: rows
         });
 
     } catch (error) {
@@ -947,6 +986,159 @@ async function handlePurchasePet(interaction, category, petName) {
         console.error('Error purchasing pet:', error);
         await interaction.update({
             content: '❌ An error occurred while adopting your pet. Please try again.',
+            embeds: [],
+            components: []
+        });
+    }
+}
+
+async function handleSellPet(interaction, petKey) {
+    try {
+        // Get user and wallet
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            return await interaction.update({
+                content: '❌ User not found!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            return await interaction.update({
+                content: '❌ Wallet not found!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        // Check if user owns this pet
+        const petItem = await storage.getInventoryItem(user.id, petKey);
+        if (!petItem || petItem.quantity < 1) {
+            const embed = new EmbedBuilder()
+                .setTitle('❌ Pet Not Found')
+                .setDescription('You don\'t own this pet!')
+                .setColor('#ED4245')
+                .setTimestamp();
+
+            return await interaction.update({
+                embeds: [embed],
+                components: []
+            });
+        }
+
+        // Parse pet key to get pet details
+        const keyParts = petKey.split('_');
+        const category = keyParts[1];
+        const petNameKey = keyParts.slice(2).join('_');
+        
+        // Find pet in catalog
+        const categoryData = PET_CATEGORIES[category];
+        if (!categoryData) {
+            return await interaction.update({
+                content: '❌ Invalid pet category!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        const pet = categoryData.items.find(p => p.name.toLowerCase().replace(/\s+/g, '_') === petNameKey);
+        if (!pet) {
+            return await interaction.update({
+                content: '❌ Pet not found in catalog!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        // Find original purchase transaction
+        const transactions = await storage.getUserTransactions(user.id);
+        const purchaseTransaction = transactions.find(t => {
+            try {
+                if (t.type === 'pet_purchase') {
+                    const metadata = JSON.parse(t.metadata || '{}');
+                    return metadata.petKey === petKey;
+                }
+            } catch {
+                return false;
+            }
+            return false;
+        });
+
+        const originalCost = purchaseTransaction ? Math.abs(parseFloat(purchaseTransaction.amount || 0)) : 0;
+
+        // Calculate sell price (60-80% of original cost)
+        const sellPercentage = 0.6 + (Math.random() * 0.2); // Random between 60-80%
+        const sellPrice = Math.floor(originalCost * sellPercentage);
+
+        // Remove from inventory
+        await storage.removeInventoryItem(user.id, petKey, 1);
+
+        // Add money back to wallet
+        const balance = parseFloat(wallet.balance || 0);
+        const newBalance = balance + sellPrice;
+        await storage.updateWallet(wallet.id, { balance: newBalance.toString() });
+
+        // Create transaction record
+        await storage.createTransaction({
+            userId: user.id,
+            type: 'pet_sale',
+            amount: sellPrice,
+            description: `Sold ${pet.name}`,
+            metadata: JSON.stringify({
+                petKey,
+                petName: pet.name,
+                category,
+                originalCost,
+                sellPrice,
+                sellPercentage: Math.round(sellPercentage * 100),
+                saleDate: new Date().toISOString()
+            })
+        });
+
+        // Success embed
+        const embed = new EmbedBuilder()
+            .setTitle(`💰 Pet Sold Successfully!`)
+            .setDescription(
+                `You've sold your **${pet.emoji} ${pet.name}**\n\n` +
+                `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
+            )
+            .setColor('#FEE75C')
+            .setTimestamp();
+
+        embed.addFields({
+            name: '💸 Sale Details',
+            value: 
+                `**Original Cost:** ${originalCost.toLocaleString()} VXM\n` +
+                `**Sell Price:** ${sellPrice.toLocaleString()} VXM (${Math.round(sellPercentage * 100)}%)\n` +
+                `**New Balance:** ${newBalance.toLocaleString()} VXM`,
+            inline: false
+        });
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('petstore_mypets_quick')
+                    .setLabel('My Pets')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏠'),
+                new ButtonBuilder()
+                    .setCustomId('petstore_back')
+                    .setLabel('Browse Pets')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('🐾')
+            );
+
+        await interaction.update({
+            embeds: [embed],
+            components: [row]
+        });
+
+    } catch (error) {
+        console.error('Error selling pet:', error);
+        await interaction.update({
+            content: '❌ An error occurred while selling your pet. Please try again.',
             embeds: [],
             components: []
         });
