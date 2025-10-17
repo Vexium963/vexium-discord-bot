@@ -919,7 +919,7 @@ class DatabaseStorage {
     }
 
     async getUserPurchases(userId) {
-        const purchases = await this.db.query.marketplaceListings.findMany({
+        const purchases = await db.query.marketplaceListings.findMany({
             where: { buyerId: userId },
             orderBy: { createdAt: 'desc' }
         });
