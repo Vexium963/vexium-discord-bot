@@ -196,7 +196,8 @@ module.exports = {
 
     // Export handlers for button interactions
     handlePortfolio,
-    handleBusinessIncome
+    handleBusinessIncome,
+    REAL_ESTATE_CATEGORIES
 };
 
 async function handleBrowseProperties(interaction, tatsuDesign) {

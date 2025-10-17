@@ -5752,59 +5752,91 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
 }
 
 async function handleRealEstateBackButton(interaction) {
-    const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+    const { handleBrowseProperties } = require('../commands/realestate');
+    const TatsuDesignSystem = require('../utils/tatsuDesign');
+    const tatsuDesign = new TatsuDesignSystem();
     
-    // Real estate categories
-    const REAL_ESTATE_CATEGORIES = {
-        apartments: { name: '🏢 Apartments', emoji: '🏢', items: 4 },
-        houses: { name: '🏘️ Houses', emoji: '🏘️', items: 4 },
-        vehicles: { name: '🚗 Vehicles', emoji: '🚗', items: 6 },
-        businesses: { name: '🏢 Businesses', emoji: '🏢', items: 6 }
-    };
-
+    // Call the updated browse function with interaction.update instead of reply
+    const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+    const tokenManager = interaction.client.tokenManager;
+    
+    const REAL_ESTATE_CATEGORIES = require('../commands/realestate').REAL_ESTATE_CATEGORIES;
+    
     const embed = new EmbedBuilder()
-        .setTitle('🏠 Real Estate Marketplace')
-        .setDescription('Browse our premium selection of properties, vehicles, and businesses')
-        .setColor('#2B2D31')
+        .setTitle('🏙️ Real Estate Marketplace')
+        .setDescription('*Premium properties with passive vitality regeneration*')
+        .setColor('#5865F2')
         .setTimestamp();
 
-    // Add category overview
-    let categoryOverview = '';
-    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([key, category]) => {
-        const priceRanges = {
-            apartments: '$50 - $500',
-            houses: '$300 - $5,000',
-            vehicles: '$80 - $8,000',
-            businesses: '$200 - $10,000'
-        };
-        categoryOverview += `${category.emoji} **${category.name}**\n`;
-        categoryOverview += `${category.items} properties • ${priceRanges[key]}\n\n`;
-    });
+    // Calculate price ranges dynamically
+    const getCategoryPrices = (category) => {
+        const prices = REAL_ESTATE_CATEGORIES[category].items.map(i => i.price);
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+        const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
+        const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
+        return `${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()}`;
+    };
 
+    // Apartments
     embed.addFields({
-        name: '🏪 Available Categories',
-        value: categoryOverview,
-        inline: false
+        name: '🏢 Apartments',
+        value: `💤 Sleep recovery while offline\n🪙 ${getCategoryPrices('apartments')} VXM • 4 available`,
+        inline: true
     });
 
-    // Create category selection menu
-    const categoryMenu = new StringSelectMenuBuilder()
-        .setCustomId('realestate_category_select')
-        .setPlaceholder('Select a category to browse...')
-        .addOptions(
-            Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => ({
-                label: category.name,
-                value: key,
-                description: `${category.items} properties available`,
-                emoji: category.emoji
-            }))
+    // Houses
+    embed.addFields({
+        name: '🏘️ Houses', 
+        value: `💤 Sleep • 🧠 Mental • 🚿 Hygiene\n🪙 ${getCategoryPrices('houses')} VXM • 4 available`,
+        inline: true
+    });
+
+    // Vehicles
+    embed.addFields({
+        name: '🚗 Vehicles',
+        value: `Status symbols & collectibles\n🪙 ${getCategoryPrices('vehicles')} VXM • 6 available`,
+        inline: true
+    });
+
+    // Businesses
+    embed.addFields({
+        name: '🏢 Businesses',
+        value: `Passive monthly income\n🪙 ${getCategoryPrices('businesses')} VXM • 6 available`,
+        inline: true
+    });
+
+    const row1 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('realestate_category_apartments')
+                .setLabel('Apartments')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏢'),
+            new ButtonBuilder()
+                .setCustomId('realestate_category_houses')
+                .setLabel('Houses')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏘️')
         );
 
-    const row = new ActionRowBuilder().addComponents(categoryMenu);
+    const row2 = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('realestate_category_vehicles')
+                .setLabel('Vehicles')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🚗'),
+            new ButtonBuilder()
+                .setCustomId('realestate_category_businesses')
+                .setLabel('Businesses')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏢')
+        );
 
     await interaction.update({
         embeds: [embed],
-        components: [row]
+        components: [row1, row2]
     });
 }
 
