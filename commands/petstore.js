@@ -2,6 +2,29 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
 
+// Helper function to convert USD to VXM
+async function convertUSDtoVXM(usdAmount) {
+    try {
+        const priceService = require('../services/priceService');
+        const vxmPriceUSD = await priceService.getVexiumPrice();
+        
+        if (vxmPriceUSD && vxmPriceUSD > 0) {
+            return Math.ceil(usdAmount / vxmPriceUSD);
+        }
+        
+        // Fallback: Use $0.001 per VXM
+        return Math.ceil(usdAmount / 0.001);
+    } catch (error) {
+        console.error('Error converting USD to VXM:', error);
+        return Math.ceil(usdAmount / 0.001);
+    }
+}
+
+// Helper function to calculate total with fees (5% transaction fee)
+function calculateWithFees(amount) {
+    return Math.ceil(amount * 1.05); // 5% fee
+}
+
 // Pet Store Categories with decay modifiers
 const PET_CATEGORIES = {
     dogs: {
@@ -304,10 +327,12 @@ module.exports = {
             return await handleMyPets(interaction, user, wallet);
         }
 
-        // Handle pet purchase
-        if (customId.startsWith('petstore_buy_')) {
-            const petKey = customId.replace('petstore_buy_', '');
-            return await handlePurchasePet(interaction, petKey);
+        // Handle pet purchase (petstore_adopt_category_petname)
+        if (customId.startsWith('petstore_adopt_')) {
+            const parts = customId.replace('petstore_adopt_', '').split('_');
+            const category = parts[0];
+            const petName = parts.slice(1).join('_');
+            return await handlePurchasePet(interaction, category, petName);
         }
     },
 
@@ -646,4 +671,184 @@ async function handleMyPets(interaction, user, wallet) {
     await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed]
     });
+}
+
+async function handlePurchasePet(interaction, category, petName) {
+    try {
+        // Get user and wallet
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        // Find the pet
+        const categoryData = PET_CATEGORIES[category];
+        if (!categoryData) {
+            return await interaction.update({
+                content: '❌ Invalid pet category!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        const pet = categoryData.items.find(p => p.name === petName);
+        if (!pet) {
+            return await interaction.update({
+                content: '❌ Pet not found!',
+                embeds: [],
+                components: []
+            });
+        }
+
+        // Check if user already owns this pet
+        const existingPets = await storage.getUserInventory(user.id, 'pet');
+        const alreadyOwns = existingPets.some(item => item.name === pet.name);
+        
+        if (alreadyOwns) {
+            const embed = new EmbedBuilder()
+                .setTitle('❌ Already Owned')
+                .setDescription(`You already own a **${pet.name}**!\n\nYou can only have one of each pet.`)
+                .setColor('#ED4245')
+                .setTimestamp();
+
+            return await interaction.update({
+                embeds: [embed],
+                components: []
+            });
+        }
+
+        // Calculate cost with fees
+        const costVXM = await convertUSDtoVXM(pet.price);
+        const totalCost = calculateWithFees(costVXM);
+        const fee = totalCost - costVXM;
+
+        // Check balance
+        const balance = parseFloat(wallet.balance || 0);
+
+        if (balance < totalCost) {
+            const embed = new EmbedBuilder()
+                .setTitle('❌ Insufficient Funds')
+                .setDescription(
+                    `You don't have enough Vexium to adopt **${pet.name}**!\n\n` +
+                    `**Base Price:** ${costVXM.toLocaleString()} VXM\n` +
+                    `**Transaction Fee (5%):** ${fee.toLocaleString()} VXM\n` +
+                    `**Total Required:** ${totalCost.toLocaleString()} VXM\n` +
+                    `**Your Balance:** ${balance.toLocaleString()} VXM\n` +
+                    `**Needed:** ${(totalCost - balance).toLocaleString()} VXM more`
+                )
+                .setColor('#ED4245')
+                .setTimestamp();
+
+            return await interaction.update({
+                embeds: [embed],
+                components: []
+            });
+        }
+
+        // Deduct balance
+        const newBalance = balance - totalCost;
+        await storage.updateWallet(wallet.id, { balance: newBalance.toString() });
+
+        // Add to inventory
+        await storage.addInventoryItem({
+            userId: user.id,
+            itemType: 'pet',
+            name: pet.name,
+            emoji: pet.emoji,
+            costVXM: totalCost,
+            metadata: JSON.stringify({
+                category,
+                modifiers: pet.modifiers,
+                description: pet.description,
+                costUSD: pet.price,
+                purchaseDate: new Date().toISOString()
+            })
+        });
+
+        // Create transaction record
+        await storage.createTransaction({
+            userId: user.id,
+            type: 'pet_purchase',
+            amount: -totalCost,
+            description: `Adopted ${pet.name}`,
+            metadata: JSON.stringify({
+                petName: pet.name,
+                category,
+                costVXM: totalCost,
+                fee: fee
+            })
+        });
+
+        // Success embed
+        const embed = new EmbedBuilder()
+            .setTitle(`🎉 Congratulations! You Adopted ${pet.emoji} ${pet.name}!`)
+            .setDescription(
+                `*${pet.description}*\n\n` +
+                `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
+            )
+            .setColor('#57F287')
+            .setTimestamp();
+
+        embed.addFields({
+            name: '💰 Purchase Summary',
+            value: 
+                `💳 **Base Price:** ${costVXM.toLocaleString()} VXM\n` +
+                `💸 **Transaction Fee:** ${fee.toLocaleString()} VXM (5%)\n` +
+                `💵 **Total Paid:** ${totalCost.toLocaleString()} VXM\n` +
+                `💰 **New Balance:** ${newBalance.toLocaleString()} VXM`,
+            inline: false
+        });
+
+        // Add modifiers info
+        let modifiersText = '';
+        for (const [stat, value] of Object.entries(pet.modifiers)) {
+            const sign = value < 0 ? '' : '+';
+            const emoji = value < 0 ? '📉' : '📈';
+            modifiersText += `${emoji} **${stat.charAt(0).toUpperCase() + stat.slice(1)}:** ${sign}${value}% decay\n`;
+        }
+        embed.addFields({
+            name: '🌟 Active Vitality Bonuses',
+            value: modifiersText,
+            inline: false
+        });
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('petstore_back')
+                    .setLabel('Back to Pet Store')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('🔙'),
+                new ButtonBuilder()
+                    .setCustomId('petstore_mypets_quick')
+                    .setLabel('My Pets')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🏠')
+            );
+
+        await interaction.update({
+            embeds: [embed],
+            components: [row]
+        });
+
+    } catch (error) {
+        console.error('Error purchasing pet:', error);
+        await interaction.update({
+            content: '❌ An error occurred while adopting your pet. Please try again.',
+            embeds: [],
+            components: []
+        });
+    }
 }
