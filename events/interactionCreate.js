@@ -661,6 +661,20 @@ async function handleButtonInteraction(interaction) {
             return;
         }
 
+        // Handle vitals buttons
+        if (customId.startsWith('vitals_')) {
+            const vitalsCommand = interaction.client.commands.get('vitals');
+            if (vitalsCommand && vitalsCommand.handleButtonInteraction) {
+                await vitalsCommand.handleButtonInteraction(interaction);
+                
+                // Clear button timeout on success
+                if (interaction.client.autoFixer) {
+                    interaction.client.autoFixer.clearButtonTimeout(interaction);
+                }
+            }
+            return;
+        }
+
         // Handle real estate buttons
         if (customId.startsWith('realestate_') || customId.startsWith('filter_') || customId.startsWith('sort_')) {
             await handleRealEstateButtons(interaction);
@@ -2395,8 +2409,8 @@ async function handleSelectMenu(interaction) {
             return;
         }
         
-        // Handle vitality shop selection
-        if (customId === 'vitals_shop_select') {
+        // Handle vitality shop selection (all vitals select menus)
+        if (customId.startsWith('vitals_') || customId === 'vitals_shop_select') {
             const vitalsCommand = interaction.client.commands.get('vitals');
             if (vitalsCommand && vitalsCommand.handleSelectMenuInteraction) {
                 await vitalsCommand.handleSelectMenuInteraction(interaction);
