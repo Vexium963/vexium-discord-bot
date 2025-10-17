@@ -5752,19 +5752,14 @@ async function handleRealEstatePurchase(interaction, category, propertyName, pay
 }
 
 async function handleRealEstateBackButton(interaction) {
-    const { handleBrowseProperties } = require('../commands/realestate');
-    const TatsuDesignSystem = require('../utils/tatsuDesign');
-    const tatsuDesign = new TatsuDesignSystem();
-    
-    // Call the updated browse function with interaction.update instead of reply
     const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
     const tokenManager = interaction.client.tokenManager;
     
     const REAL_ESTATE_CATEGORIES = require('../commands/realestate').REAL_ESTATE_CATEGORIES;
     
     const embed = new EmbedBuilder()
-        .setTitle('🏙️ Real Estate Marketplace')
-        .setDescription('*Premium properties with passive vitality regeneration*')
+        .setTitle('✨ Premium Real Estate Marketplace')
+        .setDescription('*Invest in properties that work for you 24/7*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
         .setColor('#5865F2')
         .setTimestamp();
 
@@ -5778,60 +5773,90 @@ async function handleRealEstateBackButton(interaction) {
         return `${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()}`;
     };
 
-    // Apartments
+    // Apartments - Featured Category
     embed.addFields({
-        name: '🏢 Apartments',
-        value: `💤 Sleep recovery while offline\n🪙 ${getCategoryPrices('apartments')} VXM • 4 available`,
-        inline: true
+        name: '\n🏢 Residential Apartments',
+        value: `> **Passive Sleep Regeneration While Offline**\n` +
+               `> Perfect for players who value rest and recovery\n\n` +
+               `💤 **Benefit:** Automatic sleep restoration when offline\n` +
+               `💰 **Price Range:** ${getCategoryPrices('apartments')} VXM\n` +
+               `📦 **Available:** 4 properties from studio to penthouse\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Houses
+    // Houses - Premium Category
     embed.addFields({
-        name: '🏘️ Houses', 
-        value: `💤 Sleep • 🧠 Mental • 🚿 Hygiene\n🪙 ${getCategoryPrices('houses')} VXM • 4 available`,
-        inline: true
+        name: '🏘️ Luxury Houses',
+        value: `> **Multi-Stat Passive Regeneration System**\n` +
+               `> The ultimate investment for complete vitality\n\n` +
+               `✨ **Benefits:** Sleep + Mental Health + Hygiene regeneration\n` +
+               `💰 **Price Range:** ${getCategoryPrices('houses')} VXM\n` +
+               `📦 **Available:** 4 properties from starter homes to mansions\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Vehicles
+    // Vehicles - Status Category
     embed.addFields({
-        name: '🚗 Vehicles',
-        value: `Status symbols & collectibles\n🪙 ${getCategoryPrices('vehicles')} VXM • 6 available`,
-        inline: true
+        name: '🚗 Luxury Vehicles',
+        value: `> **Show Off Your Success & Style**\n` +
+               `> From daily drivers to private jets\n\n` +
+               `🎯 **Benefits:** Status symbols and exclusive collectibles\n` +
+               `💰 **Price Range:** ${getCategoryPrices('vehicles')} VXM\n` +
+               `📦 **Available:** 6 vehicles from cars to yachts\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Businesses
+    // Businesses - Income Category
     embed.addFields({
-        name: '🏢 Businesses',
-        value: `Passive monthly income\n🪙 ${getCategoryPrices('businesses')} VXM • 6 available`,
-        inline: true
+        name: '💼 Business Investments',
+        value: `> **Earn Passive Monthly Income**\n` +
+               `> Build your empire with profitable ventures\n\n` +
+               `📈 **Benefits:** Guaranteed monthly VXM returns\n` +
+               `💰 **Price Range:** ${getCategoryPrices('businesses')} VXM\n` +
+               `📦 **Available:** 6 businesses from food trucks to investment firms\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
     const row1 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('realestate_category_apartments')
+                .setCustomId('realestate_view_apartments')
                 .setLabel('Apartments')
                 .setStyle(ButtonStyle.Primary)
                 .setEmoji('🏢'),
             new ButtonBuilder()
-                .setCustomId('realestate_category_houses')
+                .setCustomId('realestate_view_houses')
                 .setLabel('Houses')
                 .setStyle(ButtonStyle.Primary)
-                .setEmoji('🏘️')
+                .setEmoji('🏘️'),
+            new ButtonBuilder()
+                .setCustomId('realestate_view_vehicles')
+                .setLabel('Vehicles')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🚗'),
+            new ButtonBuilder()
+                .setCustomId('realestate_view_businesses')
+                .setLabel('Businesses')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('💼')
         );
 
     const row2 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
-                .setCustomId('realestate_category_vehicles')
-                .setLabel('Vehicles')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('🚗'),
+                .setCustomId('realestate_portfolio_quick')
+                .setLabel('Portfolio')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('📊'),
             new ButtonBuilder()
-                .setCustomId('realestate_category_businesses')
-                .setLabel('Businesses')
-                .setStyle(ButtonStyle.Primary)
-                .setEmoji('🏢')
+                .setCustomId('realestate_income_quick')
+                .setLabel('Income')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('💰')
         );
 
     await interaction.update({

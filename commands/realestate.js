@@ -204,8 +204,8 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
     const tokenManager = interaction.client.tokenManager;
     
     const embed = new EmbedBuilder()
-        .setTitle('🏙️ Real Estate Marketplace')
-        .setDescription('*Premium properties with passive vitality regeneration*')
+        .setTitle('✨ Premium Real Estate Marketplace')
+        .setDescription('*Invest in properties that work for you 24/7*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
         .setColor('#5865F2')
         .setTimestamp();
 
@@ -219,32 +219,52 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
         return `${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()}`;
     };
 
-    // Apartments
+    // Apartments - Featured Category
     embed.addFields({
-        name: '🏢 Apartments',
-        value: `💤 Sleep recovery while offline\n🪙 ${getCategoryPrices('apartments')} VXM • 4 available`,
-        inline: true
+        name: '\n🏢 Residential Apartments',
+        value: `> **Passive Sleep Regeneration While Offline**\n` +
+               `> Perfect for players who value rest and recovery\n\n` +
+               `💤 **Benefit:** Automatic sleep restoration when offline\n` +
+               `💰 **Price Range:** ${getCategoryPrices('apartments')} VXM\n` +
+               `📦 **Available:** 4 properties from studio to penthouse\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Houses
+    // Houses - Premium Category
     embed.addFields({
-        name: '🏘️ Houses', 
-        value: `💤 Sleep • 🧠 Mental • 🚿 Hygiene\n🪙 ${getCategoryPrices('houses')} VXM • 4 available`,
-        inline: true
+        name: '🏘️ Luxury Houses',
+        value: `> **Multi-Stat Passive Regeneration System**\n` +
+               `> The ultimate investment for complete vitality\n\n` +
+               `✨ **Benefits:** Sleep + Mental Health + Hygiene regeneration\n` +
+               `💰 **Price Range:** ${getCategoryPrices('houses')} VXM\n` +
+               `📦 **Available:** 4 properties from starter homes to mansions\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Vehicles
+    // Vehicles - Status Category
     embed.addFields({
-        name: '🚗 Vehicles',
-        value: `Status symbols & collectibles\n🪙 ${getCategoryPrices('vehicles')} VXM • 6 available`,
-        inline: true
+        name: '🚗 Luxury Vehicles',
+        value: `> **Show Off Your Success & Style**\n` +
+               `> From daily drivers to private jets\n\n` +
+               `🎯 **Benefits:** Status symbols and exclusive collectibles\n` +
+               `💰 **Price Range:** ${getCategoryPrices('vehicles')} VXM\n` +
+               `📦 **Available:** 6 vehicles from cars to yachts\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
-    // Businesses
+    // Businesses - Income Category
     embed.addFields({
-        name: '🏢 Businesses',
-        value: `Passive monthly income\n🪙 ${getCategoryPrices('businesses')} VXM • 6 available`,
-        inline: true
+        name: '💼 Business Investments',
+        value: `> **Earn Passive Monthly Income**\n` +
+               `> Build your empire with profitable ventures\n\n` +
+               `📈 **Benefits:** Guaranteed monthly VXM returns\n` +
+               `💰 **Price Range:** ${getCategoryPrices('businesses')} VXM\n` +
+               `📦 **Available:** 6 businesses from food trucks to investment firms\n` +
+               `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        inline: false
     });
 
     const row1 = new ActionRowBuilder()
