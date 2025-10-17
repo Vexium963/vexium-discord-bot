@@ -203,55 +203,50 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
     const tokenManager = interaction.client.tokenManager;
     
     const embed = new EmbedBuilder()
-        .setTitle('🏙️ Vexium Real Estate Marketplace')
-        .setDescription('**Build Your Empire • Boost Your Vitality • Invest in Your Future**\n\n```\n╔═══════════════════════════════════════╗\n║   WELLNESS-ENHANCED PROPERTIES        ║\n║   Passive Health Regeneration         ║\n╚═══════════════════════════════════════╝\n```')
+        .setTitle('🏙️ Real Estate Marketplace')
+        .setDescription('*Premium properties with passive vitality regeneration*')
         .setColor('#5865F2')
         .setTimestamp();
 
-    // Create enhanced category cards
-    const categoryCards = [];
-    
-    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([key, category]) => {
-        const prices = category.items.map(i => i.price);
+    // Calculate price ranges dynamically
+    const getCategoryPrices = (category) => {
+        const prices = REAL_ESTATE_CATEGORIES[category].items.map(i => i.price);
         const minPrice = Math.min(...prices);
         const maxPrice = Math.max(...prices);
-        
         const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
         const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
-        
-        let categoryInfo = `${category.emoji} **${category.name}**\n`;
-        categoryInfo += `*${category.description || 'Luxury assets for your portfolio'}*\n`;
-        categoryInfo += `💰 ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} VXM\n`;
-        
-        // Add vitality benefits for apartments and houses
-        if (key === 'apartments') {
-            categoryInfo += `💤 **Sleep Recovery:** 3-10%/hour offline\n`;
-        } else if (key === 'houses') {
-            categoryInfo += `💤 **Sleep:** 8-20%/hour • 🧠 **Mental:** 2-12%/hour • 🚿 **Hygiene:** 2-8%/hour\n`;
-        } else if (key === 'businesses') {
-            categoryInfo += `📈 **Monthly Income:** Up to $500\n`;
-        }
-        
-        categoryInfo += `📊 ${category.items.length} properties available`;
-        
-        categoryCards.push({
-            name: `${category.emoji} ${category.name}`,
-            value: categoryInfo,
-            inline: false
-        });
-    });
+        return `${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()}`;
+    };
 
-    embed.addFields(categoryCards);
-
-    // Enhanced benefits section with vitality focus
+    // Apartments
     embed.addFields({
-        name: '✨ Investment Benefits',
-        value: '```diff\n+ Passive Vitality Regeneration (Apartments & Houses)\n+ Monthly Business Income (Up to $500/month)\n+ Financing Available (25% down payment)\n+ Property Appreciation (0.5% monthly)\n```',
-        inline: false
+        name: '🏢 Apartments',
+        value: `💤 Sleep recovery while offline\n🪙 ${getCategoryPrices('apartments')} VXM • 4 available`,
+        inline: true
     });
 
-    // Create simplified category buttons instead of dropdown
-    const categoryButtons = new ActionRowBuilder()
+    // Houses
+    embed.addFields({
+        name: '🏘️ Houses', 
+        value: `💤 Sleep • 🧠 Mental • 🚿 Hygiene\n🪙 ${getCategoryPrices('houses')} VXM • 4 available`,
+        inline: true
+    });
+
+    // Vehicles
+    embed.addFields({
+        name: '🚗 Vehicles',
+        value: `Status symbols & collectibles\n🪙 ${getCategoryPrices('vehicles')} VXM • 6 available`,
+        inline: true
+    });
+
+    // Businesses
+    embed.addFields({
+        name: '🏢 Businesses',
+        value: `Passive monthly income\n🪙 ${getCategoryPrices('businesses')} VXM • 6 available`,
+        inline: true
+    });
+
+    const row1 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
                 .setCustomId('realestate_view_apartments')
@@ -271,23 +266,17 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
             new ButtonBuilder()
                 .setCustomId('realestate_view_businesses')
                 .setLabel('Businesses')
-                .setStyle(ButtonStyle.Success)
-                .setEmoji('🏢')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('💼')
         );
 
-    // Add quick action buttons with better spacing
-    const quickActions = new ActionRowBuilder()
+    const row2 = new ActionRowBuilder()
         .addComponents(
             new ButtonBuilder()
                 .setCustomId('realestate_portfolio_quick')
-                .setLabel('My Portfolio')
+                .setLabel('Portfolio')
                 .setStyle(ButtonStyle.Secondary)
                 .setEmoji('📊'),
-            new ButtonBuilder()
-                .setCustomId('realestate_filter_quick')
-                .setLabel('Filter')
-                .setStyle(ButtonStyle.Secondary)
-                .setEmoji('🔍'),
             new ButtonBuilder()
                 .setCustomId('realestate_income_quick')
                 .setLabel('Income')
@@ -297,7 +286,7 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
 
     await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
-        components: [categoryButtons, quickActions]
+        components: [row1, row2]
     });
 }
 
@@ -351,43 +340,41 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
                 inline: false
             });
 
-            // Display properties by category with vitality benefits
+            // Display properties by category
             Object.entries(portfolioByCategory).forEach(([category, items]) => {
                 const categoryEmoji = REAL_ESTATE_CATEGORIES[category]?.emoji || '🏠';
                 const itemsList = items.map(item => {
                     const tokenManager = interaction.client.tokenManager;
                     const priceInTokens = tokenManager ? tokenManager.usdToTokens(parseFloat(item.price)) : parseFloat(item.price) * 1000;
-                    let line = `${item.emoji || '🏠'} **${item.title}**\n💰 ${priceInTokens.toLocaleString()} VXM`;
+                    let line = `${item.emoji || '🏠'} ${item.title}`;
                     
-                    // Add vitality regeneration info for apartments and houses
+                    // Add vitals inline
                     if (category === 'apartments' || category === 'houses') {
                         const propertyData = REAL_ESTATE_CATEGORIES[category]?.items.find(
                             prop => prop.name === item.title
                         );
                         if (propertyData && propertyData.vitals) {
-                            const vitalsParts = [];
-                            if (propertyData.vitals.sleep) vitalsParts.push(`💤 ${propertyData.vitals.sleep}%/hr`);
-                            if (propertyData.vitals.mental) vitalsParts.push(`🧠 ${propertyData.vitals.mental}%/hr`);
-                            if (propertyData.vitals.hygiene) vitalsParts.push(`🚿 ${propertyData.vitals.hygiene}%/hr`);
-                            if (vitalsParts.length > 0) {
-                                line += `\n✨ ${vitalsParts.join(' • ')}`;
-                            }
+                            const parts = [];
+                            if (propertyData.vitals.sleep) parts.push(`💤${propertyData.vitals.sleep}%`);
+                            if (propertyData.vitals.mental) parts.push(`🧠${propertyData.vitals.mental}%`);
+                            if (propertyData.vitals.hygiene) parts.push(`🚿${propertyData.vitals.hygiene}%`);
+                            if (parts.length > 0) line += ` • ${parts.join(' ')}`;
                         }
                     }
                     
-                    // Add monthly return info for businesses
+                    // Add monthly income
                     if (category === 'businesses') {
                         const businessData = REAL_ESTATE_CATEGORIES.businesses.items.find(
                             bus => bus.name === item.title
                         );
                         if (businessData && businessData.monthlyReturn) {
                             const monthlyTokens = tokenManager ? tokenManager.usdToTokens(businessData.monthlyReturn) : businessData.monthlyReturn * 1000;
-                            line += `\n📈 ${monthlyTokens.toLocaleString()} VXM/month`;
+                            line += ` • 📈 ${monthlyTokens.toLocaleString()}/mo`;
                         }
                     }
                     
                     return line;
-                }).join('\n\n');
+                }).join('\n');
 
                 embed.addFields({
                     name: `${categoryEmoji} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
@@ -457,27 +444,24 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
         return;
     }
 
-    // Create confirmation embed with vitality benefits
-    let descriptionText = property.description;
-    
-    // Add vitality benefits to description
+    // Build vitals display
+    let vitalsText = '';
     if (property.vitals) {
-        descriptionText += '\n\n**🌟 Vitality Regeneration (when offline):**\n';
-        if (property.vitals.sleep) descriptionText += `💤 Sleep: **${property.vitals.sleep}%/hour**\n`;
-        if (property.vitals.mental) descriptionText += `🧠 Mental Health: **${property.vitals.mental}%/hour**\n`;
-        if (property.vitals.hygiene) descriptionText += `🚿 Hygiene: **${property.vitals.hygiene}%/hour**\n`;
+        const parts = [];
+        if (property.vitals.sleep) parts.push(`💤 ${property.vitals.sleep}%/hr`);
+        if (property.vitals.mental) parts.push(`🧠 ${property.vitals.mental}%/hr`);
+        if (property.vitals.hygiene) parts.push(`🚿 ${property.vitals.hygiene}%/hr`);
+        if (parts.length > 0) vitalsText = `\n*Regeneration: ${parts.join(' • ')}*`;
     }
     
     const confirmEmbed = new EmbedBuilder()
         .setTitle('🏠 Confirm Purchase')
-        .setDescription(`Are you sure you want to purchase this property?`)
+        .setDescription(`${property.emoji} **${property.name}**\n${property.description}${vitalsText}`)
         .setColor('#5865F2')
         .addFields(
-            { name: '🏷️ Property', value: `${property.emoji} **${property.name}**`, inline: true },
-            { name: '💰 Price', value: `$${usdPrice} (${tokenPrice.toLocaleString()} VXM)`, inline: true },
-            { name: '📝 Details', value: descriptionText, inline: false },
-            { name: '💳 Your Balance', value: `${currentBalance.toLocaleString()} VXM`, inline: true },
-            { name: '💵 After Purchase', value: `${(currentBalance - tokenPrice).toLocaleString()} VXM`, inline: true }
+            { name: 'Price', value: `🪙 ${tokenPrice.toLocaleString()} VXM`, inline: true },
+            { name: 'Your Balance', value: `🪙 ${currentBalance.toLocaleString()} VXM`, inline: true },
+            { name: 'After Purchase', value: `🪙 ${(currentBalance - tokenPrice).toLocaleString()} VXM`, inline: true }
         )
         .setTimestamp();
 

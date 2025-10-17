@@ -5192,33 +5192,30 @@ async function handleCategoryView(interaction, category) {
 
     const tokenManager = interaction.client.tokenManager;
     
-    // Create enhanced embed with vitality benefits
     const embed = new EmbedBuilder()
         .setTitle(`${selectedCategory.emoji} ${selectedCategory.name}`)
-        .setDescription(`*${selectedCategory.description || 'Premium properties for your portfolio'}*\n\n${selectedCategory.items.length} properties available`)
+        .setDescription(`*${selectedCategory.description || 'Premium properties'}*`)
         .setColor('#5865F2')
         .setTimestamp();
 
-    // Display properties with vitality benefits
+    // Display properties cleanly
     selectedCategory.items.forEach(item => {
         const priceInTokens = tokenManager ? tokenManager.usdToTokens(item.price) : item.price * 1000;
-        let value = `💰 **Price:** ${priceInTokens.toLocaleString()} VXM\n📝 ${item.description}`;
+        let value = `*${item.description}*\n🪙 ${priceInTokens.toLocaleString()} VXM`;
         
-        // Add vitality benefits
+        // Add vitals inline
         if (item.vitals) {
-            const vitalsParts = [];
-            if (item.vitals.sleep) vitalsParts.push(`💤 ${item.vitals.sleep}%/hr Sleep`);
-            if (item.vitals.mental) vitalsParts.push(`🧠 ${item.vitals.mental}%/hr Mental`);
-            if (item.vitals.hygiene) vitalsParts.push(`🚿 ${item.vitals.hygiene}%/hr Hygiene`);
-            if (vitalsParts.length > 0) {
-                value += `\n\n✨ **Vitality Regeneration (when offline):**\n${vitalsParts.join(' • ')}`;
-            }
+            const parts = [];
+            if (item.vitals.sleep) parts.push(`💤 ${item.vitals.sleep}%`);
+            if (item.vitals.mental) parts.push(`🧠 ${item.vitals.mental}%`);
+            if (item.vitals.hygiene) parts.push(`🚿 ${item.vitals.hygiene}%`);
+            if (parts.length > 0) value += ` • ${parts.join(' ')}`;
         }
         
-        // Add monthly return for businesses
+        // Add monthly income
         if (item.monthlyReturn) {
             const monthlyTokens = tokenManager ? tokenManager.usdToTokens(item.monthlyReturn) : item.monthlyReturn * 1000;
-            value += `\n\n📈 **Monthly Income:** ${monthlyTokens.toLocaleString()} VXM`;
+            value += ` • 📈 ${monthlyTokens.toLocaleString()} VXM/mo`;
         }
         
         embed.addFields({
