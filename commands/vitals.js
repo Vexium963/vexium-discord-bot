@@ -1,8 +1,31 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
 const { storage } = require('../server/storage');
-const { VitalityService, VitalityEffects, VitalityValidators, VitalityEconomy } = require('../utils/vitality');
+const { VitalityService, VitalityEffects, VitalityValidators } = require('../utils/vitality');
 const vitalityConfig = require('../config/vitality.config');
 const SafeInteractionHandler = require('../utils/safeInteraction');
+
+// Helper function to convert USD to VXM
+async function convertUSDtoVXM(usdAmount) {
+    try {
+        const priceService = require('../services/priceService');
+        const vxmPriceUSD = await priceService.getVexiumPrice();
+        
+        if (vxmPriceUSD && vxmPriceUSD > 0) {
+            return Math.ceil(usdAmount / vxmPriceUSD);
+        }
+        
+        // Fallback: Use $0.001 per VXM
+        return Math.ceil(usdAmount / 0.001);
+    } catch (error) {
+        console.error('Error converting USD to VXM:', error);
+        return Math.ceil(usdAmount / 0.001);
+    }
+}
+
+// Helper function to calculate total with fees (5% transaction fee)
+function calculateWithFees(amount) {
+    return Math.ceil(amount * 1.05); // 5% fee
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -364,8 +387,8 @@ async function handleCategoryItems(interaction, categoryKey) {
 
         // Add items to embed
         for (const [key, item] of categoryItems) {
-            const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
-            const totalCost = await VitalityEconomy.calculateWithFees(costVXM);
+            const costVXM = await convertUSDtoVXM(item.costUSD);
+            const totalCost = calculateWithFees(costVXM);
             const effects = [];
             
             if (item.hunger) effects.push(`+${item.hunger} Hunger`);
@@ -441,8 +464,8 @@ async function handlePurchaseItem(interaction, itemKey) {
         }
 
         // Calculate cost
-        const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
-        const totalCost = await VitalityEconomy.calculateWithFees(costVXM);
+        const costVXM = await convertUSDtoVXM(item.costUSD);
+        const totalCost = calculateWithFees(costVXM);
 
         // Check balance
         const wallet = await storage.getWallet(userId);
@@ -550,7 +573,7 @@ async function handleQuickAction(interaction, itemKey, actionVerb) {
         }
 
         const item = vitalityConfig.items[itemKey];
-        const costVXM = await VitalityEconomy.convertUSDtoVXM(item.costUSD);
+        const costVXM = await convertUSDtoVXM(item.costUSD);
 
         // Show confirmation
         const embed = new EmbedBuilder()
