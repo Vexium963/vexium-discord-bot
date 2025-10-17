@@ -4,26 +4,28 @@ const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const TatsuDesignSystem = require('../utils/tatsuDesign');
 
-// Real Estate Properties with USD pricing
+// Real Estate Properties with USD pricing and Vitality Regeneration
 const REAL_ESTATE_CATEGORIES = {
     apartments: {
         name: '🏢 Apartments',
         emoji: '🏢',
+        description: 'Perfect rest spaces with sleep regeneration',
         items: [
-            { name: 'Studio Apartment', price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠' },
-            { name: 'One Bedroom Apartment', price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡' },
-            { name: 'Two Bedroom Apartment', price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠' },
-            { name: 'Penthouse Apartment', price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️' }
+            { name: 'Studio Apartment', price: 50, description: 'Cozy studio perfect for beginners', emoji: '🏠', vitals: { sleep: 3 } },
+            { name: 'One Bedroom Apartment', price: 100, description: 'Spacious one bedroom with modern amenities', emoji: '🏡', vitals: { sleep: 5 } },
+            { name: 'Two Bedroom Apartment', price: 180, description: 'Luxury two bedroom with city views', emoji: '🏠', vitals: { sleep: 7 } },
+            { name: 'Penthouse Apartment', price: 500, description: 'Premium penthouse with rooftop access', emoji: '🏙️', vitals: { sleep: 10 } }
         ]
     },
     houses: {
         name: '🏘️ Houses',
         emoji: '🏘️',
+        description: 'Complete wellness sanctuaries with multi-stat bonuses',
         items: [
-            { name: 'Starter Home', price: 300, description: 'Perfect first home with garden', emoji: '🏠' },
-            { name: 'Family House', price: 600, description: 'Spacious family home with garage', emoji: '🏡' },
-            { name: 'Luxury Villa', price: 1500, description: 'Elegant villa with pool and gardens', emoji: '🏛️' },
-            { name: 'Mansion', price: 5000, description: 'Grand mansion with multiple wings', emoji: '🏰' }
+            { name: 'Townhouse', price: 300, description: 'Modern townhouse with wellness features', emoji: '🏠', vitals: { sleep: 8, mental: 2, hygiene: 2 } },
+            { name: 'Suburban Home', price: 600, description: 'Spacious family home with relaxation areas', emoji: '🏡', vitals: { sleep: 12, mental: 5, hygiene: 3 } },
+            { name: 'Luxury Villa', price: 1500, description: 'Elegant villa with spa and meditation gardens', emoji: '🏛️', vitals: { sleep: 16, mental: 8, hygiene: 5 } },
+            { name: 'Mansion', price: 5000, description: 'Grand mansion with complete wellness wing', emoji: '🏰', vitals: { sleep: 20, mental: 12, hygiene: 8 } }
         ]
     },
     vehicles: {
@@ -202,64 +204,75 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
     
     const embed = new EmbedBuilder()
         .setTitle('🏙️ Vexium Real Estate Marketplace')
-        .setDescription('**Build Your Empire • Invest in Your Future**\n\n*Discover premium properties, luxury vehicles, and profitable businesses*')
+        .setDescription('**Build Your Empire • Boost Your Vitality • Invest in Your Future**\n\n```\n╔═══════════════════════════════════════╗\n║   WELLNESS-ENHANCED PROPERTIES        ║\n║   Passive Health Regeneration         ║\n╚═══════════════════════════════════════╝\n```')
         .setColor('#5865F2')
         .setTimestamp();
 
-    // Create simplified category overview with better spacing
-    const categoryOverview = Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
+    // Create enhanced category cards
+    const categoryCards = [];
+    
+    Object.entries(REAL_ESTATE_CATEGORIES).forEach(([key, category]) => {
         const prices = category.items.map(i => i.price);
         const minPrice = Math.min(...prices);
         const maxPrice = Math.max(...prices);
         
-        // Get token cost for display
         const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
         const maxTokens = tokenManager ? tokenManager.usdToTokens(maxPrice) : maxPrice * 1000;
         
-        let categoryDescription = '';
+        let categoryInfo = `${category.emoji} **${category.name}**\n`;
+        categoryInfo += `*${category.description || 'Luxury assets for your portfolio'}*\n`;
+        categoryInfo += `💰 ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} VXM\n`;
+        
+        // Add vitality benefits for apartments and houses
         if (key === 'apartments') {
-            categoryDescription = 'Modern living spaces from studios to penthouses';
+            categoryInfo += `💤 **Sleep Recovery:** 3-10%/hour offline\n`;
         } else if (key === 'houses') {
-            categoryDescription = 'Family homes with gardens and luxury estates';
-        } else if (key === 'vehicles') {
-            categoryDescription = 'Cars, yachts, and private jets';
+            categoryInfo += `💤 **Sleep:** 8-20%/hour • 🧠 **Mental:** 2-12%/hour • 🚿 **Hygiene:** 2-8%/hour\n`;
         } else if (key === 'businesses') {
-            categoryDescription = 'Income-generating businesses';
+            categoryInfo += `📈 **Monthly Income:** Up to $500\n`;
         }
         
-        return `${category.emoji} **${category.name}**\n${categoryDescription}\n🪙 ${minTokens.toLocaleString()} - ${maxTokens.toLocaleString()} VXM • ${category.items.length} available\n`;
-    }).join('\n');
+        categoryInfo += `📊 ${category.items.length} properties available`;
+        
+        categoryCards.push({
+            name: `${category.emoji} ${category.name}`,
+            value: categoryInfo,
+            inline: false
+        });
+    });
 
+    embed.addFields(categoryCards);
+
+    // Enhanced benefits section with vitality focus
     embed.addFields({
-        name: '🏪 Available Categories',
-        value: categoryOverview,
+        name: '✨ Investment Benefits',
+        value: '```diff\n+ Passive Vitality Regeneration (Apartments & Houses)\n+ Monthly Business Income (Up to $500/month)\n+ Financing Available (25% down payment)\n+ Property Appreciation (0.5% monthly)\n```',
         inline: false
     });
 
-    // Add simplified investment benefits
-    embed.addFields({
-        name: '🌟 Why Invest?',
-        value: '• **Financing Available** - Only 25% down payment required\n• **Property Appreciation** - Values increase 0.5% monthly\n• **Business Income** - Earn up to $500/month\n• **Portfolio Growth** - Build your real estate empire',
-        inline: false
-    });
-
-    // Create category selection menu
-    const categoryMenu = new StringSelectMenuBuilder()
-        .setCustomId('realestate_category_select')
-        .setPlaceholder('🎯 Choose your investment category...')
-        .addOptions(
-            Object.entries(REAL_ESTATE_CATEGORIES).map(([key, category]) => {
-                const prices = category.items.map(i => i.price);
-                const minPrice = Math.min(...prices);
-                const minTokens = tokenManager ? tokenManager.usdToTokens(minPrice) : minPrice * 1000;
-                
-                return {
-                    label: category.name,
-                    value: key,
-                    description: `From ${minTokens.toLocaleString()} VXM • ${category.items.length} properties`,
-                    emoji: category.emoji
-                };
-            })
+    // Create simplified category buttons instead of dropdown
+    const categoryButtons = new ActionRowBuilder()
+        .addComponents(
+            new ButtonBuilder()
+                .setCustomId('realestate_view_apartments')
+                .setLabel('Apartments')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏢'),
+            new ButtonBuilder()
+                .setCustomId('realestate_view_houses')
+                .setLabel('Houses')
+                .setStyle(ButtonStyle.Primary)
+                .setEmoji('🏘️'),
+            new ButtonBuilder()
+                .setCustomId('realestate_view_vehicles')
+                .setLabel('Vehicles')
+                .setStyle(ButtonStyle.Secondary)
+                .setEmoji('🚗'),
+            new ButtonBuilder()
+                .setCustomId('realestate_view_businesses')
+                .setLabel('Businesses')
+                .setStyle(ButtonStyle.Success)
+                .setEmoji('🏢')
         );
 
     // Add quick action buttons with better spacing
@@ -282,12 +295,22 @@ async function handleBrowseProperties(interaction, tatsuDesign) {
                 .setEmoji('💰')
         );
 
-    const selectRow = new ActionRowBuilder().addComponents(categoryMenu);
-
     await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
-        components: [selectRow, quickActions]
+        components: [categoryButtons, quickActions]
     });
+}
+
+// Helper function to get vitality display string
+function getVitalityDisplay(vitals) {
+    if (!vitals) return '';
+    
+    const parts = [];
+    if (vitals.sleep) parts.push(`💤 ${vitals.sleep}%/hr Sleep`);
+    if (vitals.mental) parts.push(`🧠 ${vitals.mental}%/hr Mental`);
+    if (vitals.hygiene) parts.push(`🚿 ${vitals.hygiene}%/hr Hygiene`);
+    
+    return parts.length > 0 ? `\n**Vitality Boost:** ${parts.join(' • ')}` : '';
 }
 
 async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
@@ -328,13 +351,29 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
                 inline: false
             });
 
-            // Display properties by category
+            // Display properties by category with vitality benefits
             Object.entries(portfolioByCategory).forEach(([category, items]) => {
                 const categoryEmoji = REAL_ESTATE_CATEGORIES[category]?.emoji || '🏠';
                 const itemsList = items.map(item => {
                     const tokenManager = interaction.client.tokenManager;
                     const priceInTokens = tokenManager ? tokenManager.usdToTokens(parseFloat(item.price)) : parseFloat(item.price) * 1000;
-                    let line = `${item.emoji || '🏠'} **${item.title}** - 🪙 ${priceInTokens.toLocaleString()} VXM`;
+                    let line = `${item.emoji || '🏠'} **${item.title}**\n💰 ${priceInTokens.toLocaleString()} VXM`;
+                    
+                    // Add vitality regeneration info for apartments and houses
+                    if (category === 'apartments' || category === 'houses') {
+                        const propertyData = REAL_ESTATE_CATEGORIES[category]?.items.find(
+                            prop => prop.name === item.title
+                        );
+                        if (propertyData && propertyData.vitals) {
+                            const vitalsParts = [];
+                            if (propertyData.vitals.sleep) vitalsParts.push(`💤 ${propertyData.vitals.sleep}%/hr`);
+                            if (propertyData.vitals.mental) vitalsParts.push(`🧠 ${propertyData.vitals.mental}%/hr`);
+                            if (propertyData.vitals.hygiene) vitalsParts.push(`🚿 ${propertyData.vitals.hygiene}%/hr`);
+                            if (vitalsParts.length > 0) {
+                                line += `\n✨ ${vitalsParts.join(' • ')}`;
+                            }
+                        }
+                    }
                     
                     // Add monthly return info for businesses
                     if (category === 'businesses') {
@@ -343,17 +382,17 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
                         );
                         if (businessData && businessData.monthlyReturn) {
                             const monthlyTokens = tokenManager ? tokenManager.usdToTokens(businessData.monthlyReturn) : businessData.monthlyReturn * 1000;
-                            line += ` (📈 ${monthlyTokens.toLocaleString()} VXM/month)`;
+                            line += `\n📈 ${monthlyTokens.toLocaleString()} VXM/month`;
                         }
                     }
                     
                     return line;
-                }).join('\n');
+                }).join('\n\n');
 
                 embed.addFields({
                     name: `${categoryEmoji} ${category.charAt(0).toUpperCase() + category.slice(1)}`,
                     value: itemsList,
-                    inline: true
+                    inline: false
                 });
             });
         }
@@ -418,17 +457,27 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
         return;
     }
 
-    // Create confirmation embed
+    // Create confirmation embed with vitality benefits
+    let descriptionText = property.description;
+    
+    // Add vitality benefits to description
+    if (property.vitals) {
+        descriptionText += '\n\n**🌟 Vitality Regeneration (when offline):**\n';
+        if (property.vitals.sleep) descriptionText += `💤 Sleep: **${property.vitals.sleep}%/hour**\n`;
+        if (property.vitals.mental) descriptionText += `🧠 Mental Health: **${property.vitals.mental}%/hour**\n`;
+        if (property.vitals.hygiene) descriptionText += `🚿 Hygiene: **${property.vitals.hygiene}%/hour**\n`;
+    }
+    
     const confirmEmbed = new EmbedBuilder()
         .setTitle('🏠 Confirm Purchase')
         .setDescription(`Are you sure you want to purchase this property?`)
-        .setColor('#2B2D31')
+        .setColor('#5865F2')
         .addFields(
             { name: '🏷️ Property', value: `${property.emoji} **${property.name}**`, inline: true },
-            { name: '💰 Price', value: `$${usdPrice} (${tokenPrice.toLocaleString()} Vexium)`, inline: true },
-            { name: '📝 Description', value: property.description, inline: false },
-            { name: '💳 Your Balance', value: `${currentBalance.toLocaleString()} Vexium`, inline: true },
-            { name: '💵 After Purchase', value: `${(currentBalance - tokenPrice).toLocaleString()} Vexium`, inline: true }
+            { name: '💰 Price', value: `$${usdPrice} (${tokenPrice.toLocaleString()} VXM)`, inline: true },
+            { name: '📝 Details', value: descriptionText, inline: false },
+            { name: '💳 Your Balance', value: `${currentBalance.toLocaleString()} VXM`, inline: true },
+            { name: '💵 After Purchase', value: `${(currentBalance - tokenPrice).toLocaleString()} VXM`, inline: true }
         )
         .setTimestamp();
 

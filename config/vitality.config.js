@@ -747,20 +747,20 @@ module.exports = {
     },
     // Houses - Multiple benefits (higher tier)
     houses: {
-      'Starter Home': {
+      'Townhouse': {
         sleep: 8,
         mental: 2,
         hygiene: 2,
         emoji: '🏠'
       },
-      'Family House': {
+      'Suburban Home': {
         sleep: 12,
         mental: 5,
         hygiene: 3,
         emoji: '🏡'
       },
       'Luxury Villa': {
-        sleep: 15,
+        sleep: 16,
         mental: 8,
         hygiene: 5,
         emoji: '🏛️'
