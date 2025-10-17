@@ -656,21 +656,99 @@ async function handleCategoryView(interaction, category) {
 }
 
 async function handleMyPets(interaction, user, wallet) {
-    // Placeholder for now - will implement pet ownership tracking
-    const embed = new EmbedBuilder()
-        .setTitle('🏠 My Pet Collection')
-        .setDescription('*Your beloved companions*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-        .setColor('#FF69B4')
-        .addFields({
-            name: '📦 Coming Soon',
-            value: 'Pet ownership tracking will be available soon!\nAdopt pets and track your collection here.',
-            inline: false
-        })
-        .setTimestamp();
+    try {
+        // Fetch user's pets from inventory
+        const pets = await storage.getUserInventory(user.id, 'pet');
 
-    await SafeInteractionHandler.safeReply(interaction, {
-        embeds: [embed]
-    });
+        const embed = new EmbedBuilder()
+            .setTitle('🏠 My Pet Collection')
+            .setDescription('*Your beloved companions and their vitality bonuses*\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+            .setColor('#FF69B4')
+            .setTimestamp();
+
+        if (pets.length === 0) {
+            embed.addFields({
+                name: '📦 No Pets Yet',
+                value: 'You haven\'t adopted any pets yet!\n\nVisit `/petstore browse` to find your perfect companion.',
+                inline: false
+            });
+
+            const row = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('petstore_back')
+                        .setLabel('Browse Pets')
+                        .setStyle(ButtonStyle.Primary)
+                        .setEmoji('🐾')
+                );
+
+            return await SafeInteractionHandler.safeReply(interaction, {
+                embeds: [embed],
+                components: [row]
+            });
+        }
+
+        // Display each pet with their benefits
+        let totalValue = 0;
+        pets.forEach(pet => {
+            const metadata = pet.metadata ? JSON.parse(pet.metadata) : {};
+            const modifiers = metadata.modifiers || {};
+            const category = metadata.category || 'unknown';
+            const description = metadata.description || 'A wonderful companion';
+            
+            // Calculate total spent
+            totalValue += parseFloat(pet.costVXM || 0);
+
+            // Build modifiers text
+            let modifiersText = '';
+            for (const [stat, value] of Object.entries(modifiers)) {
+                const sign = value < 0 ? '' : '+';
+                const emoji = value < 0 ? '📉' : '📈';
+                modifiersText += `${emoji} **${stat.charAt(0).toUpperCase() + stat.slice(1)}:** ${sign}${value}% decay\n`;
+            }
+
+            embed.addFields({
+                name: `${pet.emoji || '🐾'} ${pet.name}`,
+                value: 
+                    `*${description}*\n\n` +
+                    `**Category:** ${category.charAt(0).toUpperCase() + category.slice(1)}\n` +
+                    `**Cost:** ${parseFloat(pet.costVXM || 0).toLocaleString()} VXM\n\n` +
+                    `**Vitality Bonuses:**\n${modifiersText || 'No special bonuses'}`,
+                inline: true
+            });
+        });
+
+        // Add collection summary
+        embed.addFields({
+            name: '\n📊 Collection Summary',
+            value: 
+                `**Total Pets:** ${pets.length}\n` +
+                `**Total Investment:** ${totalValue.toLocaleString()} VXM\n` +
+                `**Active Bonuses:** All vitality modifiers are currently active!`,
+            inline: false
+        });
+
+        const row = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder()
+                    .setCustomId('petstore_back')
+                    .setLabel('Browse More Pets')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('🐾')
+            );
+
+        await SafeInteractionHandler.safeReply(interaction, {
+            embeds: [embed],
+            components: [row]
+        });
+
+    } catch (error) {
+        console.error('Error displaying pet collection:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ Error loading your pet collection. Please try again.',
+            ephemeral: true
+        });
+    }
 }
 
 async function handlePurchasePet(interaction, category, petName) {
