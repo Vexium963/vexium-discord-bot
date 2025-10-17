@@ -5192,31 +5192,60 @@ async function handleCategoryView(interaction, category) {
 
     const tokenManager = interaction.client.tokenManager;
     
+    // Premium category titles and descriptions
+    const categoryHeaders = {
+        apartments: {
+            title: '✨ Residential Apartments Collection',
+            tagline: '*Your gateway to passive vitality regeneration*',
+            description: '> Perfect for players seeking **rest and recovery** while offline\n> Each apartment provides **automatic sleep restoration**'
+        },
+        houses: {
+            title: '✨ Luxury Houses Collection',
+            tagline: '*The ultimate investment in complete vitality*',
+            description: '> Premium properties with **multi-stat regeneration**\n> Sleep + Mental Health + Hygiene **all in one**'
+        },
+        vehicles: {
+            title: '✨ Luxury Vehicles Collection',
+            tagline: '*Show the world your success*',
+            description: '> From everyday rides to **ultimate status symbols**\n> Build your **exclusive collection** of prestige'
+        },
+        businesses: {
+            title: '✨ Business Investment Portfolio',
+            tagline: '*Build passive income streams*',
+            description: '> From food trucks to **elite investment firms**\n> Earn **guaranteed monthly returns** on your capital'
+        }
+    };
+    
+    const header = categoryHeaders[category] || { title: selectedCategory.name, tagline: '', description: '' };
+    
     const embed = new EmbedBuilder()
-        .setTitle(`${selectedCategory.emoji} ${selectedCategory.name}`)
-        .setDescription(`*${selectedCategory.description || 'Premium properties'}*`)
+        .setTitle(header.title)
+        .setDescription(`${header.tagline}\n${header.description}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`)
         .setColor('#5865F2')
         .setTimestamp();
 
-    // Display properties cleanly
-    selectedCategory.items.forEach(item => {
+    // Display properties with premium formatting
+    selectedCategory.items.forEach((item, index) => {
         const priceInTokens = tokenManager ? tokenManager.usdToTokens(item.price) : item.price * 1000;
-        let value = `*${item.description}*\n🪙 ${priceInTokens.toLocaleString()} VXM`;
         
-        // Add vitals inline
+        let value = `> *${item.description}*\n\n`;
+        value += `💰 **Price:** ${priceInTokens.toLocaleString()} VXM\n`;
+        
+        // Add vitals with premium formatting
         if (item.vitals) {
-            const parts = [];
-            if (item.vitals.sleep) parts.push(`💤 +${item.vitals.sleep}% sleep regeneration`);
-            if (item.vitals.mental) parts.push(`🧠 +${item.vitals.mental}% mental health`);
-            if (item.vitals.hygiene) parts.push(`🚿 +${item.vitals.hygiene}% hygiene`);
-            if (parts.length > 0) value += ` • ${parts.join(' ')}`;
+            value += `✨ **Passive Benefits:**\n`;
+            if (item.vitals.sleep) value += `   💤 +${item.vitals.sleep}% sleep regeneration while offline\n`;
+            if (item.vitals.mental) value += `   🧠 +${item.vitals.mental}% mental health regeneration\n`;
+            if (item.vitals.hygiene) value += `   🚿 +${item.vitals.hygiene}% hygiene regeneration\n`;
         }
         
-        // Add monthly income
+        // Add monthly income with premium formatting
         if (item.monthlyReturn) {
             const monthlyTokens = tokenManager ? tokenManager.usdToTokens(item.monthlyReturn) : item.monthlyReturn * 1000;
-            value += ` • 📈 ${monthlyTokens.toLocaleString()} VXM/mo`;
+            value += `📈 **Monthly Income:** ${monthlyTokens.toLocaleString()} VXM guaranteed\n`;
         }
+        
+        value += `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
         
         embed.addFields({
             name: `${item.emoji} ${item.name}`,
