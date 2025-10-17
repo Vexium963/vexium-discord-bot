@@ -283,21 +283,39 @@ class VitalityService {
    * Get progress bar for a vital stat
    * @param {number} value - Vital value (0-100)
    * @param {number} max - Max value (default 100)
+   * @param {string} type - Vital type for decay rate
    * @returns {string} Progress bar string
    */
-  getProgressBar(value, max = 100) {
+  getProgressBar(value, max = 100, type = null) {
     const percentage = Math.max(0, Math.min(100, (value / max) * 100));
     const filled = Math.round(percentage / 10);
     const empty = 10 - filled;
     
-    const bar = '█'.repeat(filled) + '░'.repeat(empty);
+    // Enhanced bar with custom characters
+    const filledChar = '▰';
+    const emptyChar = '▱';
+    const bar = filledChar.repeat(filled) + emptyChar.repeat(empty);
     
-    // Color based on percentage
-    if (percentage >= 80) return `🟢 ${bar} ${value}%`;
-    if (percentage >= 60) return `🟡 ${bar} ${value}%`;
-    if (percentage >= 40) return `🟠 ${bar} ${value}%`;
-    if (percentage >= 20) return `🔴 ${bar} ${value}%`;
-    return `⚫ ${bar} ${value}%`;
+    // Get decay info if type provided
+    let decayInfo = '';
+    if (type && this.config.decay[type]) {
+      const decay = this.config.decay[type];
+      let rate;
+      if (decay.active) rate = decay.active;
+      else if (decay.perHour) rate = decay.perHour;
+      else if (decay.any) rate = decay.any;
+      
+      if (rate) {
+        decayInfo = ` ↓${rate.toFixed(2)}/hr`;
+      }
+    }
+    
+    // Color based on percentage with enhanced visuals
+    if (percentage >= 80) return `\`${bar}\` **${Math.round(value)}%**${decayInfo}`;
+    if (percentage >= 60) return `\`${bar}\` **${Math.round(value)}%**${decayInfo}`;
+    if (percentage >= 40) return `\`${bar}\` **${Math.round(value)}%**${decayInfo}`;
+    if (percentage >= 20) return `\`${bar}\` **${Math.round(value)}%**${decayInfo}`;
+    return `\`${bar}\` **${Math.round(value)}%**${decayInfo}`;
   }
 }
 
