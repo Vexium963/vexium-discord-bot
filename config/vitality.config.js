@@ -722,5 +722,55 @@ module.exports = {
     lastHospitalAt: null,
     comaAt: null,
     lastActivityAt: null
+  },
+
+  // Property-based regeneration (per hour when offline)
+  propertyRegeneration: {
+    // Apartments - Sleep regeneration only (lowest tier)
+    apartments: {
+      'Studio Apartment': {
+        sleep: 3,
+        emoji: '🏠'
+      },
+      'One Bedroom Apartment': {
+        sleep: 5,
+        emoji: '🏡'
+      },
+      'Two Bedroom Apartment': {
+        sleep: 7,
+        emoji: '🏠'
+      },
+      'Penthouse Apartment': {
+        sleep: 10,
+        emoji: '🏙️'
+      }
+    },
+    // Houses - Multiple benefits (higher tier)
+    houses: {
+      'Starter Home': {
+        sleep: 8,
+        mental: 2,
+        hygiene: 2,
+        emoji: '🏠'
+      },
+      'Family House': {
+        sleep: 12,
+        mental: 5,
+        hygiene: 3,
+        emoji: '🏡'
+      },
+      'Luxury Villa': {
+        sleep: 15,
+        mental: 8,
+        hygiene: 5,
+        emoji: '🏛️'
+      },
+      'Mansion': {
+        sleep: 20,
+        mental: 12,
+        hygiene: 8,
+        emoji: '🏰'
+      }
+    }
   }
 };
