@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const SafeInteractionHandler = require('../utils/safeInteraction');
-const storage = require('../server/storage');
+const { storage } = require('../server/storage');
 
 // Pet Store Categories with decay modifiers
 const PET_CATEGORIES = {
