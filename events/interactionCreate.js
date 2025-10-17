@@ -5206,9 +5206,9 @@ async function handleCategoryView(interaction, category) {
         // Add vitals inline
         if (item.vitals) {
             const parts = [];
-            if (item.vitals.sleep) parts.push(`💤 ${item.vitals.sleep}%`);
-            if (item.vitals.mental) parts.push(`🧠 ${item.vitals.mental}%`);
-            if (item.vitals.hygiene) parts.push(`🚿 ${item.vitals.hygiene}%`);
+            if (item.vitals.sleep) parts.push(`💤 +${item.vitals.sleep}% sleep regeneration`);
+            if (item.vitals.mental) parts.push(`🧠 +${item.vitals.mental}% mental health`);
+            if (item.vitals.hygiene) parts.push(`🚿 +${item.vitals.hygiene}% hygiene`);
             if (parts.length > 0) value += ` • ${parts.join(' ')}`;
         }
         

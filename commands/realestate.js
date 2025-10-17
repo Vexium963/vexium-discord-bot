@@ -295,9 +295,9 @@ function getVitalityDisplay(vitals) {
     if (!vitals) return '';
     
     const parts = [];
-    if (vitals.sleep) parts.push(`💤 ${vitals.sleep}%/hr Sleep`);
-    if (vitals.mental) parts.push(`🧠 ${vitals.mental}%/hr Mental`);
-    if (vitals.hygiene) parts.push(`🚿 ${vitals.hygiene}%/hr Hygiene`);
+    if (vitals.sleep) parts.push(`💤 +${vitals.sleep}% sleep regeneration`);
+    if (vitals.mental) parts.push(`🧠 +${vitals.mental}% mental health`);
+    if (vitals.hygiene) parts.push(`🚿 +${vitals.hygiene}% hygiene`);
     
     return parts.length > 0 ? `\n**Vitality Boost:** ${parts.join(' • ')}` : '';
 }
@@ -355,9 +355,9 @@ async function handlePortfolio(interaction, user, wallet, tatsuDesign) {
                         );
                         if (propertyData && propertyData.vitals) {
                             const parts = [];
-                            if (propertyData.vitals.sleep) parts.push(`💤${propertyData.vitals.sleep}%`);
-                            if (propertyData.vitals.mental) parts.push(`🧠${propertyData.vitals.mental}%`);
-                            if (propertyData.vitals.hygiene) parts.push(`🚿${propertyData.vitals.hygiene}%`);
+                            if (propertyData.vitals.sleep) parts.push(`💤+${propertyData.vitals.sleep}% sleep`);
+                            if (propertyData.vitals.mental) parts.push(`🧠+${propertyData.vitals.mental}% mental`);
+                            if (propertyData.vitals.hygiene) parts.push(`🚿+${propertyData.vitals.hygiene}% hygiene`);
                             if (parts.length > 0) line += ` • ${parts.join(' ')}`;
                         }
                     }
@@ -448,10 +448,10 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     let vitalsText = '';
     if (property.vitals) {
         const parts = [];
-        if (property.vitals.sleep) parts.push(`💤 ${property.vitals.sleep}%/hr`);
-        if (property.vitals.mental) parts.push(`🧠 ${property.vitals.mental}%/hr`);
-        if (property.vitals.hygiene) parts.push(`🚿 ${property.vitals.hygiene}%/hr`);
-        if (parts.length > 0) vitalsText = `\n*Regeneration: ${parts.join(' • ')}*`;
+        if (property.vitals.sleep) parts.push(`💤 +${property.vitals.sleep}% sleep regeneration`);
+        if (property.vitals.mental) parts.push(`🧠 +${property.vitals.mental}% mental health`);
+        if (property.vitals.hygiene) parts.push(`🚿 +${property.vitals.hygiene}% hygiene`);
+        if (parts.length > 0) vitalsText = `\n*Passive Regeneration: ${parts.join(' • ')}*`;
     }
     
     const confirmEmbed = new EmbedBuilder()
