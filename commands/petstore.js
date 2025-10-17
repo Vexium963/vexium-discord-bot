@@ -232,6 +232,11 @@ module.exports = {
         ),
 
     async execute(interaction) {
+        // Handle button interactions - these don't have subcommands
+        if (interaction.isButton()) {
+            return await this.handleButtonInteraction(interaction);
+        }
+
         const subcommand = interaction.options.getSubcommand();
 
         // Get or create user
@@ -260,6 +265,49 @@ module.exports = {
             case 'mypets':
                 await handleMyPets(interaction, user, wallet);
                 break;
+        }
+    },
+
+    async handleButtonInteraction(interaction) {
+        const customId = interaction.customId;
+
+        // Handle back to browse
+        if (customId === 'petstore_back') {
+            return await handleBrowsePets(interaction);
+        }
+
+        // Handle category selection
+        if (customId.startsWith('petstore_category_')) {
+            const category = customId.split('_')[2];
+            return await handleCategoryView(interaction, category);
+        }
+
+        // Handle quick my pets access
+        if (customId === 'petstore_mypets_quick') {
+            let user = await storage.getUserByDiscordId(interaction.user.id);
+            if (!user) {
+                user = await storage.createUser({
+                    discordId: interaction.user.id,
+                    username: interaction.user.username,
+                    avatarUrl: interaction.user.displayAvatarURL()
+                });
+            }
+
+            let wallet = await storage.getWallet(user.id);
+            if (!wallet) {
+                wallet = await storage.createWallet({
+                    userId: user.id,
+                    balance: '0'
+                });
+            }
+
+            return await handleMyPets(interaction, user, wallet);
+        }
+
+        // Handle pet purchase
+        if (customId.startsWith('petstore_buy_')) {
+            const petKey = customId.replace('petstore_buy_', '');
+            return await handlePurchasePet(interaction, petKey);
         }
     },
 

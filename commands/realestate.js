@@ -150,6 +150,11 @@ module.exports = {
         ),
 
     async execute(interaction) {
+        // Handle button interactions - these don't have subcommands
+        if (interaction.isButton()) {
+            return await this.handleButtonInteraction(interaction);
+        }
+
         const subcommand = interaction.options.getSubcommand();
         const tatsuDesign = new TatsuDesignSystem(interaction.client);
 
@@ -191,6 +196,109 @@ module.exports = {
             case 'sell':
                 await handleSellProperty(interaction, user, wallet, tatsuDesign);
                 break;
+        }
+    },
+
+    async handleButtonInteraction(interaction) {
+        const customId = interaction.customId;
+        const tatsuDesign = new TatsuDesignSystem(interaction.client);
+
+        // Get user from database
+        let user = await storage.getUserByDiscordId(interaction.user.id);
+        if (!user) {
+            user = await storage.createUser({
+                discordId: interaction.user.id,
+                username: interaction.user.username,
+                avatarUrl: interaction.user.displayAvatarURL()
+            });
+        }
+
+        // Get user's wallet
+        let wallet = await storage.getWallet(user.id);
+        if (!wallet) {
+            wallet = await storage.createWallet({
+                userId: user.id,
+                balance: '0'
+            });
+        }
+
+        // Handle category buttons
+        if (customId.startsWith('realestate_category_')) {
+            const category = customId.split('_')[2];
+            return await handleCategoryView(interaction, category, tatsuDesign);
+        }
+
+        // Handle back to browse button
+        if (customId === 'realestate_back') {
+            return await handleBrowseProperties(interaction, tatsuDesign);
+        }
+
+        // Handle property purchase buttons
+        if (customId.startsWith('realestate_buy_')) {
+            const propertyKey = customId.replace('realestate_buy_', '');
+            return await handleConfirmPurchase(interaction, user, wallet, propertyKey, tatsuDesign);
+        }
+
+        // Handle purchase confirmation buttons
+        if (customId.startsWith('realestate_confirm_full_')) {
+            const propertyKey = customId.replace('realestate_confirm_full_', '');
+            return await handleFullPurchase(interaction, user, wallet, propertyKey, tatsuDesign);
+        }
+
+        if (customId.startsWith('realestate_confirm_finance_')) {
+            const propertyKey = customId.replace('realestate_confirm_finance_', '');
+            return await handleFinancedPurchase(interaction, user, wallet, propertyKey, tatsuDesign);
+        }
+
+        // Handle portfolio quick access
+        if (customId === 'realestate_portfolio_quick') {
+            return await handlePortfolio(interaction, user, wallet, tatsuDesign);
+        }
+
+        // Handle income quick access
+        if (customId === 'realestate_income_quick') {
+            return await handleBusinessIncome(interaction, user, wallet, tatsuDesign);
+        }
+
+        // Handle filter quick access
+        if (customId === 'realestate_filter_quick') {
+            return await interaction.update({
+                content: 'Use `/realestate filter` command for advanced filtering options.',
+                embeds: [],
+                components: []
+            });
+        }
+
+        // Handle cancel buttons
+        if (customId === 'realestate_cancel' || customId === 'property_sell_cancel') {
+            return await interaction.update({
+                content: '❌ Action cancelled.',
+                embeds: [],
+                components: []
+            });
+        }
+
+        // Handle property sell buttons
+        if (customId.startsWith('property_sell_')) {
+            return await handlePropertySell(interaction, customId, user, wallet, tatsuDesign);
+        }
+
+        // Handle filter buttons
+        if (customId.startsWith('filter_')) {
+            const category = customId.split('_')[1];
+            return await handleQuickFilter(interaction, category, tatsuDesign);
+        }
+
+        // Handle sort buttons
+        if (customId.startsWith('sort_')) {
+            const sortType = customId.split('_').slice(1).join('_');
+            return await handleQuickSort(interaction, sortType, tatsuDesign);
+        }
+
+        // Handle category view buttons (alternative pattern)
+        if (customId.startsWith('realestate_view_')) {
+            const category = customId.split('_')[2];
+            return await handleCategoryView(interaction, category, tatsuDesign);
         }
     },
 
@@ -906,4 +1014,20 @@ async function handleSellProperty(interaction, user, wallet, tatsuDesign) {
             flags: 64
         });
     }
+}
+
+async function handleQuickFilter(interaction, category, tatsuDesign) {
+    await interaction.update({
+        content: `Use \`/realestate filter category:${category}\` for detailed property filtering.`,
+        embeds: [],
+        components: []
+    });
+}
+
+async function handleQuickSort(interaction, sortType, tatsuDesign) {
+    await interaction.update({
+        content: `Use \`/realestate filter sort_by:${sortType}\` to sort properties.`,
+        embeds: [],
+        components: []
+    });
 }

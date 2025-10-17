@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ERR_1760682217770",
+    "timestamp": "2025-10-17T06:23:37.770Z",
+    "error": {
+      "message": "Cannot read properties of undefined (reading 'getSubcommand')",
+      "name": "TypeError",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'getSubcommand')\n    at Object.execute (/home/runner/workspace/commands/petstore.js:235:48)\n    at handlePetStoreButtons (/home/runner/workspace/events/interactionCreate.js:7270:35)\n    at handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:686:19)\n    at Object.execute (/home/runner/workspace/events/interactionCreate.js:231:23)\n    at Client.<anonymous> (/home/runner/workspace/index.js:123:62)\n    at Client.emit (node:events:536:35)\n    at InteractionCreateAction.handle (/home/runner/workspace/node_modules/discord.js/src/client/actions/InteractionCreate.js:101:12)\n    at module.exports [as INTERACTION_CREATE] (/home/runner/workspace/node_modules/discord.js/src/client/websocket/handlers/INTERACTION_CREATE.js:4:36)\n    at WebSocketManager.handlePacket (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:352:31)\n    at WebSocketManager.<anonymous> (/home/runner/workspace/node_modules/discord.js/src/client/websocket/WebSocketManager.js:236:12)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "petstore_back",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760682217770
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]
