@@ -194,6 +194,25 @@ async function handleViewVitals(interaction, isUpdate = false) {
             decayInfo = '🕐 First check - decay starting now';
         }
 
+        // Check property ownership for regeneration benefits
+        const property = await VitalityService.checkOwnsHome(userId);
+        let propertyInfo = '';
+        if (property) {
+            const vitalityConfig = require('../config/vitality.config');
+            const regenConfig = vitalityConfig.propertyRegeneration[property.category];
+            const bonuses = regenConfig ? regenConfig[property.name] : null;
+            
+            if (bonuses) {
+                const benefits = [];
+                if (bonuses.sleep) benefits.push(`😴 +${bonuses.sleep}%/hr`);
+                if (bonuses.mental) benefits.push(`🧠 +${bonuses.mental}%/hr`);
+                if (bonuses.hygiene) benefits.push(`🧼 +${bonuses.hygiene}%/hr`);
+                
+                const emoji = bonuses.emoji || '🏠';
+                propertyInfo = `${emoji} **${property.name}**\n${benefits.join(' • ')}\n*(Offline regeneration)*`;
+            }
+        }
+
         // ASCII art header based on status
         let asciiArt = '';
         if (vi >= 80) {
@@ -264,6 +283,15 @@ async function handleViewVitals(interaction, isUpdate = false) {
             )
             .setFooter({ text: `Status: ${status.label} • Vitals decay continuously based on activity` })
             .setTimestamp();
+
+        // Add property info if applicable
+        if (propertyInfo) {
+            embed.addFields({
+                name: '🏠 Property Benefits',
+                value: propertyInfo,
+                inline: false
+            });
+        }
 
         // Add insurance info if applicable
         if (vitals.insured) {
