@@ -1086,7 +1086,24 @@ async function handleSellPet(interaction, petKey) {
             return false;
         });
 
-        const originalCost = purchaseTransaction ? Math.abs(parseFloat(purchaseTransaction.amount || 0)) : 0;
+        let originalCost = 0;
+        if (purchaseTransaction) {
+            // Try to get from transaction amount
+            originalCost = Math.abs(parseFloat(purchaseTransaction.amount || 0));
+            
+            // If amount is 0, try metadata
+            if (originalCost === 0) {
+                try {
+                    const metadata = JSON.parse(purchaseTransaction.metadata || '{}');
+                    originalCost = parseFloat(metadata.costVXM || 0);
+                } catch {}
+            }
+        }
+        
+        // If still 0 (no transaction found), use catalog price
+        if (originalCost === 0) {
+            originalCost = Math.round(await convertUSDtoVXM(pet.price));
+        }
 
         // Calculate sell price (60-80% of original cost)
         const sellPercentage = 0.6 + (Math.random() * 0.2); // Random between 60-80%
