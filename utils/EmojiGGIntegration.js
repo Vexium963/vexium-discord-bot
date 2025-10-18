@@ -20,14 +20,30 @@ class EmojiGGIntegration {
             console.log(`✅ Found ${allEmojis.length} emojis from emoji.gg`);
 
             const targetEmojis = {
-                progression: this.findBest(allEmojis, ['chart_increasing', 'stonks', 'graph', 'trending_up']),
-                level: this.findBest(allEmojis, ['level_up', 'rank', 'upgrade', 'star_badge']),
-                boost: this.findBest(allEmojis, ['rocket', 'speed', 'boost', 'nitro']),
-                trophy: this.findBest(allEmojis, ['trophy', 'gold_trophy', 'award', 'winner']),
-                gem: this.findBest(allEmojis, ['gem', 'diamond', 'crystal']),
-                link: this.findBest(allEmojis, ['link', 'chain', 'connected']),
-                gift: this.findBest(allEmojis, ['gift', 'present', 'reward']),
-                timer: this.findBest(allEmojis, ['clock', 'timer', 'countdown'])
+                progression: this.findBest(allEmojis, ['stonks', 'chart_increasing', 'graph', 'trending_up', 'stats']),
+                level: this.findBest(allEmojis, ['level_up', 'rank', 'upgrade', 'levelup', 'star']),
+                boost: this.findBest(allEmojis, ['rocket', 'boost', 'speed', 'nitro', 'fire']),
+                trophy: this.findBest(allEmojis, ['trophy', 'gold', 'award', 'winner', 'champion']),
+                gem: this.findBest(allEmojis, ['diamond', 'gem', 'crystal', 'jewel', 'shine']),
+                link: this.findBest(allEmojis, ['link', 'chain', 'connected', 'hyperlink']),
+                gift: this.findBest(allEmojis, ['gift', 'present', 'reward', 'prize']),
+                timer: this.findBest(allEmojis, ['clock', 'timer', 'countdown', 'time']),
+                wallet: this.findBest(allEmojis, ['wallet', 'money', 'cash', 'dollar', 'coin']),
+                xp: this.findBest(allEmojis, ['sparkle', 'star', 'shine', 'glow', 'flash']),
+                skill: this.findBest(allEmojis, ['gear', 'settings', 'tools', 'wrench', 'cog']),
+                financial: this.findBest(allEmojis, ['money', 'dollar', 'rich', 'wealth', 'gold']),
+                lifestyle: this.findBest(allEmojis, ['heart', 'love', 'life', 'happy', 'smile']),
+                affinity: this.findBest(allEmojis, ['handshake', 'friends', 'peace', 'unity', 'together']),
+                badge: this.findBest(allEmojis, ['badge', 'medal', 'achievement', 'verified', 'check']),
+                arrow_right: this.findBest(allEmojis, ['arrow', 'right', 'next', 'forward']),
+                separator: this.findBest(allEmojis, ['line', 'divider', 'separator', 'bar']),
+                verified: this.findBest(allEmojis, ['verified', 'check', 'checkmark', 'tick', 'yes']),
+                locked: this.findBest(allEmojis, ['lock', 'locked', 'secure', 'protected']),
+                unlocked: this.findBest(allEmojis, ['unlock', 'unlocked', 'open']),
+                crown: this.findBest(allEmojis, ['crown', 'king', 'royal', 'vip']),
+                fire: this.findBest(allEmojis, ['fire', 'flame', 'hot', 'burn']),
+                loading: this.findBest(allEmojis, ['loading', 'spinner', 'processing', 'loading_dots']),
+                bank: this.findBest(allEmojis, ['bank', 'building', 'vault', 'finance'])
             };
 
             const emojiCodes = {};
