@@ -1,0 +1,25 @@
+{
+  "timestamp": "2025-10-18T02:46:19.671Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,47250,completed,Purchased Silver Studs from Jewelry Store",
+    "command": "BUTTON_INTERACTION_ERROR",
+    "severity": "LOW",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Manual intervention required",
+    "reason": "No automatic fix available for this error type"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Investigate Error",
+      "description": "Review error stack trace and recent code changes"
+    }
+  ]
+}

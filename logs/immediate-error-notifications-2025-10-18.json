@@ -530,5 +530,53 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755579664",
+    "timestamp": "2025-10-18T02:46:19.664Z",
+    "error": {
+      "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,47250,completed,Purchased Silver Studs from Jewelry Store",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,47250,completed,Purchased Silver Studs from Jewelry Store\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createTransaction (/home/runner/workspace/server/storage.js:277:31)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:618:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_earrings_silver_studs",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755579664
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755579673",
+    "timestamp": "2025-10-18T02:46:19.673Z",
+    "error": {
+      "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,47250,completed,Purchased Silver Studs from Jewelry Store",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,47250,completed,Purchased Silver Studs from Jewelry Store\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createTransaction (/home/runner/workspace/server/storage.js:277:31)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:618:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_earrings_silver_studs",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755579673
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
