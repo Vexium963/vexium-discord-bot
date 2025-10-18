@@ -1,0 +1,54 @@
+[
+  {
+    "id": "ERR_1760753179030",
+    "timestamp": "2025-10-18T02:06:19.030Z",
+    "error": {
+      "message": "CatalogEmbedBuilder.createCatalogEmbed is not a function",
+      "name": "TypeError",
+      "stack": "TypeError: CatalogEmbedBuilder.createCatalogEmbed is not a function\n    at handleBrowseJewelry (/home/runner/workspace/commands/jewelrystore.js:423:39)\n    at Object.execute (/home/runner/workspace/commands/jewelrystore.js:340:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "jewelrystore",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760753179030
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix jewelrystore Command",
+        "description": "Check commands/jewelrystore.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760753189097",
+    "timestamp": "2025-10-18T02:06:29.097Z",
+    "error": {
+      "message": "SafeInteractionHandler.handleInteraction is not a function",
+      "name": "TypeError",
+      "stack": "TypeError: SafeInteractionHandler.handleInteraction is not a function\n    at handleMyJewelry (/home/runner/workspace/commands/jewelrystore.js:692:45)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/commands/jewelrystore.js:343:17)\n    at async handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:9)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "jewelrystore",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760753189097
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      },
+      {
+        "action": "Fix jewelrystore Command",
+        "description": "Check commands/jewelrystore.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]

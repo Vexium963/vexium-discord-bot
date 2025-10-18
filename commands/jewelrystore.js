@@ -1,7 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
-const CatalogEmbedBuilder = require('../utils/embedBuilder');
 
 // Helper function to convert USD to VXM
 async function convertUSDtoVXM(usdAmount) {
@@ -420,19 +419,19 @@ module.exports = {
 
 // Browse jewelry categories
 async function handleBrowseJewelry(interaction) {
-    const embed = CatalogEmbedBuilder.createCatalogEmbed({
-        title: '💎 VEXIUM LUXURY JEWELRY BOUTIQUE',
-        description: '```\n╔═══════════════════════════════════════════╗\n║     PRESTIGE · POWER · PROSPERITY        ║\n╚═══════════════════════════════════════════╝\n```\n' +
+    const embed = new EmbedBuilder()
+        .setTitle('💎 VEXIUM LUXURY JEWELRY BOUTIQUE')
+        .setDescription('\`\`\`\n╔═══════════════════════════════════════════╗\n║     PRESTIGE · POWER · PROSPERITY        ║\n╚═══════════════════════════════════════════╝\n\`\`\`\n' +
                      '**✨ Welcome to the most exclusive jewelry boutique in Vexium!**\n\n' +
                      'Each piece provides **passive bonuses** to your XP gains and work payouts.\n' +
                      'Equip jewelry to showcase your status and boost your earnings!\n\n' +
                      '**🎁 Bonuses:** Every jewelry item grants:\n' +
                      '• **XP Boost** - Earn more XP from all activities\n' +
                      '• **Work Payout Boost** - Earn more VXM from work commands\n\n' +
-                     '*Select a category below to browse our exclusive collection:*',
-        color: '#FFD700',
-        footer: '💍 Flex your wealth • Boost your gains • Dominate the economy'
-    });
+                     '*Select a category below to browse our exclusive collection:*')
+        .setColor('#FFD700')
+        .setFooter({ text: '💍 Flex your wealth • Boost your gains • Dominate the economy' })
+        .setTimestamp();
 
     // Create category buttons
     const buttons = [];
@@ -461,7 +460,7 @@ async function handleBrowseJewelry(interaction) {
         rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
     }
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: rows
     });
@@ -471,18 +470,18 @@ async function handleBrowseJewelry(interaction) {
 async function handleCategoryView(interaction, categoryKey) {
     const category = JEWELRY_CATEGORIES[categoryKey];
     if (!category) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category selected.',
             ephemeral: true
         });
     }
 
-    const embed = CatalogEmbedBuilder.createCatalogEmbed({
-        title: `${category.emoji} ${category.name.toUpperCase()}`,
-        description: `**${category.description}**\n\n*Select an item below to purchase:*`,
-        color: '#FFD700',
-        footer: 'All purchases include a 5% transaction fee'
-    });
+    const embed = new EmbedBuilder()
+        .setTitle(`${category.emoji} ${category.name.toUpperCase()}`)
+        .setDescription(`**${category.description}**\n\n*Select an item below to purchase:*`)
+        .setColor('#FFD700')
+        .setFooter({ text: 'All purchases include a 5% transaction fee' })
+        .setTimestamp();
 
     // Add items as fields
     for (const item of category.items) {
@@ -528,7 +527,7 @@ async function handleCategoryView(interaction, categoryKey) {
         rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
     }
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: rows
     });
@@ -538,7 +537,7 @@ async function handleCategoryView(interaction, categoryKey) {
 async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
     const category = JEWELRY_CATEGORIES[categoryKey];
     if (!category) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid category.',
             ephemeral: true
         });
@@ -546,7 +545,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
 
     const item = category.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
     if (!item) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Invalid item.',
             ephemeral: true
         });
@@ -584,7 +583,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
             .setDescription(`You need **${totalWithFees.toLocaleString()} VXM** to purchase this item.\n\nYour balance: **${Math.floor(currentBalance).toLocaleString()} VXM**\nShortfall: **${Math.ceil(totalWithFees - currentBalance).toLocaleString()} VXM**`)
             .setFooter({ text: 'Earn more VXM with /work or /daily!' });
 
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             ephemeral: true
         });
@@ -595,7 +594,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
     const inventory = await storage.getUserInventory(user.id);
     
     if (inventory && inventory[jewelryKey]) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ You already own the **${item.emoji} ${item.name}**! You can only purchase each item once.`,
             ephemeral: true
         });
@@ -629,19 +628,19 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
     });
 
     // Success embed
-    const embed = CatalogEmbedBuilder.createCatalogEmbed({
-        title: '✨ PURCHASE SUCCESSFUL!',
-        description: `**Congratulations!** You are now the proud owner of:\n\n` +
+    const embed = new EmbedBuilder()
+        .setTitle('✨ PURCHASE SUCCESSFUL!')
+        .setDescription(`**Congratulations!** You are now the proud owner of:\n\n` +
                      `${item.emoji} **${item.name}**\n*${item.description}*\n\n` +
                      `**💰 Paid:** ${totalWithFees.toLocaleString()} VXM\n` +
                      `**💳 New Balance:** ${Math.floor(newBalance).toLocaleString()} VXM\n\n` +
                      `**📈 Bonuses (when equipped):**\n` +
                      `• +${item.bonuses.xp}% XP from all activities\n` +
                      `• +${item.bonuses.work}% work payout\n\n` +
-                     `*Use the buttons below to equip your new jewelry!*`,
-        color: '#00FF00',
-        footer: '💎 Luxury jewelry • Status elevated'
-    });
+                     `*Use the buttons below to equip your new jewelry!*`)
+        .setColor('#00FF00')
+        .setFooter({ text: '💎 Luxury jewelry • Status elevated' })
+        .setTimestamp();
 
     const row = new ActionRowBuilder()
         .addComponents(
@@ -662,7 +661,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
                 .setEmoji('🛍️')
         );
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row]
     });
@@ -689,7 +688,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
                     .setEmoji('💎')
             );
 
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row]
         });
@@ -698,7 +697,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
     // Build jewelry list
     const jewelryItems = Object.entries(inventory).filter(([key]) => key.startsWith('jewelry_'));
     
-    const embed = CatalogEmbedBuilder.createCatalogEmbed({
+    const embed = new EmbedBuilder({
         title: '👑 YOUR LUXURY JEWELRY VAULT',
         description: `**Total Items:** ${jewelryItems.length}\n` +
                      `**Currently Equipped:** ${equippedKey ? '✨ Yes' : '❌ None'}\n\n` +
@@ -815,7 +814,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
         rows.push(new ActionRowBuilder().addComponents(buttons.slice(i, i + 5)));
     }
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: rows.slice(0, 5) // Discord max 5 action rows
     });
@@ -825,7 +824,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
 async function handleEquipJewelry(interaction, jewelryKey) {
     let user = await storage.getUserByDiscordId(interaction.user.id);
     if (!user) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ User not found.',
             ephemeral: true
         });
@@ -839,7 +838,7 @@ async function handleEquipJewelry(interaction, jewelryKey) {
     // Check if user owns this jewelry
     const inventory = await storage.getUserInventory(user.id);
     if (!inventory || !inventory[jewelryKey]) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You do not own this jewelry item.',
             ephemeral: true
         });
@@ -891,7 +890,7 @@ async function handleEquipJewelry(interaction, jewelryKey) {
                 .setEmoji('🛍️')
         );
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row]
     });
@@ -901,7 +900,7 @@ async function handleEquipJewelry(interaction, jewelryKey) {
 async function handleUnequipJewelry(interaction) {
     let user = await storage.getUserByDiscordId(interaction.user.id);
     if (!user) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ User not found.',
             ephemeral: true
         });
@@ -909,7 +908,7 @@ async function handleUnequipJewelry(interaction) {
 
     let profile = await storage.getProfile(user.id);
     if (!profile || !profile.equippedJewelry) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You do not have any jewelry equipped.',
             ephemeral: true
         });
@@ -940,7 +939,7 @@ async function handleUnequipJewelry(interaction) {
                 .setEmoji('🛍️')
         );
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row]
     });
@@ -950,7 +949,7 @@ async function handleUnequipJewelry(interaction) {
 async function handleSellJewelry(interaction, jewelryKey) {
     let user = await storage.getUserByDiscordId(interaction.user.id);
     if (!user) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ User not found.',
             ephemeral: true
         });
@@ -959,7 +958,7 @@ async function handleSellJewelry(interaction, jewelryKey) {
     // Check if user owns this jewelry
     const inventory = await storage.getUserInventory(user.id);
     if (!inventory || !inventory[jewelryKey]) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You do not own this jewelry item.',
             ephemeral: true
         });
@@ -1057,7 +1056,7 @@ async function handleSellJewelry(interaction, jewelryKey) {
                 .setEmoji('🛍️')
         );
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row]
     });
@@ -1088,7 +1087,7 @@ async function handleEquippedJewelry(interaction, user, profile) {
                     .setEmoji('🛍️')
             );
 
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             embeds: [embed],
             components: [row]
         });
@@ -1112,7 +1111,7 @@ async function handleEquippedJewelry(interaction, user, profile) {
     }
 
     if (!itemData) {
-        return await SafeInteractionHandler.handleInteraction(interaction, {
+        return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ Equipped jewelry data not found.',
             ephemeral: true
         });
@@ -1147,7 +1146,7 @@ async function handleEquippedJewelry(interaction, user, profile) {
                 .setEmoji('🛍️')
         );
 
-    await SafeInteractionHandler.handleInteraction(interaction, {
+    await SafeInteractionHandler.safeReply(interaction, {
         embeds: [embed],
         components: [row]
     });
