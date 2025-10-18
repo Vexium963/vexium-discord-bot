@@ -313,9 +313,10 @@ function setupRealTimeNotifications() {
                 broadcastMilestone(milestone).catch(console.error);
             });
             
-            client.gamification.on('eventStarted', (event) => {
-                broadcastGameEvent(event).catch(console.error);
-            });
+            // Disabled: Event broadcast spam
+            // client.gamification.on('eventStarted', (event) => {
+            //     broadcastGameEvent(event).catch(console.error);
+            // });
         }
         
         // Social trading notifications
