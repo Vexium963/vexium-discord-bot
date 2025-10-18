@@ -55,6 +55,8 @@ export const profiles = pgTable('profiles', {
     profileStats: jsonb('profile_stats'),
     privacySettings: jsonb('privacy_settings'),
     displayPreferences: jsonb('display_preferences'),
+    // Jewelry system - equipped item for status/reputation bonuses
+    equippedJewelry: varchar('equipped_jewelry', { length: 100 }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });
