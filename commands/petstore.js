@@ -6,7 +6,7 @@ const { storage } = require('../server/storage');
 async function convertUSDtoVXM(usdAmount) {
     try {
         const priceService = require('../services/priceService');
-        const vxmPriceUSD = await priceService.getVexiumPrice();
+        const vxmPriceUSD = priceService.getCurrentPrice();
         
         if (vxmPriceUSD && vxmPriceUSD > 0) {
             return Math.ceil(usdAmount / vxmPriceUSD);

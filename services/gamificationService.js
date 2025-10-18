@@ -312,11 +312,11 @@ class GamificationService extends EventEmitter {
             if (shouldBeActive && !event.isActive) {
                 event.isActive = true;
                 this.emit('eventStarted', event);
-                console.log(`🎉 Event started: ${event.name}`);
+                // Removed spam log: Event started notification
             } else if (!shouldBeActive && event.isActive) {
                 event.isActive = false;
                 this.emit('eventEnded', event);
-                console.log(`⏰ Event ended: ${event.name}`);
+                // Removed spam log: Event ended notification
             }
         }
     }
