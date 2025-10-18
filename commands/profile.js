@@ -174,10 +174,7 @@ module.exports = {
                     const walletBalance = wallet && typeof wallet.balance === 'string' ? 
                                         parseFloat(wallet.balance).toLocaleString() : '0';
                     
-                    // Immersive profile with emoji.gg animations
-                    const sep = curatedEmojis.get('separator') || '•';
-                    const arrow = curatedEmojis.get('arrow_right') || '→';
-                    
+                    // Clean, professional dashboard with thoughtful emoji placement
                     const profileEmbed = new EmbedBuilder()
                         .setColor('#5865F2')
                         .setAuthor({ 
@@ -185,26 +182,23 @@ module.exports = {
                             iconURL: targetUser.displayAvatarURL()
                         })
                         .setDescription(
-                            `${curatedEmojis.get('crown') || '👑'} **PLAYER PROFILE** ${curatedEmojis.get('crown') || '👑'}\n` +
-                            `${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep}\n\n` +
-                            `${curatedEmojis.get('level')} **Level ${xpProfile.level}** ${arrow} ${xpProfile.globalXP.toLocaleString()} Total XP ${curatedEmojis.get('xp')}\n` +
-                            `\`${xpBar}\` **${progressPct.toFixed(0)}%**\n` +
-                            `${curatedEmojis.get('loading') || '⏳'} ${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP\n\n` +
-                            `${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep} ${sep}`
+                            `**Level ${xpProfile.level}** ${curatedEmojis.get('level')} • ${xpProfile.globalXP.toLocaleString()} XP\n` +
+                            `\`${xpBar}\` ${progressPct.toFixed(0)}%\n` +
+                            `${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP to next level`
                         )
                         .addFields(
                             {
-                                name: `${curatedEmojis.get('wallet')} **WALLET BALANCE**`,
-                                value: `${curatedEmojis.get('gem') || '💎'} **${walletBalance}** VXM\n${isVerified ? `${curatedEmojis.get('verified') || '✅'} Phantom Linked` : `${curatedEmojis.get('locked') || '🔒'} Not Linked`}`,
+                                name: 'Wallet',
+                                value: `**${walletBalance}** VXM\n${isVerified ? '✅ Wallet Linked' : '🔒 Not Linked'}`,
                                 inline: true
                             },
                             {
-                                name: `${curatedEmojis.get('progression') || '📊'} **XP BREAKDOWN**`,
+                                name: 'XP Stats',
                                 value: 
-                                    `${curatedEmojis.get('skill') || '⚙️'} Skill: **${xpProfile.breakdown.skill}**\n` +
-                                    `${curatedEmojis.get('financial') || '💎'} Financial: **${xpProfile.breakdown.financial}**\n` +
-                                    `${curatedEmojis.get('lifestyle') || '🌟'} Lifestyle: **${xpProfile.breakdown.lifestyle}**\n` +
-                                    `${curatedEmojis.get('affinity') || '🤝'} Affinity: **${xpProfile.breakdown.affinity}**`,
+                                    `${curatedEmojis.get('skill')} Skill: **${xpProfile.breakdown.skill}**\n` +
+                                    `${curatedEmojis.get('gem')} Financial: **${xpProfile.breakdown.financial}**\n` +
+                                    `${curatedEmojis.get('lifestyle')} Lifestyle: **${xpProfile.breakdown.lifestyle}**\n` +
+                                    `${curatedEmojis.get('affinity')} Social: **${xpProfile.breakdown.affinity}**`,
                                 inline: true
                             }
                         );
@@ -214,8 +208,8 @@ module.exports = {
                         const boosterEnd = new Date(xpProfile.perks.boosterUntil);
                         const hoursLeft = Math.floor((boosterEnd - new Date()) / (1000 * 60 * 60));
                         profileEmbed.addFields({
-                            name: `${curatedEmojis.get('boost')} **ACTIVE BOOST** ${curatedEmojis.get('fire') || '🔥'}`,
-                            value: `${curatedEmojis.get('boost')} **+${xpProfile.perks.boosterPct}%** Work Payout Boost!\n${curatedEmojis.get('timer') || '⏰'} Expires in **${hoursLeft}h**`,
+                            name: `${curatedEmojis.get('boost')} Active Boost`,
+                            value: `**+${xpProfile.perks.boosterPct}%** Work Payout\nExpires in ${hoursLeft}h`,
                             inline: true
                         });
                     }
@@ -223,11 +217,11 @@ module.exports = {
                     // Show next unlock if available
                     if (xpProfile.nextUnlock) {
                         const unlockText = 
-                            `${curatedEmojis.get('unlocked') || '🔓'} Level **${xpProfile.nextUnlock.level}**\n` +
-                            `${curatedEmojis.get('badge') || '🎖️'} ${xpProfile.nextUnlock.badge}` +
-                            (xpProfile.nextUnlock.apr ? `\n${curatedEmojis.get('bank') || '🏛️'} +${xpProfile.nextUnlock.apr}% APR Bonus` : '');
+                            `Level **${xpProfile.nextUnlock.level}**\n` +
+                            `${xpProfile.nextUnlock.badge}` +
+                            (xpProfile.nextUnlock.apr ? `\n+${xpProfile.nextUnlock.apr}% APR` : '');
                         profileEmbed.addFields({
-                            name: `${curatedEmojis.get('gift')} **NEXT UNLOCK**`,
+                            name: `${curatedEmojis.get('gift')} Next Unlock`,
                             value: unlockText,
                             inline: true
                         });
@@ -239,11 +233,11 @@ module.exports = {
                             const icon = badge && badge.iconUrl ? badge.iconUrl : curatedEmojis.get('trophy');
                             const name = badge && badge.displayName ? badge.displayName : 'Badge';
                             return `${icon} ${name}`;
-                        }).join(` ${sep} `);
+                        }).join(' • ');
                         
                         profileEmbed.addFields({ 
-                            name: `${curatedEmojis.get('trophy')} **ACHIEVEMENTS**`,
-                            value: badgeDisplay + (userBadges.length > 3 ? ` ${sep} +${userBadges.length - 3} more` : ''),
+                            name: `${curatedEmojis.get('trophy')} Achievements`,
+                            value: badgeDisplay + (userBadges.length > 3 ? ` • +${userBadges.length - 3} more` : ''),
                             inline: false
                         });
                     }
@@ -251,10 +245,8 @@ module.exports = {
                     // Add wallet link if verified
                     if (isVerified && wallet.phantomAddress) {
                         profileEmbed.addFields({
-                            name: `${curatedEmojis.get('link')} **PHANTOM WALLET** ${curatedEmojis.get('verified') || '✅'}`,
-                            value: 
-                                `${curatedEmojis.get('link')} [\`${wallet.phantomAddress.substring(0, 12)}...${wallet.phantomAddress.substring(wallet.phantomAddress.length - 12)}\`](https://solscan.io/account/${wallet.phantomAddress})\n` +
-                                `${curatedEmojis.get('verified') || '✅'} **Verified & Linked**`,
+                            name: 'Phantom Wallet',
+                            value: `[\`${wallet.phantomAddress.substring(0, 8)}...${wallet.phantomAddress.substring(wallet.phantomAddress.length - 8)}\`](https://solscan.io/account/${wallet.phantomAddress})`,
                             inline: false
                         });
                     }
