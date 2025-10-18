@@ -3,6 +3,7 @@ const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const SafeInteractionHandler = require("../utils/safeInteraction");
 const xpService = require('../services/xpService');
+const curatedEmojis = require('../utils/CuratedEmojiService');
 
 // XP Progress Bar Generator
 function generateProgressBar(currentXP, level) {
@@ -183,18 +184,18 @@ module.exports = {
                         .setDescription('```\n═══════════════════════════════\n         PERSONAL PROFILE      \n═══════════════════════════════```')
                         .addFields(
                             {
-                                name: '📊 PROGRESSION',
-                                value: `**Level ${xpProfile.level}** • ${xpProfile.globalXP.toLocaleString()} XP\n\`${xpBar}\` ${progressPct.toFixed(0)}%\n${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP to Level ${xpProfile.level + 1}`,
+                                name: `${curatedEmojis.get('progression')} PROGRESSION`,
+                                value: `**Level ${xpProfile.level}** ${curatedEmojis.get('level')} • ${xpProfile.globalXP.toLocaleString()} XP\n\`${xpBar}\` ${progressPct.toFixed(0)}%\n${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP to Level ${xpProfile.level + 1}`,
                                 inline: false
                             },
                             {
-                                name: '💰 WALLET',
-                                value: `**${walletBalance}** VXM\n${isVerified ? '🟢 Linked' : '🔴 Not Linked'}`,
+                                name: `${curatedEmojis.get('wallet')} WALLET`,
+                                value: `**${walletBalance}** VXM ${curatedEmojis.get('coin')}\n${isVerified ? `${curatedEmojis.get('linked')} Linked` : `${curatedEmojis.get('unlinked')} Not Linked`}`,
                                 inline: true
                             },
                             {
-                                name: '🎯 XP STATS',
-                                value: `🔧 Skill: **${xpProfile.breakdown.skill}**\n💵 Financial: **${xpProfile.breakdown.financial}**\n❤️ Lifestyle: **${xpProfile.breakdown.lifestyle}**\n🤝 Affinity: **${xpProfile.breakdown.affinity}**`,
+                                name: `${curatedEmojis.get('target')} XP STATS`,
+                                value: `${curatedEmojis.get('skill')} Skill: **${xpProfile.breakdown.skill}**\n${curatedEmojis.get('financial')} Financial: **${xpProfile.breakdown.financial}**\n${curatedEmojis.get('lifestyle')} Lifestyle: **${xpProfile.breakdown.lifestyle}**\n${curatedEmojis.get('affinity')} Affinity: **${xpProfile.breakdown.affinity}**`,
                                 inline: true
                             }
                         );
@@ -204,18 +205,18 @@ module.exports = {
                         const boosterEnd = new Date(xpProfile.perks.boosterUntil);
                         const hoursLeft = Math.floor((boosterEnd - new Date()) / (1000 * 60 * 60));
                         profileEmbed.addFields({
-                            name: '✨ ACTIVE BOOST',
-                            value: `**+${xpProfile.perks.boosterPct}%** Work Payout\n⏱️ ${hoursLeft}h remaining`,
+                            name: `${curatedEmojis.get('boost')} ACTIVE BOOST`,
+                            value: `**+${xpProfile.perks.boosterPct}%** Work Payout\n${curatedEmojis.get('timer')} ${hoursLeft}h remaining`,
                             inline: true
                         });
                     }
 
                     // Show next unlock if available
                     if (xpProfile.nextUnlock) {
-                        const unlockText = `Level **${xpProfile.nextUnlock.level}**\n${xpProfile.nextUnlock.badge}` +
-                                          (xpProfile.nextUnlock.apr ? `\n+${xpProfile.nextUnlock.apr}% APR` : '');
+                        const unlockText = `Level **${xpProfile.nextUnlock.level}** ${curatedEmojis.get('level')}\n${xpProfile.nextUnlock.badge}` +
+                                          (xpProfile.nextUnlock.apr ? `\n${curatedEmojis.get('bank')} +${xpProfile.nextUnlock.apr}% APR` : '');
                         profileEmbed.addFields({
-                            name: '🎁 NEXT UNLOCK',
+                            name: `${curatedEmojis.get('gift')} NEXT UNLOCK`,
                             value: unlockText,
                             inline: true
                         });
@@ -224,13 +225,13 @@ module.exports = {
                     // Add badges if any
                     if (displayBadges.length > 0) {
                         const badgeDisplay = displayBadges.slice(0, 3).map(badge => {
-                            const icon = badge && badge.iconUrl ? badge.iconUrl : '🏆';
+                            const icon = badge && badge.iconUrl ? badge.iconUrl : curatedEmojis.get('trophy');
                             const name = badge && badge.displayName ? badge.displayName : 'Badge';
                             return `${icon} ${name}`;
                         }).join(' • ');
                         
                         profileEmbed.addFields({ 
-                            name: '🏆 BADGES',
+                            name: `${curatedEmojis.get('trophy')} BADGES`,
                             value: badgeDisplay + (userBadges.length > 3 ? ` • +${userBadges.length - 3} more` : ''),
                             inline: false
                         });
@@ -239,7 +240,7 @@ module.exports = {
                     // Add wallet link if verified
                     if (isVerified && wallet.phantomAddress) {
                         profileEmbed.addFields({
-                            name: '🔗 PHANTOM WALLET',
+                            name: `${curatedEmojis.get('link')} PHANTOM WALLET`,
                             value: `[\`${wallet.phantomAddress.substring(0, 8)}...${wallet.phantomAddress.substring(wallet.phantomAddress.length - 8)}\`](https://solscan.io/account/${wallet.phantomAddress})`,
                             inline: false
                         });
