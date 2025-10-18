@@ -14,23 +14,11 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "install_dependencies"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "Ultimate Watchdog"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
 args = "Web Server"
-
-[[workflows.workflow]]
-name = "install_dependencies"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "npm install discord.js drizzle-orm @neondatabase/serverless ws dotenv tweetnacl @solana/web3.js"
 
 [[workflows.workflow]]
 name = "Ultimate Watchdog"
