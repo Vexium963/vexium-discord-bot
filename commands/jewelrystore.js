@@ -3,10 +3,14 @@ const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
 
 // Helper function to convert USD to VXM
-async function convertUSDtoVXM(usdAmount) {
+async function convertUSDtoVXM(usdAmount, interaction = null) {
     try {
-        const priceService = require('../services/priceService');
-        const vxmPriceUSD = priceService.getCurrentPrice();
+        // Try to get price from client.priceService if interaction is available
+        let vxmPriceUSD = null;
+        
+        if (interaction && interaction.client && interaction.client.priceService) {
+            vxmPriceUSD = interaction.client.priceService.getCurrentPrice();
+        }
         
         if (vxmPriceUSD && vxmPriceUSD > 0) {
             return Math.ceil(usdAmount / vxmPriceUSD);
@@ -486,7 +490,7 @@ async function handleCategoryView(interaction, categoryKey) {
     // Add items as fields
     for (const item of category.items) {
         const priceUSD = item.price;
-        const priceVXM = await convertUSDtoVXM(priceUSD);
+        const priceVXM = await convertUSDtoVXM(priceUSD, interaction);
         const totalWithFees = calculateWithFees(priceVXM);
 
         embed.addFields({
@@ -571,7 +575,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
 
     // Calculate price with fees
     const priceUSD = item.price;
-    const priceVXM = await convertUSDtoVXM(priceUSD);
+    const priceVXM = await convertUSDtoVXM(priceUSD, interaction);
     const totalWithFees = calculateWithFees(priceVXM);
     const currentBalance = parseFloat(wallet.vexiumBalance);
 
@@ -985,8 +989,8 @@ async function handleSellJewelry(interaction, jewelryKey) {
             if (purchaseTx) {
                 itemData.purchasePrice = parseFloat(purchaseTx.amount);
             } else {
-                // Fallback: calculate from USD price
-                const priceVXM = await convertUSDtoVXM(catalogItem.price);
+                // Fallback: calculate from USD price (no interaction available in this context)
+                const priceVXM = await convertUSDtoVXM(catalogItem.price, null);
                 itemData.purchasePrice = calculateWithFees(priceVXM);
             }
         }
