@@ -153,7 +153,6 @@ module.exports = {
                         xpProfile = await xpService.getProfile(user.id);
                     } catch (xpError) {
                         console.error('Error loading XP profile:', xpError);
-                        // Fallback to basic display
                         xpProfile = {
                             level: 1,
                             globalXP: 0,
@@ -164,168 +163,93 @@ module.exports = {
                         };
                     }
 
-                    // Generate XP progress bar
+                    // Generate XP progress bar using vitals-style bar
                     const progressPct = Math.min(100, Math.max(0, xpProfile.progress.pct));
-                    const barLength = 20;
-                    const filledLength = Math.round((progressPct / 100) * barLength);
-                    const xpBar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength);
-                    const xpDisplay = `\`${xpBar}\` ${progressPct.toFixed(1)}%\n${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP`;
+                    const filled = Math.round(progressPct / 10);
+                    const empty = 10 - filled;
+                    const xpBar = '▰'.repeat(filled) + '▱'.repeat(empty);
                     
-                    // Theme-based customization
-                    const themes = {
-                        ocean: { color: '#0077be', emoji: '🌊', footer: 'Ocean Theme • Dive into the depths' },
-                        sunset: { color: '#ff6b35', emoji: '🌅', footer: 'Sunset Theme • Golden hour vibes' },
-                        forest: { color: '#228b22', emoji: '🌲', footer: 'Forest Theme • Nature\'s embrace' },
-                        neon: { color: '#00ff41', emoji: '💚', footer: 'Neon Theme • Electric energy' },
-                        royal: { color: '#6a0dad', emoji: '👑', footer: 'Royal Theme • Majestic presence' },
-                        fire: { color: '#ff4500', emoji: '🔥', footer: 'Fire Theme • Burning passion' },
-                        default: { color: '#9945ff', emoji: '✨', footer: 'Default Theme • Classic style' }
-                    };
-                    
-                    // 🛡️ Stability: Null and Type Checks for theme
-                    const profileTheme = typeof profile.profile_theme === 'string' ? profile.profile_theme : 'default';
-                    const currentTheme = themes[profileTheme] || themes.default;
-                
-                    // 🛡️ Stability: Null and Type Checks for profile fields
-                    const customTitle = typeof profile.custom_title === 'string' ? profile.custom_title : '👤';
-                    const userName = typeof targetUser.username === 'string' ? targetUser.username : 'Unknown';
-                    
-                    const profileEmbed = new EmbedBuilder()
-                        .setTitle(`${currentTheme.emoji} ${customTitle} ${userName}'s Profile`)
-                        .setThumbnail(targetUser.displayAvatarURL())
-                        .setColor(currentTheme.color);
-
-                    // Add profile banner if available
-                    if (profile.profile_banner && typeof profile.profile_banner === 'string') {
-                        profileEmbed.setImage(profile.profile_banner);
-                    }
-
-                    // 🛡️ Stability: Null and Type Checks for all profile fields
-                    const firstName = typeof profile.first_name === 'string' ? profile.first_name : 'Not set';
-                    const lastName = typeof profile.last_name === 'string' ? profile.last_name : '';
-                    const fullName = `${firstName} ${lastName}`.trim() || 'Not set';
-                    const age = typeof profile.age === 'number' ? profile.age.toString() : 'Not set';
-                    const gender = typeof profile.gender === 'string' ? profile.gender : 'Not set';
-                    const race = typeof profile.race === 'string' ? profile.race : 'Not set';
-                    const location = typeof profile.location === 'string' ? profile.location : 'Not set';
-                    
-                    // Basic profile information with emojis
-                    profileEmbed.addFields(
-                        { name: '👤 Name', value: fullName, inline: true },
-                        { name: '🎂 Age', value: age, inline: true },
-                        { name: '⚧️ Gender', value: gender, inline: true },
-                        { name: '🌍 Race', value: race, inline: true },
-                        { name: '📍 Location', value: location, inline: true },
-                        { name: `${isVerified ? '✅' : '❌'} Verified`, value: isVerified ? 'Wallet Linked' : 'Link Wallet', inline: true }
-                    );
-
-                    // 🛡️ Stability: Null and Type Checks for balance
+                    // Get wallet balance
                     const walletBalance = wallet && typeof wallet.balance === 'string' ? 
-                                        parseInt(wallet.balance).toLocaleString() : '0';
+                                        parseFloat(wallet.balance).toLocaleString() : '0';
                     
-                    // Add XP and VEXIUM balance
-                    profileEmbed.addFields(
-                        { name: '📈 Level', value: `Level ${xpProfile.level}`, inline: true },
-                        { name: '💰 VEXIUM Balance', value: `${walletBalance} VXM`, inline: true },
-                        { name: '⭐ Global XP', value: `${xpProfile.globalXP.toLocaleString()} XP`, inline: true },
-                        { name: '⚡ Progress to Next Level', value: xpDisplay, inline: false }
-                    );
+                    // Clean, modern dashboard layout
+                    const profileEmbed = new EmbedBuilder()
+                        .setColor('#5865F2')
+                        .setAuthor({ 
+                            name: `${targetUser.username}'s Dashboard`,
+                            iconURL: targetUser.displayAvatarURL()
+                        })
+                        .setDescription('```\n═══════════════════════════════\n         PERSONAL PROFILE      \n═══════════════════════════════```')
+                        .addFields(
+                            {
+                                name: '📊 PROGRESSION',
+                                value: `**Level ${xpProfile.level}** • ${xpProfile.globalXP.toLocaleString()} XP\n\`${xpBar}\` ${progressPct.toFixed(0)}%\n${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP to Level ${xpProfile.level + 1}`,
+                                inline: false
+                            },
+                            {
+                                name: '💰 WALLET',
+                                value: `**${walletBalance}** VXM\n${isVerified ? '🟢 Linked' : '🔴 Not Linked'}`,
+                                inline: true
+                            },
+                            {
+                                name: '🎯 XP STATS',
+                                value: `🔧 Skill: **${xpProfile.breakdown.skill}**\n💵 Financial: **${xpProfile.breakdown.financial}**\n❤️ Lifestyle: **${xpProfile.breakdown.lifestyle}**\n🤝 Affinity: **${xpProfile.breakdown.affinity}**`,
+                                inline: true
+                            }
+                        );
 
-                    // Add XP Category Breakdown
-                    profileEmbed.addFields({
-                        name: '📊 XP Breakdown',
-                        value: `🔧 Skill: ${xpProfile.breakdown.skill.toLocaleString()}\n` +
-                               `💵 Financial: ${xpProfile.breakdown.financial.toLocaleString()}\n` +
-                               `❤️ Lifestyle: ${xpProfile.breakdown.lifestyle.toLocaleString()}\n` +
-                               `🤝 Affinity: ${xpProfile.breakdown.affinity.toLocaleString()}`,
-                        inline: true
-                    });
-
-                    // Show active booster if any
+                    // Add active booster if any
                     if (xpProfile.perks.activeBooster) {
                         const boosterEnd = new Date(xpProfile.perks.boosterUntil);
                         const hoursLeft = Math.floor((boosterEnd - new Date()) / (1000 * 60 * 60));
                         profileEmbed.addFields({
-                            name: '✨ Active Booster',
-                            value: `+${xpProfile.perks.boosterPct}% work payout\n${hoursLeft}h remaining`,
+                            name: '✨ ACTIVE BOOST',
+                            value: `**+${xpProfile.perks.boosterPct}%** Work Payout\n⏱️ ${hoursLeft}h remaining`,
                             inline: true
                         });
                     }
 
                     // Show next unlock if available
                     if (xpProfile.nextUnlock) {
-                        const unlockText = `**Level ${xpProfile.nextUnlock.level}**\n${xpProfile.nextUnlock.badge}` +
-                                          (xpProfile.nextUnlock.apr ? `\n${xpProfile.nextUnlock.apr} APR` : '');
+                        const unlockText = `Level **${xpProfile.nextUnlock.level}**\n${xpProfile.nextUnlock.badge}` +
+                                          (xpProfile.nextUnlock.apr ? `\n+${xpProfile.nextUnlock.apr}% APR` : '');
                         profileEmbed.addFields({
-                            name: '🎯 Next Unlock',
+                            name: '🎁 NEXT UNLOCK',
                             value: unlockText,
                             inline: true
                         });
                     }
 
-                    // Add verified wallet link
-                    if (isVerified && wallet.phantomAddress) {
-                        profileEmbed.addFields({
-                            name: '🔗 Phantom Wallet',
-                            value: `[View Wallet](https://solscan.io/account/${wallet.phantomAddress})`,
+                    // Add badges if any
+                    if (displayBadges.length > 0) {
+                        const badgeDisplay = displayBadges.slice(0, 3).map(badge => {
+                            const icon = badge && badge.iconUrl ? badge.iconUrl : '🏆';
+                            const name = badge && badge.displayName ? badge.displayName : 'Badge';
+                            return `${icon} ${name}`;
+                        }).join(' • ');
+                        
+                        profileEmbed.addFields({ 
+                            name: '🏆 BADGES',
+                            value: badgeDisplay + (userBadges.length > 3 ? ` • +${userBadges.length - 3} more` : ''),
                             inline: false
                         });
                     }
 
-                    // 🛡️ Stability: Null checks for Discord timestamps
-                    const discordJoin = targetUser.createdTimestamp ? 
-                        `<t:${Math.floor(targetUser.createdTimestamp / 1000)}:D>` : 'Unknown';
-                    const serverJoin = interaction.member?.joinedTimestamp ? 
-                        `<t:${Math.floor(interaction.member.joinedTimestamp / 1000)}:D>` : 'Unknown';
-                    
-                    // Add Discord timestamps
-                    profileEmbed.addFields(
-                        { name: '📆 Discord Join', value: discordJoin, inline: true },
-                        { name: '📥 Server Join', value: serverJoin, inline: true }
-                    );
-
-                    // 🛡️ Stability: Null and Type Checks for optional fields
-                    if (profile.custom_status && typeof profile.custom_status === 'string') {
-                        profileEmbed.addFields({ name: '💬 Status', value: profile.custom_status, inline: false });
-                    }
-
-                    // Add biography
-                    if (profile.biography && typeof profile.biography === 'string') {
-                        profileEmbed.addFields({ name: '📖 Biography', value: profile.biography, inline: false });
-                    }
-
-                    // 🛡️ Stability: Schema Guardrails for badges display
-                    if (displayBadges.length > 0) {
-                        const badgeDisplay = displayBadges.map(badge => {
-                            const icon = badge && badge.iconUrl ? badge.iconUrl : '🏆';
-                            const name = badge && badge.displayName ? badge.displayName : 'Unknown Badge';
-                            return `${icon} ${name}`;
-                        }).join('\n');
-                        
-                        profileEmbed.addFields({ 
-                            name: `🏆 Badges (${userBadges.length})`, 
-                            value: badgeDisplay + (userBadges.length > 5 ? '\n*...and more*' : ''), 
-                            inline: false 
+                    // Add wallet link if verified
+                    if (isVerified && wallet.phantomAddress) {
+                        profileEmbed.addFields({
+                            name: '🔗 PHANTOM WALLET',
+                            value: `[\`${wallet.phantomAddress.substring(0, 8)}...${wallet.phantomAddress.substring(wallet.phantomAddress.length - 8)}\`](https://solscan.io/account/${wallet.phantomAddress})`,
+                            inline: false
                         });
                     }
 
-                    // 🛡️ Stability: Schema Guardrails for social links
-                    if (profile.social_links && 
-                        typeof profile.social_links === 'object' && 
-                        Object.keys(profile.social_links).length > 0) {
-                        
-                        const socialDisplay = Object.entries(profile.social_links)
-                            .filter(([platform, url]) => platform && url && typeof url === 'string')
-                            .map(([platform, url]) => `[${platform}](${url})`)
-                            .join(' • ');
-                            
-                        if (socialDisplay) {
-                            profileEmbed.addFields({ name: '🌐 Social Links', value: socialDisplay, inline: false });
-                        }
-                    }
-
-                    profileEmbed.setTimestamp()
-                        .setFooter({ text: currentTheme.footer });
+                    // Footer with timestamp
+                    const joinDate = targetUser.createdTimestamp ? 
+                        new Date(targetUser.createdTimestamp).toLocaleDateString() : 'Unknown';
+                    profileEmbed.setFooter({ text: `Member since ${joinDate}` })
+                        .setTimestamp();
 
                     // Handle both slash and prefix commands properly
                     if (interaction.isCommand && interaction.isCommand()) {
