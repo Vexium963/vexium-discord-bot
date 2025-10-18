@@ -687,6 +687,12 @@ async function handleButtonInteraction(interaction) {
             return;
         }
 
+        // Handle jewelry store buttons
+        if (customId.startsWith('jewelry_')) {
+            await handleJewelryStoreButtons(interaction);
+            return;
+        }
+
         // Handle marketplace buttons
         if (customId.startsWith('marketplace_') || customId.startsWith('investsim_')) {
             await handleMarketplaceButtons(interaction);
@@ -6972,6 +6978,20 @@ async function handlePetStoreButtons(interaction) {
         console.error('Petstore command or handleButtonInteraction not found');
         await interaction.update({
             content: '❌ Pet store functionality is temporarily unavailable.',
+            embeds: [],
+            components: []
+        });
+    }
+}
+
+async function handleJewelryStoreButtons(interaction) {
+    const jewelryStoreCommand = interaction.client.commands.get('jewelrystore');
+    if (jewelryStoreCommand && jewelryStoreCommand.handleButtonInteraction) {
+        await jewelryStoreCommand.handleButtonInteraction(interaction);
+    } else {
+        console.error('Jewelry store command or handleButtonInteraction not found');
+        await interaction.update({
+            content: '❌ Jewelry store functionality is temporarily unavailable.',
             embeds: [],
             components: []
         });
