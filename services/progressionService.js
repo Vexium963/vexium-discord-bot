@@ -154,8 +154,10 @@ class ProgressionService {
             const timeBonus = this.getTimeBonus();
             
             // Apply jewelry bonuses (XP boost from equipped jewelry)
+            // userId is Discord ID, need to get database user ID
+            const user = await storage.getUserByDiscordId(userId);
             const JewelryBonusService = require('../utils/jewelryBonuses');
-            const jewelryBonuses = await JewelryBonusService.getJewelryBonuses(userId);
+            const jewelryBonuses = user ? await JewelryBonusService.getJewelryBonuses(user.id) : { xp: 0, work: 0 };
             const jewelryMultiplier = 1 + (jewelryBonuses.xp / 100); // Convert percentage to multiplier
             
             // Calculate final XP with all bonuses
