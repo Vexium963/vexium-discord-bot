@@ -1,6 +1,6 @@
 import { 
     users, profiles, servers, wallets, marketplaceListings, bankingAccounts, 
-    loans, investments, transactions, tickets, userBadges, onboardingProgress, userProgression,
+    loans, investments, transactions, tickets, userBadges, onboardingProgress, userProgression, xpAuditLogs,
     type User, type InsertUser, type Profile, type InsertProfile,
     type Server, type InsertServer, type Wallet, type InsertWallet,
     type MarketplaceListing, type InsertMarketplaceListing,
@@ -539,6 +539,32 @@ export class DatabaseStorage implements IStorage {
             .where(eq(userProgression.userId, user.id));
 
         return dataToUpdate;
+    }
+
+    async createXpAuditLog(logData: any): Promise<any> {
+        const user = await this.getUserByDiscordId(logData.userId);
+        if (!user) throw new Error('User not found');
+
+        const dataToStore = {
+            userId: user.id,
+            source: logData.source,
+            deltaSkill: logData.deltaSkill || 0,
+            deltaFinancial: logData.deltaFinancial || 0,
+            deltaLifestyle: logData.deltaLifestyle || 0,
+            deltaAffinity: logData.deltaAffinity || 0,
+            globalBefore: logData.globalBefore,
+            globalAfter: logData.globalAfter,
+            levelBefore: logData.levelBefore,
+            levelAfter: logData.levelAfter,
+            metadata: logData.metadata || {},
+            createdAt: new Date()
+        };
+
+        await db
+            .insert(xpAuditLogs)
+            .values(dataToStore);
+
+        return dataToStore;
     }
 
 

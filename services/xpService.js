@@ -64,23 +64,13 @@ class XPService {
     }
 
     /**
-     * Calculate XP required for a specific level
-     * RequiredXP(n) = base * n^1.8
-     */
-    xpRequiredForLevel(level) {
-        return Math.floor(this.config.baseCurve * Math.pow(level, 1.8));
-    }
-
-    /**
      * Calculate total XP required to reach a specific level
-     * Sum of all previous level requirements
+     * Level 1 = 0 XP (starting level)
+     * Level N = base * N^1.8 total XP
      */
     totalXpForLevel(level) {
-        let total = 0;
-        for (let i = 1; i <= level; i++) {
-            total += this.xpRequiredForLevel(i);
-        }
-        return total;
+        if (level <= 1) return 0;
+        return Math.floor(this.config.baseCurve * Math.pow(level, 1.8));
     }
 
     /**
@@ -91,7 +81,8 @@ class XPService {
         let level = 1;
         
         // Find highest level where total XP meets requirement
-        while (this.totalXpForLevel(level + 1) <= globalXP) {
+        // Level 1 starts at 0 XP, Level 2 requires base * 2^1.8, etc.
+        while (level < 100 && this.totalXpForLevel(level + 1) <= globalXP) {
             level++;
         }
 
@@ -99,7 +90,7 @@ class XPService {
         const totalRequiredForNext = this.totalXpForLevel(level + 1);
         const progressInCurrent = globalXP - totalRequiredForCurrent;
         const xpNeededForNext = totalRequiredForNext - totalRequiredForCurrent;
-        const progressPct = (progressInCurrent / xpNeededForNext) * 100;
+        const progressPct = xpNeededForNext > 0 ? (progressInCurrent / xpNeededForNext) * 100 : 0;
 
         return {
             level,

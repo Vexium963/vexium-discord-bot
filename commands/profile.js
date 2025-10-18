@@ -2,6 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const SafeInteractionHandler = require("../utils/safeInteraction");
+const xpService = require('../services/xpService');
 
 // XP Progress Bar Generator
 function generateProgressBar(currentXP, level) {
@@ -146,10 +147,29 @@ module.exports = {
                                      wallet.isLinked === true && 
                                      typeof wallet.phantomAddress === 'string';
                 
-                    // 🛡️ Stability: Null and Type Checks for XP
-                    const userXP = typeof user.xp === 'number' ? user.xp : 0;
-                    const userLevel = typeof user.level === 'number' ? user.level : 1;
-                    const xpBar = generateProgressBar(userXP, userLevel);
+                    // Get XP profile from XP Service
+                    let xpProfile;
+                    try {
+                        xpProfile = await xpService.getProfile(user.id);
+                    } catch (xpError) {
+                        console.error('Error loading XP profile:', xpError);
+                        // Fallback to basic display
+                        xpProfile = {
+                            level: 1,
+                            globalXP: 0,
+                            breakdown: { skill: 0, financial: 0, lifestyle: 0, affinity: 0 },
+                            progress: { current: 0, needed: 100, pct: 0 },
+                            perks: { activeBooster: false, boosterPct: 0 },
+                            nextUnlock: null
+                        };
+                    }
+
+                    // Generate XP progress bar
+                    const progressPct = Math.min(100, Math.max(0, xpProfile.progress.pct));
+                    const barLength = 20;
+                    const filledLength = Math.round((progressPct / 100) * barLength);
+                    const xpBar = '█'.repeat(filledLength) + '░'.repeat(barLength - filledLength);
+                    const xpDisplay = `\`${xpBar}\` ${progressPct.toFixed(1)}%\n${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP`;
                     
                     // Theme-based customization
                     const themes = {
@@ -205,10 +225,43 @@ module.exports = {
                     
                     // Add XP and VEXIUM balance
                     profileEmbed.addFields(
-                        { name: '📈 Level', value: `Level ${userLevel}`, inline: true },
-                        { name: '⚡ XP', value: xpBar, inline: false },
-                        { name: '💰 VEXIUM Balance', value: `${walletBalance} VXM`, inline: true }
+                        { name: '📈 Level', value: `Level ${xpProfile.level}`, inline: true },
+                        { name: '💰 VEXIUM Balance', value: `${walletBalance} VXM`, inline: true },
+                        { name: '⭐ Global XP', value: `${xpProfile.globalXP.toLocaleString()} XP`, inline: true },
+                        { name: '⚡ Progress to Next Level', value: xpDisplay, inline: false }
                     );
+
+                    // Add XP Category Breakdown
+                    profileEmbed.addFields({
+                        name: '📊 XP Breakdown',
+                        value: `🔧 Skill: ${xpProfile.breakdown.skill.toLocaleString()}\n` +
+                               `💵 Financial: ${xpProfile.breakdown.financial.toLocaleString()}\n` +
+                               `❤️ Lifestyle: ${xpProfile.breakdown.lifestyle.toLocaleString()}\n` +
+                               `🤝 Affinity: ${xpProfile.breakdown.affinity.toLocaleString()}`,
+                        inline: true
+                    });
+
+                    // Show active booster if any
+                    if (xpProfile.perks.activeBooster) {
+                        const boosterEnd = new Date(xpProfile.perks.boosterUntil);
+                        const hoursLeft = Math.floor((boosterEnd - new Date()) / (1000 * 60 * 60));
+                        profileEmbed.addFields({
+                            name: '✨ Active Booster',
+                            value: `+${xpProfile.perks.boosterPct}% work payout\n${hoursLeft}h remaining`,
+                            inline: true
+                        });
+                    }
+
+                    // Show next unlock if available
+                    if (xpProfile.nextUnlock) {
+                        const unlockText = `**Level ${xpProfile.nextUnlock.level}**\n${xpProfile.nextUnlock.badge}` +
+                                          (xpProfile.nextUnlock.apr ? `\n${xpProfile.nextUnlock.apr} APR` : '');
+                        profileEmbed.addFields({
+                            name: '🎯 Next Unlock',
+                            value: unlockText,
+                            inline: true
+                        });
+                    }
 
                     // Add verified wallet link
                     if (isVerified && wallet.phantomAddress) {

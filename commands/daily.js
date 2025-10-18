@@ -3,6 +3,8 @@ const { storage } = require('../server/storage');
 const NumberFormatter = require('../utils/numberFormatter');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const SafeInteractionHandler = require('../utils/safeInteraction');
+const xpService = require('../services/xpService');
+const VitalityService = require('../utils/vitality/VitalityService');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -166,6 +168,51 @@ module.exports = {
                 dailyStreak: newStreak
             });
 
+            // Award XP for daily claim with streak bonus
+            let xpResult = null;
+            try {
+                // Calculate streak tier (0-6 based on streak days)
+                const streakTier = Math.min(Math.floor(newStreak / 7), 6);
+                const dailyXp = xpService.getDailyXP(streakTier);
+                
+                // Check for vitality debuffs - if any vital is ≤10%, halve XP
+                let vitalDebuffs = 1.0;
+                try {
+                    const vitals = await VitalityService.get(user.id);
+                    if (vitals) {
+                        const { hunger = 100, thirst = 100, sleep = 100, hygiene = 100, mental = 100 } = vitals;
+                        const hasLowVital = hunger <= 10 || thirst <= 10 || sleep <= 10 || hygiene <= 10 || mental <= 10;
+                        if (hasLowVital) {
+                            vitalDebuffs = 0.5; // Halve XP if any vital is critically low
+                        }
+                    }
+                } catch (vitalError) {
+                    console.error('Failed to check vitals for XP debuff:', vitalError);
+                    // Continue with no debuff if vitals can't be checked
+                }
+                
+                xpResult = await xpService.awardXP({
+                    userId: user.id,
+                    source: 'daily',
+                    deltas: {
+                        skill: 0,
+                        financial: 0,
+                        lifestyle: dailyXp,
+                        affinity: 0
+                    },
+                    vitalDebuffs,
+                    metadata: {
+                        streakDay: newStreak,
+                        streakTier,
+                        classBonusReward,
+                        vitalDebuffsApplied: vitalDebuffs < 1.0
+                    }
+                });
+            } catch (xpError) {
+                console.error('Daily XP award failed:', xpError);
+                // Continue even if XP fails
+            }
+
             // Update onboarding progress to step 2 (unlock work)
             const onboardingProgress = await storage.getOnboardingProgress(user.id);
             if (onboardingProgress && onboardingProgress.currentStep === 1) {
@@ -207,6 +254,28 @@ module.exports = {
                 { name: `${design.emojis.streak} Current Streak`, value: `${newStreak} days`, inline: true },
                 { name: `${design.emojis.wallet} New Balance`, value: `${design.formatNumber(distribution.newBalance)} Vexium`, inline: true }
             );
+            
+            // Add XP gains if XP was awarded
+            if (xpResult && xpResult.awarded) {
+                const totalXpGained = xpResult.awarded.skill + xpResult.awarded.financial + 
+                                     xpResult.awarded.lifestyle + xpResult.awarded.affinity;
+                
+                embed.addFields({
+                    name: '⭐ XP Gained',
+                    value: `+${totalXpGained} Lifestyle XP`,
+                    inline: true
+                });
+
+                // Show level up notification if leveled up
+                if (xpResult.leveledUp) {
+                    embed.addFields({
+                        name: '🎉 LEVEL UP!',
+                        value: `Level ${xpResult.oldLevel} → **Level ${xpResult.newLevel}**\n${xpResult.perksGranted.map(p => p.description).join('\n')}`,
+                        inline: false
+                    });
+                    embed.setColor('#ffd700'); // Gold for level up
+                }
+            }
             
             // Add class progression info if close to next tier
             if (playerClass.progressToNext.nextClass && playerClass.progressToNext.progressPercent > 75) {
