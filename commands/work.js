@@ -2,6 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, Butt
 const { storage } = require('../server/storage');
 const UnifiedDesignSystem = require('../utils/unifiedDesign');
 const SafeInteractionHandler = require('../utils/safeInteraction');
+const xpService = require('../services/xpService');
 
 // Work activities with USD-based rewards and cooldowns
 const getWorkActivities = (tokenManager, emojiManager) => [

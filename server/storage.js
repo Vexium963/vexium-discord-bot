@@ -1,4 +1,4 @@
-const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences, vitalityInventory } = require('../shared/schema');
+const { users, profiles, servers, wallets, marketplaceListings, bankingAccounts, loans, investments, transactions, tickets, profileThemes, profileBadges, profileCustomizations, userBadges, onboardingProgress, achievementBadges, userAchievementBadges, portfolios, portfolioInvestments, userProgression, xpAuditLogs, userActivities, securityLogs, tradingRelationships, escrowTransactions, confettiPreferences, vitalityInventory } = require('../shared/schema');
 const { db, pool } = require('./db');
 const { eq, desc, and, or, gte, lte, sql } = require('drizzle-orm');
 
@@ -1105,6 +1105,68 @@ class DatabaseStorage {
         } catch (error) {
             console.error('Error removing inventory item:', error);
             return { success: false, error: error.message };
+        }
+    }
+
+    // XP System Operations
+    async getUserProgression(userId) {
+        try {
+            const [progression] = await db.select().from(userProgression)
+                .where(eq(userProgression.userId, userId));
+            return progression || null;
+        } catch (error) {
+            console.error('Error getting user progression:', error);
+            return null;
+        }
+    }
+
+    async createUserProgression(data) {
+        try {
+            const [progression] = await db.insert(userProgression)
+                .values(data)
+                .returning();
+            return progression;
+        } catch (error) {
+            console.error('Error creating user progression:', error);
+            return null;
+        }
+    }
+
+    async updateUserProgression(userId, updates) {
+        try {
+            const [updated] = await db.update(userProgression)
+                .set({ ...updates, updatedAt: new Date() })
+                .where(eq(userProgression.userId, userId))
+                .returning();
+            return updated;
+        } catch (error) {
+            console.error('Error updating user progression:', error);
+            return null;
+        }
+    }
+
+    async createXpAuditLog(data) {
+        try {
+            const [log] = await db.insert(xpAuditLogs)
+                .values(data)
+                .returning();
+            return log;
+        } catch (error) {
+            console.error('Error creating XP audit log:', error);
+            return null;
+        }
+    }
+
+    async getXpAuditLogs(userId, limit = 50) {
+        try {
+            const logs = await db.select().from(xpAuditLogs)
+                .where(eq(xpAuditLogs.userId, userId))
+                .orderBy(desc(xpAuditLogs.createdAt))
+                .limit(limit);
+            return logs;
+        } catch (error) {
+            console.error('Error getting XP audit logs:', error);
+            return [];
         }
     }
 }

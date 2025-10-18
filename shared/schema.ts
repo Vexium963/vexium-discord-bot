@@ -587,11 +587,20 @@ export const onboardingProgressRelations = relations(onboardingProgress, ({ one 
     user: one(users, { fields: [onboardingProgress.userId], references: [users.id] })
 }));
 
-// User Progression System
+// User Progression System - VexiumVerse XP System
 export const userProgression = pgTable('user_progression', {
     id: serial('id').primaryKey(),
     userId: integer('user_id').references(() => users.id).notNull().unique(),
+    // Category XP (separate buckets)
+    skillXp: integer('skill_xp').notNull().default(0),
+    financialXp: integer('financial_xp').notNull().default(0),
+    lifestyleXp: integer('lifestyle_xp').notNull().default(0),
+    affinityXp: integer('affinity_xp').notNull().default(0),
+    // Global level and progression
     level: integer('level').notNull().default(1),
+    lastLevelupAt: timestamp('last_levelup_at'),
+    activeBoosterUntil: timestamp('active_booster_until'),
+    // Legacy fields (keeping for compatibility)
     xp: integer('xp').notNull().default(0),
     totalXp: integer('total_xp').notNull().default(0),
     unlockedFeatures: text('unlocked_features').notNull().default('[]'), // JSON array
@@ -602,6 +611,23 @@ export const userProgression = pgTable('user_progression', {
     lastActivity: timestamp('last_activity').defaultNow(),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
+});
+
+// XP Audit Log - tracks all XP changes for transparency and anti-abuse
+export const xpAuditLogs = pgTable('xp_audit_logs', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    source: varchar('source', { length: 50 }).notNull(), // work, daily, deposit, loan_payment, interest, vitals_restore, system
+    deltaSkill: integer('delta_skill').default(0),
+    deltaFinancial: integer('delta_financial').default(0),
+    deltaLifestyle: integer('delta_lifestyle').default(0),
+    deltaAffinity: integer('delta_affinity').default(0),
+    globalBefore: integer('global_before').notNull(),
+    globalAfter: integer('global_after').notNull(),
+    levelBefore: integer('level_before').notNull(),
+    levelAfter: integer('level_after').notNull(),
+    metadata: jsonb('metadata'), // streakDay, debuffsApplied, jobType, amounts, etc.
+    createdAt: timestamp('created_at').defaultNow()
 });
 
 // Confetti Preferences for Achievement Celebrations
@@ -624,6 +650,10 @@ export const userProgressionRelations = relations(userProgression, ({ one }) => 
     user: one(users, { fields: [userProgression.userId], references: [users.id] })
 }));
 
+export const xpAuditLogsRelations = relations(xpAuditLogs, ({ one }) => ({
+    user: one(users, { fields: [xpAuditLogs.userId], references: [users.id] })
+}));
+
 export const confettiPreferencesRelations = relations(confettiPreferences, ({ one }) => ({
     user: one(users, { fields: [confettiPreferences.userId], references: [users.id] })
 }));
@@ -639,6 +669,8 @@ export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
 export type InsertOnboardingProgress = typeof onboardingProgress.$inferInsert;
 export type UserProgression = typeof userProgression.$inferSelect;
 export type InsertUserProgression = typeof userProgression.$inferInsert;
+export type XpAuditLog = typeof xpAuditLogs.$inferSelect;
+export type InsertXpAuditLog = typeof xpAuditLogs.$inferInsert;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 export type SecurityAlert = typeof securityAlerts.$inferSelect;

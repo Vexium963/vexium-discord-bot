@@ -1,0 +1,186 @@
+Here’s a clean, copy-paste XP System Specification you can give Replit (or any dev/agent). It’s text-only, no code—just the exact structure/logic the XP system must implement.
+
+⸻
+
+VexiumVerse — XP System (Functional Spec, No Code)
+
+1) Overview
+
+Implement a unified progression system that:
+	•	Tracks category XP and a Global Level for each player.
+	•	Awards XP from actions (work, daily, banking, vitals care, social).
+	•	Applies level-based perks (boosts, cosmetics, unlocks).
+	•	Is resilient (anti-abuse), transparent (UI feedback), and testable.
+
+2) XP Domains
+
+Maintain separate buckets, all integers:
+	•	SkillXP — earned from /work, job mini-flows, crafting/quests later.
+	•	FinancialXP — banking actions (deposit, on-time loan payments, interest milestones), investing later.
+	•	LifestyleXP — maintaining Vitals above thresholds, hospital recovery compliance, wellness purchases.
+	•	AffinityXP — pets/guilds/social (placeholder for later).
+	•	GlobalXP — computed/derived aggregate used for Global Level.
+
+Weighting (for GlobalXP)
+	•	Weight each category when computing GlobalXP (do not store as separate field persistently; compute on demand or cache):
+	•	SkillXP 40%
+	•	FinancialXP 30%
+	•	LifestyleXP 20%
+	•	AffinityXP 10%
+	•	GlobalXP = floor( 0.4*Skill + 0.3*Financial + 0.2*Lifestyle + 0.1*Affinity )
+
+Acceptance: A change to any bucket must reflect in the computed GlobalXP on the next read.
+
+3) Level Curve
+	•	Levels start at 1. Max level: no hard cap (but design for 100+).
+	•	XP required to reach level n:
+	•	RequiredXP(n) = base * n^1.8, with base = 100.
+	•	Player advances to the highest level L such that GlobalXP ≥ sum_{i=1..L} RequiredXP(i).
+	•	Store:
+	•	level (current global level)
+	•	last_levelup_at timestamp
+	•	level_progress: helper (computed) = GlobalXP - XPToReach(level) and XPToNext = RequiredXP(level+1)
+
+Acceptance: Provide helper that returns { level, totalRequiredForCurrent, totalRequiredForNext, progressInCurrent, progressPct }.
+
+4) XP Awards (Sources)
+
+Award ranges are pre-tax, before economy routing; XP never routes tax.
+
+Work (/work)
+	•	Base USD payout handled elsewhere; XP here is separate.
+	•	Award: SkillXP + GlobalXP: workXp = clamp( round(20 + 0.5 * (globalLevel)), 20, 60 )
+	•	Apply vital debuffs (if any) as multiplicative factors to XP (same factors used on payouts).
+	•	4h cooldown; use anti-abuse (see §8).
+
+Daily (/daily)
+	•	Award LifestyleXP + GlobalXP: dailyXp = 15 + 5 * streakTier, where streakTier ∈ [0..6].
+	•	If any vital ≤10%, award 50% of dailyXp.
+
+Banking
+	•	Deposit ≥ threshold (e.g., ≥ $25 peg): +FinancialXP = 10 once per 6h window.
+	•	On-time loan payment: +FinancialXP = 25; if 3 consecutive on-time, bonus +15.
+	•	Interest credited day: if >= $1 peg, +FinancialXP = 5 (once per day).
+
+Vitals Care
+	•	Any restore action (Eat/Drink/Sleep/Shower/Relax) that moves a vital from ≤20% to >50% in a single session: +LifestyleXP = 8 (max once per vital per 3h).
+	•	Every 24h with all vitals ≥60% at check: +LifestyleXP = 15.
+
+Social/Affinity (placeholder hooks)
+	•	Guild contribution, pet care, community quests later: reserve AffinityXP awards with the same anti-abuse limits.
+
+Acceptance: each award path must go through a single XP award function that logs the action and returns new totals.
+
+5) Level Perks & Unlocks
+
+On every level up:
+	•	Temporary Booster: +5% payout boost to /work for 24h (non-stacking duration; refreshes on new level up; boost amount caps at +25% total).
+	•	CreditScore: +2 (cap 850).
+	•	Cosmetics/Badges:
+	•	L5: Bronze citizen badge
+	•	L10: Silver citizen badge
+	•	L15: Gold citizen badge
+	•	L20: Platinum citizen badge
+	•	L30: Diamond citizen badge
+	•	APR Perks (banking):
+	•	L10: +2% APR tier upgrade (if account in good standing)
+	•	L20: +4% APR tier upgrade (cumulative)
+
+Acceptance: On level up, return a perksGranted[] array and emit a UI event to display.
+
+6) UI & UX Requirements
+	•	/profile or the profile panel must show:
+	•	Global Level, progress bar (current→next), GlobalXP numbers.
+	•	XP breakdown by category (Skill/Financial/Lifestyle/Affinity).
+	•	Active booster (if any) with expiry countdown.
+	•	Next unlocks preview (e.g., “Level 10 → Silver badge, +2% APR tier”).
+	•	After any action that grants XP:
+	•	Show a compact “toast” (Discord embed line) with:
+	•	+XX SkillXP / +YY GlobalXP
+	•	New level if leveled up
+	•	Any debuffs applied (from vitals)
+	•	Cooldown reminder if applicable
+
+Acceptance: XP changes are reflected in UI within the same interaction reply/edit.
+
+7) Data Model (Conceptual)
+	•	Persist per user:
+	•	skill_xp: bigint
+	•	financial_xp: bigint
+	•	lifestyle_xp: bigint
+	•	affinity_xp: bigint
+	•	level: int
+	•	last_levelup_at: timestamp
+	•	active_booster_until: timestamp | null (derived from last level up)
+	•	Derived (compute on read or cache):
+	•	global_xp via weighted formula
+	•	Progress helpers (§3)
+	•	XP Audit Log (append-only):
+	•	user_id, source (enum: work, daily, deposit, loan_payment, interest, vitals_restore, system, …)
+	•	delta_skill, delta_financial, delta_lifestyle, delta_affinity
+	•	global_before, global_after, level_before, level_after
+	•	metadata (json: streakDay, debuffsApplied, jobType, amounts, …)
+	•	ts
+
+Acceptance: Every XP change must create an audit record.
+
+8) Anti-Abuse & Limits
+	•	Cooldown alignment with source actions (e.g., /work 4h).
+	•	Per-window caps:
+	•	Vitals restore XP: once per vital per 3h window.
+	•	Deposit XP: once per 6h window.
+	•	Interest XP: once per 24h.
+	•	Multipliers:
+	•	Vitals ≤20% → −20% XP on work (same as payout debuff).
+	•	Vitals ≤10% → /work blocked; daily XP halved.
+	•	Clamping: Any single XP grant cannot exceed 250 XP.
+	•	Idempotency: Retrying same action idempotent within a 30s window (deduplicate by actionId).
+
+Acceptance: Provide a quick status function that tells why XP didn’t apply (cooldown/cap/debuff/blocked).
+
+9) Public API (Internal Bot Modules, No HTTP)
+
+Define pure functions (interfaces only; implement elsewhere):
+	•	getProfile(discordId) -> { level, globalXP, breakdown, perks, boosterUntil }
+	•	awardXP({ userId, source, deltas, metadata }) -> { newBreakdown, newLevel, perksGranted }
+	•	computeLevel(globalXP) -> { level, totalRequiredForCurrent, totalRequiredForNext, progressPct }
+	•	canAward(source, userId) -> { ok, reason, nextEligibleAt }
+	•	onLevelUp({ userId, newLevel }) -> grants perks, sets boosterUntil = now+24h
+
+Acceptance: All XP mutations must go through awardXP.
+
+10) Integration Points
+	•	/work → calls awardXP({source:'work', deltas:{skill:+X, global:+X'}}) after payout calc & debuffs.
+	•	/daily → source:'daily' with LifestyleXP + GlobalXP; streak metadata.
+	•	Banking events (deposit/loan/interest) call XP with source mapped above.
+	•	Vitals flows call source:'vitals_restore' when thresholds are crossed.
+	•	Profile UI reads from getProfile.
+
+11) Telemetry & Alerts
+	•	Track aggregate daily XP issued per category (to spot inflation).
+	•	Alert if any single user earns > 3× median XP for their level in a day.
+	•	Dashboard counters:
+	•	Avg time to level up (by bracket)
+	•	Distribution of levels
+	•	% users with active booster
+
+12) Tests (What to Verify)
+	•	Level Curve: Known checkpoints: level 1→2, 5, 10, 20 with exact required sums.
+	•	Award Paths: /work, /daily, deposit, loan payment, interest, vitals restore (caps & cooldowns enforced).
+	•	Debuffs: ≤20% and ≤10% vitals behavior changes XP as specified.
+	•	Level Up Perks: Booster set for 24h; cap +25%; APR unlock milestones trigger once.
+	•	Audit: Each award writes a single, correct audit entry.
+	•	Idempotency: Replayed action within 30s does not double-grant.
+
+13) Config Knobs (Centralize)
+	•	base for curve (default 100)
+	•	Category weights for GlobalXP (0.4/0.3/0.2/0.1)
+	•	XP award values & caps (per source)
+	•	Cooldown windows (work/daily/vitals/deposit/interest)
+	•	Booster size (+5% per level up) and max (+25%)
+	•	APR unlock levels
+
+⸻
+
+End of XP Spec.
+Implementers: wire this spec into the existing command flows. All other systems (peg, banking, vitals) may change, but the XP system must remain source-agnostic, auditable, and test-verified
