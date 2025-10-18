@@ -506,7 +506,7 @@ async function handleCategoryView(interaction, categoryKey) {
         buttons.push(
             new ButtonBuilder()
                 .setCustomId(`jewelry_buy_${categoryKey}_${itemKey}`)
-                .setLabel(`Buy ${item.name}`)
+                .setLabel(item.name)
                 .setStyle(ButtonStyle.Success)
                 .setEmoji(item.emoji)
         );
@@ -773,7 +773,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
             buttons.push(
                 new ButtonBuilder()
                     .setCustomId(`jewelry_equip_${jewelryKey}`)
-                    .setLabel(`Equip ${itemData.name}`)
+                    .setLabel(itemData.name)
                     .setStyle(ButtonStyle.Success)
                     .setEmoji('✨')
             );
@@ -782,7 +782,7 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
         buttons.push(
             new ButtonBuilder()
                 .setCustomId(`jewelry_sell_${jewelryKey}`)
-                .setLabel(`Sell ${itemData.name}`)
+                .setLabel(itemData.name)
                 .setStyle(ButtonStyle.Danger)
                 .setEmoji('💸')
         );

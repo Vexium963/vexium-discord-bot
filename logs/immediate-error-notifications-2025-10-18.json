@@ -50,5 +50,29 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760753755423",
+    "timestamp": "2025-10-18T02:15:55.423Z",
+    "error": {
+      "message": "Failed query: update \"wallets\" set  where \"wallets\".\"user_id\" = $1 returning \"id\", \"user_id\", \"balance\", \"phantom_address\", \"is_linked\", \"last_daily_claim\", \"daily_streak\", \"last_work_times\", \"created_at\", \"updated_at\"\nparams: 2",
+      "name": "Error",
+      "stack": "Error: Failed query: update \"wallets\" set  where \"wallets\".\"user_id\" = $1 returning \"id\", \"user_id\", \"balance\", \"phantom_address\", \"is_linked\", \"last_daily_claim\", \"daily_streak\", \"last_work_times\", \"created_at\", \"updated_at\"\nparams: 2\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.updateWallet (/home/runner/workspace/server/storage.js:160:26)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:605:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:396:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_rings_silver_band",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760753755423
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
