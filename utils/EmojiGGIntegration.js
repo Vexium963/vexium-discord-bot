@@ -54,8 +54,9 @@ class EmojiGGIntegration {
                     const existing = guild.emojis.cache.find(e => e.name === emojiData.title);
                     
                     if (existing) {
-                        emojiCodes[key] = `<:${existing.name}:${existing.id}>`;
-                        console.log(`✅ Found existing: ${key} -> ${existing.name}`);
+                        const prefix = existing.animated ? 'a' : '';
+                        emojiCodes[key] = `<${prefix}:${existing.name}:${existing.id}>`;
+                        console.log(`✅ Found existing: ${key} -> ${existing.name} ${existing.animated ? '(animated)' : ''}`);
                     } else {
                         const imageResponse = await axios.get(emojiData.image, {
                             responseType: 'arraybuffer',
@@ -67,8 +68,9 @@ class EmojiGGIntegration {
                             name: emojiData.title.substring(0, 32)
                         });
 
-                        emojiCodes[key] = `<:${emoji.name}:${emoji.id}>`;
-                        console.log(`✅ Added: ${key} -> ${emoji.name}`);
+                        const prefix = emoji.animated ? 'a' : '';
+                        emojiCodes[key] = `<${prefix}:${emoji.name}:${emoji.id}>`;
+                        console.log(`✅ Added: ${key} -> ${emoji.name} ${emoji.animated ? '(animated)' : ''}`);
                     }
                 } catch (err) {
                     console.log(`⚠️ Failed to add ${key}: ${err.message}`);
