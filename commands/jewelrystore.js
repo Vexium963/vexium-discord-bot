@@ -595,9 +595,10 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
 
     // Check if user already owns this jewelry
     const jewelryKey = `jewelry_${categoryKey}_${itemName}`;
-    const inventory = await storage.getUserInventory(user.id);
+    const inventoryArray = await storage.getUserInventory(user.id);
+    const existingItem = inventoryArray.find(item => item.itemKey === jewelryKey);
     
-    if (inventory && inventory[jewelryKey]) {
+    if (existingItem) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: `❌ You already own the **${item.emoji} ${item.name}**! You can only purchase each item once.`,
             ephemeral: true
@@ -610,16 +611,8 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
         balance: newBalance.toString()
     });
 
-    // Add to inventory with full metadata
-    const itemData = {
-        ...item,
-        category: categoryKey,
-        categoryName: category.name,
-        purchasePrice: totalWithFees,
-        purchaseDate: new Date().toISOString()
-    };
-    
-    await storage.setInventoryItem(user.id, jewelryKey, itemData);
+    // Add to inventory (jewelry items have quantity 1 and metadata in itemKey)
+    await storage.addInventoryItem(user.id, jewelryKey, 1);
 
     // Record transaction
     await storage.createTransaction({
@@ -673,10 +666,12 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
 
 // View user's jewelry collection
 async function handleMyJewelry(interaction, user, wallet, profile) {
-    const inventory = await storage.getUserInventory(user.id);
+    const inventoryArray = await storage.getUserInventory(user.id);
     const equippedKey = profile?.equippedJewelry;
 
-    if (!inventory || Object.keys(inventory).filter(key => key.startsWith('jewelry_')).length === 0) {
+    const jewelryItems = inventoryArray.filter(item => item.itemKey && item.itemKey.startsWith('jewelry_'));
+
+    if (!jewelryItems || jewelryItems.length === 0) {
         const embed = new EmbedBuilder()
             .setColor('#FFD700')
             .setTitle('👑 Your Jewelry Collection')
@@ -697,41 +692,36 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
             components: [row]
         });
     }
-
-    // Build jewelry list
-    const jewelryItems = Object.entries(inventory).filter(([key]) => key.startsWith('jewelry_'));
     
-    const embed = new EmbedBuilder({
-        title: '👑 YOUR LUXURY JEWELRY VAULT',
-        description: `**Total Items:** ${jewelryItems.length}\n` +
+    const embed = new EmbedBuilder()
+        .setTitle('👑 YOUR LUXURY JEWELRY VAULT')
+        .setDescription(`**Total Items:** ${jewelryItems.length}\n` +
                      `**Currently Equipped:** ${equippedKey ? '✨ Yes' : '❌ None'}\n\n` +
-                     '*Your exclusive collection:*',
-        color: '#FFD700',
-        footer: `💰 Portfolio Value • ${interaction.user.username}'s Collection`
-    });
+                     '*Your exclusive collection:*')
+        .setColor('#FFD700')
+        .setFooter({ text: `💰 Portfolio Value • ${interaction.user.username}'s Collection` });
 
     let totalValue = 0;
 
-    for (const [jewelryKey, data] of jewelryItems) {
+    for (const item of jewelryItems) {
+        const jewelryKey = item.itemKey;
         const isEquipped = jewelryKey === equippedKey;
         
-        // Try to get full item data
-        let itemData = data;
+        // Parse jewelry key to get category and item name
+        const parts = jewelryKey.split('_');
+        const categoryKey = parts[1];
+        const itemName = parts.slice(2).join('_');
+        const category = JEWELRY_CATEGORIES[categoryKey];
+        const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
         
-        // Fallback: Reconstruct from catalog if needed
-        if (!itemData.bonuses) {
-            const parts = jewelryKey.split('_');
-            const categoryKey = parts[1];
-            const itemName = parts.slice(2).join('_');
-            const category = JEWELRY_CATEGORIES[categoryKey];
-            const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
-            
-            if (catalogItem) {
-                itemData = { ...catalogItem, category: categoryKey };
-            }
-        }
-
-        const purchasePrice = itemData.purchasePrice || 0;
+        if (!catalogItem) continue; // Skip if item not found in catalog
+        
+        itemData = { ...catalogItem, category: categoryKey };
+        
+        // Estimate purchase price (can't store metadata in current inventory system)
+        const priceUSD = catalogItem.price;
+        const priceVXM = await convertUSDtoVXM(priceUSD, interaction);
+        const purchasePrice = calculateWithFees(priceVXM);
         totalValue += purchasePrice;
 
         const statusIcon = isEquipped ? '✨ EQUIPPED' : '📦 Stored';
@@ -758,19 +748,17 @@ async function handleMyJewelry(interaction, user, wallet, profile) {
     // Create buttons for equip/sell
     const buttons = [];
     
-    for (const [jewelryKey, data] of jewelryItems.slice(0, 20)) { // Limit to first 20 for button space
-        let itemData = data;
+    for (const item of jewelryItems.slice(0, 20)) { // Limit to first 20 for button space
+        const jewelryKey = item.itemKey;
+        const parts = jewelryKey.split('_');
+        const categoryKey = parts[1];
+        const itemName = parts.slice(2).join('_');
+        const category = JEWELRY_CATEGORIES[categoryKey];
+        const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
         
-        // Fallback reconstruction
-        if (!itemData.name) {
-            const parts = jewelryKey.split('_');
-            const categoryKey = parts[1];
-            const itemName = parts.slice(2).join('_');
-            const category = JEWELRY_CATEGORIES[categoryKey];
-            const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
-            if (catalogItem) itemData = catalogItem;
-        }
-
+        if (!catalogItem) continue;
+        
+        const itemData = catalogItem;
         const isEquipped = jewelryKey === equippedKey;
 
         if (!isEquipped) {
@@ -960,43 +948,35 @@ async function handleSellJewelry(interaction, jewelryKey) {
     }
 
     // Check if user owns this jewelry
-    const inventory = await storage.getUserInventory(user.id);
-    if (!inventory || !inventory[jewelryKey]) {
+    const inventoryArray = await storage.getUserInventory(user.id);
+    const existingItem = inventoryArray.find(item => item.itemKey === jewelryKey);
+    
+    if (!existingItem) {
         return await SafeInteractionHandler.safeReply(interaction, {
             content: '❌ You do not own this jewelry item.',
             ephemeral: true
         });
     }
 
-    let itemData = inventory[jewelryKey];
+    // Reconstruct item data from catalog
+    const parts = jewelryKey.split('_');
+    const categoryKey = parts[1];
+    const itemName = parts.slice(2).join('_');
+    const category = JEWELRY_CATEGORIES[categoryKey];
+    const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
     
-    // Fallback reconstruction
-    if (!itemData.bonuses) {
-        const parts = jewelryKey.split('_');
-        const categoryKey = parts[1];
-        const itemName = parts.slice(2).join('_');
-        const category = JEWELRY_CATEGORIES[categoryKey];
-        const catalogItem = category?.items.find(i => i.name.toLowerCase().replace(/\s+/g, '_') === itemName);
-        
-        if (catalogItem) {
-            itemData = { ...catalogItem, category: categoryKey };
-            // Try to get purchase price from transaction history
-            const transactions = await storage.getTransactionHistory(user.id);
-            const purchaseTx = transactions.find(tx => 
-                tx.transactionType === 'jewelry_purchase' && 
-                tx.description.includes(itemData.name)
-            );
-            if (purchaseTx) {
-                itemData.purchasePrice = parseFloat(purchaseTx.amount);
-            } else {
-                // Fallback: calculate from USD price (no interaction available in this context)
-                const priceVXM = await convertUSDtoVXM(catalogItem.price, null);
-                itemData.purchasePrice = calculateWithFees(priceVXM);
-            }
-        }
+    if (!catalogItem) {
+        return await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ This jewelry item is no longer available.',
+            ephemeral: true
+        });
     }
-
-    const purchasePrice = itemData.purchasePrice || 0;
+    
+    const itemData = { ...catalogItem, category: categoryKey };
+    
+    // Calculate refund (70% of current price)
+    const priceVXM = await convertUSDtoVXM(catalogItem.price, null);
+    const purchasePrice = calculateWithFees(priceVXM);
     const sellPrice = Math.floor(purchasePrice * 0.7); // 70% refund
 
     // Get wallet
@@ -1017,7 +997,7 @@ async function handleSellJewelry(interaction, jewelryKey) {
     });
 
     // Remove from inventory
-    await storage.deleteInventoryItem(user.id, jewelryKey);
+    await storage.removeInventoryItem(user.id, jewelryKey, 1);
 
     // If this was equipped, unequip it
     const profile = await storage.getProfile(user.id);
