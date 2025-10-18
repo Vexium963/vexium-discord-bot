@@ -64,6 +64,22 @@ module.exports = {
         } catch (error) {
             console.error('Error initializing handlers:', error);
         }
+
+        // Initialize emoji.gg integration
+        try {
+            console.log('🎨 Initializing emoji.gg custom emojis...');
+            const emojiGGIntegration = require('../utils/EmojiGGIntegration');
+            const curatedEmojis = require('../utils/CuratedEmojiService');
+            
+            const mainGuild = client.guilds.cache.first();
+            if (mainGuild) {
+                const emojiCodes = await emojiGGIntegration.fetchAndAddEmojis(mainGuild);
+                curatedEmojis.setEmojiGGEmojis(emojiCodes);
+                console.log(`✅ Loaded ${Object.keys(emojiCodes).length} emoji.gg custom emojis`);
+            }
+        } catch (error) {
+            console.error('⚠️ Failed to load emoji.gg emojis, using fallbacks:', error.message);
+        }
         
         // Set up periodic tasks
         try {

@@ -1,8 +1,9 @@
 class CuratedEmojiService {
     constructor() {
         this.customEmojiManager = null;
+        this.emojiGGEmojis = {};
         
-        this.emojis = {
+        this.fallbackEmojis = {
             progression: '📊',
             level: '🎖️',
             xp: '⚡',
@@ -42,13 +43,25 @@ class CuratedEmojiService {
         this.customEmojiManager = manager;
     }
 
+    setEmojiGGEmojis(emojiCodes) {
+        this.emojiGGEmojis = emojiCodes;
+        console.log('✅ CuratedEmojiService loaded emoji.gg emojis:', Object.keys(emojiCodes));
+    }
+
     get(key, useCustom = true) {
+        // Priority 1: emoji.gg custom emojis
+        if (this.emojiGGEmojis[key]) {
+            return this.emojiGGEmojis[key];
+        }
+
+        // Priority 2: bot's existing custom emojis
         if (useCustom && this.customEmojiManager) {
             const customEmoji = this.getCustomEmoji(key);
             if (customEmoji) return customEmoji;
         }
         
-        return this.emojis[key] || '❓';
+        // Priority 3: fallback Unicode emojis
+        return this.fallbackEmojis[key] || '❓';
     }
 
     getCustomEmoji(key) {
@@ -77,7 +90,7 @@ class CuratedEmojiService {
     }
 
     getAll() {
-        return this.emojis;
+        return { ...this.fallbackEmojis, ...this.emojiGGEmojis };
     }
 }
 
