@@ -294,7 +294,16 @@ module.exports = {
 
                 // Calculate reward
                 const rewardData = activity.getTokenReward();
-                const { usdAmount, tokenAmount } = rewardData;
+                let { usdAmount, tokenAmount } = rewardData;
+                
+                // Apply jewelry work bonus
+                const JewelryBonusService = require('../utils/jewelryBonuses');
+                const jewelryBonuses = await JewelryBonusService.getJewelryBonuses(user.id);
+                if (jewelryBonuses.work > 0) {
+                    const workMultiplier = 1 + (jewelryBonuses.work / 100);
+                    usdAmount = usdAmount * workMultiplier;
+                    tokenAmount = tokenAmount * workMultiplier;
+                }
                 
                 // Distribute real tokens using scaled USD amount only
                 const scaledUsdAmount = tokenManager.getScaledReward(usdAmount);
@@ -360,6 +369,15 @@ module.exports = {
                     )
                     .setColor('#00ff00')
                     .setTimestamp();
+
+                // Add jewelry bonus indicator if active
+                if (jewelryBonuses.work > 0) {
+                    successEmbed.addFields({
+                        name: '✨ Jewelry Bonus Active',
+                        value: `+${jewelryBonuses.work}% work payout boost applied!`,
+                        inline: false
+                    });
+                }
 
                 if (!interaction.replied && !interaction.deferred) {
                     await SafeInteractionHandler.safeReply(interaction, {

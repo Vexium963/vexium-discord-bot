@@ -153,8 +153,13 @@ class ProgressionService {
             // Apply time-based bonuses (weekend bonus, etc.)
             const timeBonus = this.getTimeBonus();
             
+            // Apply jewelry bonuses (XP boost from equipped jewelry)
+            const JewelryBonusService = require('../utils/jewelryBonuses');
+            const jewelryBonuses = await JewelryBonusService.getJewelryBonuses(userId);
+            const jewelryMultiplier = 1 + (jewelryBonuses.xp / 100); // Convert percentage to multiplier
+            
             // Calculate final XP with all bonuses
-            const finalXP = Math.floor(baseXP * levelMultiplier * streakBonus * timeBonus);
+            const finalXP = Math.floor(baseXP * levelMultiplier * streakBonus * timeBonus * jewelryMultiplier);
             
             const newXp = progression.xp + finalXP;
             const newTotalXp = progression.totalXp + finalXP;
