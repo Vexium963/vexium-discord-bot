@@ -79,8 +79,11 @@ export const wallets = pgTable('wallets', {
     id: serial('id').primaryKey(),
     userId: integer('user_id').references(() => users.id).notNull(),
     phantomAddress: varchar('phantom_address', { length: 50 }),
-    vexiumBalance: decimal('vexium_balance', { precision: 18, scale: 8 }).default('0'),
+    vexiumBalance: decimal('balance', { precision: 18, scale: 8 }).default('0'),
     isLinked: boolean('is_linked').default(false),
+    lastDailyClaim: timestamp('last_daily_claim'),
+    dailyStreak: integer('daily_streak').default(0),
+    lastWorkTimes: text('last_work_times'),
     lastTransactionHash: varchar('last_transaction_hash', { length: 100 }),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
