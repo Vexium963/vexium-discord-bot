@@ -1,0 +1,25 @@
+{
+  "timestamp": "2025-10-18T02:27:55.643Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Failed query: update \"wallets\" set  where \"wallets\".\"user_id\" = $1 returning \"id\", \"user_id\", \"balance\", \"phantom_address\", \"is_linked\", \"last_daily_claim\", \"daily_streak\", \"last_work_times\", \"created_at\", \"updated_at\"\nparams: 2",
+    "command": "BUTTON_INTERACTION_ERROR",
+    "severity": "LOW",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Manual intervention required",
+    "reason": "No automatic fix available for this error type"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Investigate Error",
+      "description": "Review error stack trace and recent code changes"
+    }
+  ]
+}
