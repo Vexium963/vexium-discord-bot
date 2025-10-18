@@ -434,5 +434,101 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755396302",
+    "timestamp": "2025-10-18T02:43:16.302Z",
+    "error": {
+      "message": "storage.setInventoryItem is not a function",
+      "name": "TypeError",
+      "stack": "TypeError: storage.setInventoryItem is not a function\n    at handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:622:19)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_rings_silver_band",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755396302
+    },
+    "severity": "HIGH",
+    "fixSuggestions": [
+      {
+        "action": "Restart Database Connection",
+        "description": "Check storage.js and reinitialize database connection"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755397223",
+    "timestamp": "2025-10-18T02:43:17.223Z",
+    "error": {
+      "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,78750,completed,Purchased Silver Band from Jewelry Store",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,78750,completed,Purchased Silver Band from Jewelry Store\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createTransaction (/home/runner/workspace/server/storage.js:277:31)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:618:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_rings_silver_band",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755397223
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755550430",
+    "timestamp": "2025-10-18T02:45:50.430Z",
+    "error": {
+      "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,210000,completed,Purchased Gold Ring from Jewelry Store",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,210000,completed,Purchased Gold Ring from Jewelry Store\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createTransaction (/home/runner/workspace/server/storage.js:277:31)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:618:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_rings_gold_ring",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755550430
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760755550447",
+    "timestamp": "2025-10-18T02:45:50.447Z",
+    "error": {
+      "message": "Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,210000,completed,Purchased Gold Ring from Jewelry Store",
+      "name": "Error",
+      "stack": "Error: Failed query: insert into \"transactions\" (\"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\") values (default, $1, $2, $3, default, $4, $5, default, default, default) returning \"id\", \"from_user_id\", \"to_user_id\", \"amount\", \"type\", \"status\", \"description\", \"reference\", \"fee\", \"timestamp\"\nparams: 2,,210000,completed,Purchased Gold Ring from Jewelry Store\n    at NeonPreparedQuery.queryWithCache (/home/runner/workspace/node_modules/drizzle-orm/pg-core/session.cjs:66:15)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async NeonPreparedQuery.execute (/home/runner/workspace/node_modules/drizzle-orm/neon-serverless/session.cjs:131:20)\n    at async DatabaseStorage.createTransaction (/home/runner/workspace/server/storage.js:277:31)\n    at async handlePurchaseJewelry (/home/runner/workspace/commands/jewelrystore.js:618:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/jewelrystore.js:400:20)\n    at async handleJewelryStoreButtons (/home/runner/workspace/events/interactionCreate.js:6990:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:692:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)"
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "jewelry_buy_rings_gold_ring",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760755550446
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

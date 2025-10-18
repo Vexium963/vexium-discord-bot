@@ -160,7 +160,7 @@ export const transactions = pgTable('transactions', {
     fromUserId: integer('from_user_id').references(() => users.id),
     toUserId: integer('to_user_id').references(() => users.id),
     amount: decimal('amount', { precision: 18, scale: 8 }).notNull(),
-    transactionType: varchar('transaction_type', { length: 50 }).notNull(),
+    transactionType: varchar('type', { length: 50 }).notNull(),
     description: text('description'),
     blockchainHash: varchar('blockchain_hash', { length: 100 }),
     status: varchar('status', { length: 20 }).default('pending'),
