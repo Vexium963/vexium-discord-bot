@@ -577,7 +577,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
     const priceUSD = item.price;
     const priceVXM = await convertUSDtoVXM(priceUSD, interaction);
     const totalWithFees = calculateWithFees(priceVXM);
-    const currentBalance = parseFloat(wallet.vexiumBalance);
+    const currentBalance = parseFloat(wallet.balance || wallet.vexiumBalance || '0');
 
     // Check if user can afford
     if (currentBalance < totalWithFees) {
@@ -607,7 +607,7 @@ async function handlePurchaseJewelry(interaction, categoryKey, itemName) {
     // Deduct from wallet
     const newBalance = currentBalance - totalWithFees;
     await storage.updateWallet(user.id, {
-        vexiumBalance: newBalance.toString()
+        balance: newBalance.toString()
     });
 
     // Add to inventory with full metadata
@@ -1008,12 +1008,12 @@ async function handleSellJewelry(interaction, jewelryKey) {
         });
     }
 
-    const currentBalance = parseFloat(wallet.vexiumBalance);
+    const currentBalance = parseFloat(wallet.balance || wallet.vexiumBalance || '0');
     const newBalance = currentBalance + sellPrice;
 
     // Update wallet
     await storage.updateWallet(user.id, {
-        vexiumBalance: newBalance.toString()
+        balance: newBalance.toString()
     });
 
     // Remove from inventory
