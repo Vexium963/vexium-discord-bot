@@ -1,4 +1,4 @@
-const storage = require('../server/storage');
+const { storage } = require('../server/storage');
 
 /**
  * VexiumVerse XP System Service
