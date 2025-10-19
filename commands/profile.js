@@ -186,12 +186,12 @@ module.exports = {
                     }
                     
                     // Get Vitals Percentage
-                    const vitalityService = require('../services/vitalityService');
+                    const { VitalityService } = require('../utils/vitality');
                     let vitalsData = null;
                     let vitalsAvg = 100;
                     let vitalsEmoji = '💚';
                     try {
-                        vitalsData = await vitalityService.getVitals(user.id);
+                        vitalsData = await VitalityService.getVitals(user.id);
                         if (vitalsData) {
                             vitalsAvg = Math.round((vitalsData.hunger + vitalsData.thirst + vitalsData.sleep + vitalsData.hygiene + vitalsData.mental) / 5);
                             vitalsEmoji = vitalsAvg >= 80 ? '💚' : vitalsAvg >= 60 ? '💛' : vitalsAvg >= 40 ? '🧡' : '❤️';
