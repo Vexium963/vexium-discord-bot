@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { useAuth } from '../contexts/AuthContext'
 
 interface Furniture {
   id: number
@@ -16,9 +17,11 @@ interface Furniture {
 }
 
 export default function FurniturePage() {
+  const { authenticated, user, refreshUser, login } = useAuth()
   const [furniture, setFurniture] = useState<Furniture[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [purchasing, setPurchasing] = useState<number | null>(null)
 
   useEffect(() => {
     axios.get('/api/furniture')
@@ -107,7 +110,33 @@ export default function FurniturePage() {
               <span className="text-lg font-bold text-vexium-primary">
                 ${parseFloat(item.price).toLocaleString()}
               </span>
-              <button className="btn-secondary text-xs py-2 px-4">Buy</button>
+              <button 
+                onClick={async () => {
+                  if (!authenticated) {
+                    login()
+                    return
+                  }
+                  const numPrice = parseFloat(item.price)
+                  if ((user?.vexium_balance || 0) < numPrice) {
+                    alert(`Need ${numPrice.toLocaleString()} VXM`)
+                    return
+                  }
+                  setPurchasing(item.id)
+                  try {
+                    await axios.post('/api/purchase/furniture', { furniture_id: item.id })
+                    alert('Furniture purchased!')
+                    await refreshUser()
+                  } catch (error: any) {
+                    alert(error.response?.data?.error || 'Purchase failed')
+                  } finally {
+                    setPurchasing(null)
+                  }
+                }}
+                disabled={purchasing === item.id}
+                className="btn-secondary text-xs py-2 px-4 disabled:opacity-50"
+              >
+                {purchasing === item.id ? 'Buying...' : 'Buy'}
+              </button>
             </div>
           </div>
         ))}

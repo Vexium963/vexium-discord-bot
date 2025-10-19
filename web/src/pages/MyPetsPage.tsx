@@ -1,42 +1,179 @@
+import { useEffect, useState } from 'react'
+import axios from 'axios'
+import { useAuth } from '../contexts/AuthContext'
+import { Link } from 'react-router-dom'
+
+interface UserPet {
+  userPet: {
+    id: number
+    name: string
+    gender: string
+    level: number
+    xp: number
+    happiness: number
+    hunger: number
+    health: number
+    energy: number
+    cleanliness: number
+  }
+  species: {
+    id: number
+    name: string
+    category: string
+    rarity: string
+    base_price: string
+    description: string
+  }
+}
+
 export default function MyPetsPage() {
+  const { authenticated, loading: authLoading } = useAuth()
+  const [pets, setPets] = useState<UserPet[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!authLoading && authenticated) {
+      axios.get('/api/user/pets')
+        .then(res => {
+          setPets(res.data)
+          setLoading(false)
+        })
+        .catch(err => {
+          console.error('Error fetching pets:', err)
+          setLoading(false)
+        })
+    } else if (!authLoading) {
+      setLoading(false)
+    }
+  }, [authenticated, authLoading])
+
+  if (authLoading || loading) {
+    return (
+      <div className="container mx-auto px-6 py-12 text-center">
+        <div className="text-2xl">Loading...</div>
+      </div>
+    )
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="container mx-auto px-6 py-12">
+        <div className="card max-w-2xl mx-auto text-center py-12">
+          <div className="text-6xl mb-4">🔒</div>
+          <h2 className="text-2xl font-bold mb-4">Login Required</h2>
+          <p className="opacity-80 mb-6">
+            Please login with Discord to view your pets
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (pets.length === 0) {
+    return (
+      <div className="container mx-auto px-6 py-12">
+        <h1 className="text-5xl font-bold mb-4">🐾 My Pets</h1>
+        <p className="text-xl opacity-90 mb-12">Manage your adopted pets</p>
+
+        <div className="card max-w-2xl mx-auto text-center py-12">
+          <div className="text-6xl mb-4">🐾</div>
+          <h2 className="text-2xl font-bold mb-4">No Pets Yet</h2>
+          <p className="opacity-80 mb-6">
+            Visit the Pet Adoption Center to find your perfect companion!
+          </p>
+          <Link to="/pets" className="btn-primary inline-block">
+            Browse Pets
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="container mx-auto px-6 py-12">
       <h1 className="text-5xl font-bold mb-4">🐾 My Pets</h1>
-      <p className="text-xl opacity-90 mb-12">Manage your adopted pets</p>
+      <p className="text-xl opacity-90 mb-8">You have {pets.length} pet{pets.length > 1 ? 's' : ''}</p>
 
-      <div className="card max-w-2xl mx-auto text-center py-12">
-        <div className="text-6xl mb-4">🐾</div>
-        <h2 className="text-2xl font-bold mb-4">No Pets Yet</h2>
-        <p className="opacity-80 mb-6">
-          Visit the Pet Adoption Center to find your perfect companion!
-        </p>
-        <a href="/pets" className="btn-primary inline-block">
-          Browse Pets
-        </a>
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {pets.map(({ userPet, species }) => (
+          <div key={userPet.id} className="card">
+            <div className="aspect-square bg-white/5 rounded-lg mb-3 flex items-center justify-center text-6xl">
+              {species.category === 'dogs' ? '🐕' :
+               species.category === 'cats' ? '🐱' :
+               species.category === 'birds' ? '🦜' :
+               species.category === 'reptiles' ? '🦎' :
+               species.category === 'aquatic' ? '🐠' : '🦊'}
+            </div>
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <h3 className="text-xl font-bold">{userPet.name}</h3>
+                <p className="text-sm opacity-70">{species.name}</p>
+              </div>
+              <span className={`category-badge rarity-${species.rarity}`}>
+                Lvl {userPet.level}
+              </span>
+            </div>
+            
+            <div className="space-y-2 text-sm mt-4">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>❤️ Health</span>
+                  <span>{userPet.health}%</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2">
+                  <div className="bg-red-500 h-2 rounded-full" style={{ width: `${userPet.health}%` }}></div>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>😊 Happiness</span>
+                  <span>{userPet.happiness}%</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2">
+                  <div className="bg-yellow-500 h-2 rounded-full" style={{ width: `${userPet.happiness}%` }}></div>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>🍖 Hunger</span>
+                  <span>{100 - userPet.hunger}%</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2">
+                  <div className="bg-green-500 h-2 rounded-full" style={{ width: `${100 - userPet.hunger}%` }}></div>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>⚡ Energy</span>
+                  <span>{userPet.energy}%</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2">
+                  <div className="bg-blue-500 h-2 rounded-full" style={{ width: `${userPet.energy}%` }}></div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="btn-secondary text-xs py-2">🍖 Feed</button>
+              <button className="btn-secondary text-xs py-2">🎾 Play</button>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="mt-12">
-        <h3 className="text-2xl font-bold mb-6">Coming Soon:</h3>
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="card">
+      <div className="mt-12 card p-8 text-center">
+        <h3 className="text-2xl font-bold mb-4">🧬 Pet Features Coming Soon!</h3>
+        <p className="opacity-80 mb-6">
+          Breeding system, evolution chains, competitions, and more
+        </p>
+        <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+          <div className="bg-white/5 rounded-lg p-4">
             <div className="text-3xl mb-2">❤️</div>
-            <h4 className="font-bold mb-2">Pet Care</h4>
-            <p className="text-sm opacity-80">Feed, play, groom, and train your pets with one click</p>
+            <div className="font-semibold">Interactive Care</div>
           </div>
-          <div className="card">
-            <div className="text-3xl mb-2">📊</div>
-            <h4 className="font-bold mb-2">Stats Tracking</h4>
-            <p className="text-sm opacity-80">Monitor hunger, happiness, health, energy, cleanliness</p>
-          </div>
-          <div className="card">
+          <div className="bg-white/5 rounded-lg p-4">
             <div className="text-3xl mb-2">🧬</div>
-            <h4 className="font-bold mb-2">Breeding</h4>
-            <p className="text-sm opacity-80">Breed pets with genetics system and evolution chains</p>
-          </div>
-          <div className="card">
-            <div className="text-3xl mb-2">🏆</div>
-            <h4 className="font-bold mb-2">Competitions</h4>
-            <p className="text-sm opacity-80">Compete with other pets and earn rewards</p>
+            <div className="font-semibold">Breeding & Evolution</div>
           </div>
         </div>
       </div>

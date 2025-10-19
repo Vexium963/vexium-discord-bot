@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { useAuth } from '../contexts/AuthContext'
 
 interface Pet {
   id: number
@@ -17,9 +18,11 @@ interface Pet {
 }
 
 export default function PetsPage() {
+  const { authenticated, user, refreshUser, login } = useAuth()
   const [pets, setPets] = useState<Pet[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState('all')
+  const [purchasing, setPurchasing] = useState<number | null>(null)
 
   useEffect(() => {
     axios.get('/api/pets')
@@ -113,7 +116,33 @@ export default function PetsPage() {
               <span className="text-lg font-bold text-vexium-primary">
                 ${parseFloat(pet.base_price).toLocaleString()}
               </span>
-              <button className="btn-secondary text-xs py-2 px-4">Adopt</button>
+              <button 
+                onClick={async () => {
+                  if (!authenticated) {
+                    login()
+                    return
+                  }
+                  const numPrice = parseFloat(pet.base_price)
+                  if ((user?.vexium_balance || 0) < numPrice) {
+                    alert(`Need ${numPrice.toLocaleString()} VXM`)
+                    return
+                  }
+                  setPurchasing(pet.id)
+                  try {
+                    await axios.post('/api/purchase/pet', { pet_id: pet.id, gender: 'male' })
+                    alert('Pet adopted!')
+                    await refreshUser()
+                  } catch (error: any) {
+                    alert(error.response?.data?.error || 'Adoption failed')
+                  } finally {
+                    setPurchasing(null)
+                  }
+                }}
+                disabled={purchasing === pet.id}
+                className="btn-secondary text-xs py-2 px-4 disabled:opacity-50"
+              >
+                {purchasing === pet.id ? 'Adopting...' : 'Adopt'}
+              </button>
             </div>
           </div>
         ))}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { useAuth } from '../contexts/AuthContext'
 
 interface House {
   id: number
@@ -14,8 +15,10 @@ interface House {
 }
 
 export default function HousesPage() {
+  const { authenticated, user, refreshUser, login } = useAuth()
   const [houses, setHouses] = useState<House[]>([])
   const [loading, setLoading] = useState(true)
+  const [purchasing, setPurchasing] = useState<number | null>(null)
 
   useEffect(() => {
     axios.get('/api/houses')
@@ -75,8 +78,32 @@ export default function HousesPage() {
                 </div>
               </div>
             </div>
-            <button className="btn-primary w-full">
-              {parseFloat(house.price) === 0 ? 'Claim FREE' : 'Purchase'}
+            <button 
+              onClick={async () => {
+                if (!authenticated) {
+                  login()
+                  return
+                }
+                const numPrice = parseFloat(house.price)
+                if ((user?.vexium_balance || 0) < numPrice) {
+                  alert(`Need ${numPrice.toLocaleString()} VXM (you have ${user?.vexium_balance?.toLocaleString() || 0})`)
+                  return
+                }
+                setPurchasing(house.id)
+                try {
+                  await axios.post('/api/purchase/house', { house_id: house.id })
+                  alert('House purchased!')
+                  await refreshUser()
+                } catch (error: any) {
+                  alert(error.response?.data?.error || 'Purchase failed')
+                } finally {
+                  setPurchasing(null)
+                }
+              }}
+              disabled={purchasing === house.id}
+              className="btn-primary w-full disabled:opacity-50"
+            >
+              {purchasing === house.id ? 'Buying...' : parseFloat(house.price) === 0 ? 'Claim FREE' : 'Purchase'}
             </button>
           </div>
         ))}
