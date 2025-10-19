@@ -7,6 +7,7 @@ const { db } = require('./server/db');
 const { houses, furnitureCatalog, petSpecies, userHouses, userFurnitureInventory, userPets, users, roomFurniturePlacements, userRooms } = require('./shared/schema');
 const { passport, ensureAuthenticated } = require('./server/auth');
 const { eq, asc, and, sql } = require('drizzle-orm');
+const petDecayService = require('./server/PetDecayService');
 
 // Create Express app
 const app = express();
@@ -457,6 +458,141 @@ app.post('/api/pet/:petId/train', ensureAuthenticated, async (req, res) => {
     }
 });
 
+app.post('/api/pet/breed', ensureAuthenticated, async (req, res) => {
+    const { parent1_id, parent2_id } = req.body;
+    
+    try {
+        const parents = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.user_id, req.user.id)
+            ));
+        
+        const parent1 = parents.find(p => p.id === parent1_id);
+        const parent2 = parents.find(p => p.id === parent2_id);
+        
+        if (!parent1 || !parent2) {
+            return res.status(404).json({ error: 'One or both parents not found' });
+        }
+        
+        if (parent1.level < 5 || parent2.level < 5) {
+            return res.status(400).json({ error: 'Both parents must be at least level 5' });
+        }
+        
+        if (parent1.species_id !== parent2.species_id) {
+            return res.status(400).json({ error: 'Parents must be the same species' });
+        }
+        
+        const breedCost = 500;
+        if (req.user.vexium_balance < breedCost) {
+            return res.status(400).json({ error: 'Insufficient VXM balance (500 VXM required)' });
+        }
+        
+        const inheritedLevel = Math.floor((parent1.level + parent2.level) / 4);
+        
+        const [newPet] = await db.insert(userPets).values({
+            user_id: req.user.id,
+            species_id: parent1.species_id,
+            gender: Math.random() > 0.5 ? 'male' : 'female',
+            name: `Baby ${parent1.name}`,
+            level: Math.max(1, inheritedLevel)
+        }).returning();
+        
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance - breedCost })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ success: true, pet: newPet, message: 'Pet successfully bred!' });
+    } catch (error) {
+        console.error('Error breeding pets:', error);
+        res.status(500).json({ error: 'Failed to breed pets' });
+    }
+});
+
+app.post('/api/house/:houseId/upgrade', ensureAuthenticated, async (req, res) => {
+    const { upgrade_type } = req.body;
+    
+    try {
+        const [userHouse] = await db.select().from(userHouses)
+            .where(and(
+                eq(userHouses.id, parseInt(req.params.houseId)),
+                eq(userHouses.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!userHouse) {
+            return res.status(404).json({ error: 'House not found' });
+        }
+        
+        let cost = 0;
+        let updates = {};
+        
+        if (upgrade_type === 'add_room') {
+            cost = 1000;
+            updates.available_rooms = (userHouse.available_rooms || 1) + 1;
+        } else if (upgrade_type === 'expand_furniture') {
+            cost = 500;
+            updates.max_furniture_slots = (userHouse.max_furniture_slots || 20) + 10;
+        } else {
+            return res.status(400).json({ error: 'Invalid upgrade type' });
+        }
+        
+        if (req.user.vexium_balance < cost) {
+            return res.status(400).json({ error: `Insufficient VXM balance (${cost} VXM required)` });
+        }
+        
+        const [upgraded] = await db.update(userHouses)
+            .set(updates)
+            .where(eq(userHouses.id, userHouse.id))
+            .returning();
+        
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance - cost })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ success: true, house: upgraded, message: 'House upgraded successfully!' });
+    } catch (error) {
+        console.error('Error upgrading house:', error);
+        res.status(500).json({ error: 'Failed to upgrade house' });
+    }
+});
+
+app.get('/api/room/:houseId/:roomNumber/bonuses', ensureAuthenticated, async (req, res) => {
+    try {
+        const placements = await db.select({
+            furniture: furnitureCatalog
+        })
+        .from(roomFurniturePlacements)
+        .innerJoin(furnitureCatalog, eq(roomFurniturePlacements.furniture_id, furnitureCatalog.id))
+        .where(and(
+            eq(roomFurniturePlacements.house_id, parseInt(req.params.houseId)),
+            eq(roomFurniturePlacements.room_number, parseInt(req.params.roomNumber))
+        ));
+        
+        let totalBonuses = {
+            comfort: 0,
+            aesthetic: 0,
+            productivity: 0,
+            happiness: 0
+        };
+        
+        placements.forEach(({ furniture }) => {
+            if (furniture.comfort_bonus) totalBonuses.comfort += parseFloat(furniture.comfort_bonus);
+            if (furniture.aesthetic_bonus) totalBonuses.aesthetic += parseFloat(furniture.aesthetic_bonus);
+            if (furniture.productivity_bonus) totalBonuses.productivity += parseFloat(furniture.productivity_bonus);
+            if (furniture.happiness_bonus) totalBonuses.happiness += parseFloat(furniture.happiness_bonus);
+        });
+        
+        res.json({ 
+            success: true, 
+            bonuses: totalBonuses,
+            furnitureCount: placements.length
+        });
+    } catch (error) {
+        console.error('Error calculating bonuses:', error);
+        res.status(500).json({ error: 'Failed to calculate bonuses' });
+    }
+});
+
 // Download page route
 app.get('/download', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'download.html'));
@@ -701,6 +837,8 @@ app.get('/status', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`🌐 Keep-alive server running on port ${PORT}`);
     console.log(`📱 Mobile users: Open this link to keep bot alive: http://localhost:${PORT}`);
+    
+    petDecayService.start();
 });
 
 module.exports = app;
