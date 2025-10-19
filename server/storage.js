@@ -267,10 +267,18 @@ class DatabaseStorage {
     }
 
     async getUserTransactions(userId, limit = 50) {
+        // Handle case where userId is null (get all transactions)
+        if (userId === null || userId === undefined) {
+            return await db.select().from(transactions)
+                .orderBy(desc(transactions.createdAt))
+                .limit(limit);
+        }
+        
+        // Get transactions for specific user
         return await db.select().from(transactions).where(or(
             eq(transactions.fromUserId, userId),
             eq(transactions.toUserId, userId)
-        )).orderBy(desc(transactions.timestamp)).limit(limit);
+        )).orderBy(desc(transactions.createdAt)).limit(limit);
     }
 
     async createTransaction(insertTransaction) {
