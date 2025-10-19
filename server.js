@@ -32,6 +32,28 @@ app.use(express.static('public'));
 // Serve dashboard
 app.use('/dashboard', express.static(path.join(__dirname, 'public/dashboard')));
 
+// Debug endpoint to show OAuth config
+app.get('/auth/debug', (req, res) => {
+    const callbackURL = process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}/auth/discord/callback`
+        : 'http://localhost:5000/auth/discord/callback';
+    
+    res.json({
+        client_id: process.env.DISCORD_CLIENT_ID ? 'SET' : 'NOT SET',
+        client_secret: process.env.DISCORD_CLIENT_SECRET ? 'SET' : 'NOT SET',
+        callback_url: callbackURL,
+        instructions: [
+            '1. Go to https://discord.com/developers/applications',
+            '2. Select your application',
+            '3. Go to OAuth2 in the sidebar',
+            '4. Under Redirects, add this EXACT URL:',
+            callbackURL,
+            '5. Click Save Changes',
+            '6. Try logging in again'
+        ]
+    });
+});
+
 // Auth Routes
 app.get('/auth/discord', passport.authenticate('discord'));
 
