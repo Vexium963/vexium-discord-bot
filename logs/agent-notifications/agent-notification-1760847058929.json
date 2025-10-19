@@ -1,0 +1,24 @@
+{
+  "timestamp": "2025-10-19T04:10:58.929Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Unknown interaction",
+    "command": "BUTTON_INTERACTION_ERROR",
+    "severity": "MEDIUM",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661"
+  },
+  "autoFixResult": {
+    "success": false,
+    "reason": "Failed to fix interaction timeout: this.client.interactionDeduplication.clearAll is not a function"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Fix Interaction Handler",
+      "description": "Check events/interactionCreate.js for duplicate handlers"
+    }
+  ]
+}
