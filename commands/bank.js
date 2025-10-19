@@ -4,7 +4,9 @@ const ValidationUtils = require('../utils/validation');
 const EconomyUtils = require('../utils/economy');
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
-const { ANIMATED_EMOJIS, getCreditScoreIndicator, createProgressBar, formatBalance, getLoadingMessage, getSuccessMessage } = require('../utils/animatedEmojis');
+const animatedEmojisModule = require('../utils/animatedEmojis');
+const { ANIMATED_EMOJIS } = animatedEmojisModule;
+const { getCreditScoreIndicator, createProgressBar, formatBalance, getLoadingMessage, getSuccessMessage } = animatedEmojisModule;
 
 module.exports = {
     data: new SlashCommandBuilder()

@@ -207,5 +207,101 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760845946346",
+    "timestamp": "2025-10-19T03:52:26.346Z",
+    "error": {
+      "message": "Cannot read properties of undefined (reading 'LOADING')",
+      "name": "TypeError",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'LOADING')\n    at getLoadingMessage (/home/runner/workspace/utils/animatedEmojis.js:63:40)\n    at Object.execute (/home/runner/workspace/commands/bank.js:17:22)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "bank",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760845946346
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix bank Command",
+        "description": "Check commands/bank.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760845946348",
+    "timestamp": "2025-10-19T03:52:26.348Z",
+    "error": {
+      "message": "Cannot read properties of undefined (reading 'LOADING')",
+      "name": "TypeError",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'LOADING')\n    at getLoadingMessage (/home/runner/workspace/utils/animatedEmojis.js:63:40)\n    at Object.execute (/home/runner/workspace/commands/bank.js:17:22)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "bank",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760845946348
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix bank Command",
+        "description": "Check commands/bank.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760846045402",
+    "timestamp": "2025-10-19T03:54:05.402Z",
+    "error": {
+      "message": "Cannot read properties of undefined (reading 'LOADING')",
+      "name": "TypeError",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'LOADING')\n    at getLoadingMessage (/home/runner/workspace/utils/animatedEmojis.js:63:40)\n    at Object.execute (/home/runner/workspace/commands/bank.js:17:22)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "bank",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760846045402
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix bank Command",
+        "description": "Check commands/bank.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760846045410",
+    "timestamp": "2025-10-19T03:54:05.410Z",
+    "error": {
+      "message": "Cannot read properties of undefined (reading 'LOADING')",
+      "name": "TypeError",
+      "stack": "TypeError: Cannot read properties of undefined (reading 'LOADING')\n    at getLoadingMessage (/home/runner/workspace/utils/animatedEmojis.js:63:40)\n    at Object.execute (/home/runner/workspace/commands/bank.js:17:22)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)"
+    },
+    "context": {
+      "type": "COMMAND_EXECUTION_ERROR",
+      "command": "bank",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760846045410
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix bank Command",
+        "description": "Check commands/bank.js for execution errors"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

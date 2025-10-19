@@ -1,0 +1,25 @@
+{
+  "timestamp": "2025-10-19T03:54:05.403Z",
+  "type": "AGENT_ERROR_NOTIFICATION",
+  "priority": "HIGH",
+  "message": "🤖 AGENT AUTO-FIX REQUIRED",
+  "error": {
+    "message": "Cannot read properties of undefined (reading 'LOADING')",
+    "command": "bank",
+    "severity": "LOW",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661"
+  },
+  "autoFixResult": {
+    "success": false,
+    "description": "Manual intervention required",
+    "reason": "No automatic fix available for this error type"
+  },
+  "agentAction": "Manual intervention required - please analyze and fix immediately",
+  "fixSuggestions": [
+    {
+      "action": "Fix bank Command",
+      "description": "Check commands/bank.js for execution errors"
+    }
+  ]
+}
