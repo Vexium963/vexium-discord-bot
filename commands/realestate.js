@@ -612,6 +612,182 @@ async function handleBuyProperty(interaction, user, wallet, tatsuDesign) {
     });
 }
 
+async function handleConfirmPurchase(interaction, user, wallet, propertyKey, tatsuDesign) {
+    try {
+        const [category, ...nameParts] = propertyKey.split('_');
+        const propertyName = nameParts.join(' ');
+        
+        const property = REAL_ESTATE_CATEGORIES[category]?.items.find(
+            item => item.name === propertyName
+        );
+        
+        if (!property) {
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Property not found.',
+                flags: 64
+            });
+            return;
+        }
+
+        const tokenManager = interaction.client.tokenManager;
+        const usdPrice = property.price;
+        const tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000;
+        const currentBalance = parseFloat(wallet.balance || 0);
+
+        if (currentBalance < tokenPrice) {
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient funds! You need ${tokenPrice.toLocaleString()} VXM but only have ${currentBalance.toLocaleString()} VXM.`,
+                flags: 64
+            });
+            return;
+        }
+
+        const embed = new EmbedBuilder()
+            .setTitle('💳 Select Payment Method')
+            .setDescription(`**${property.emoji} ${property.name}**\n${property.description}`)
+            .setColor('#5865F2')
+            .addFields(
+                { name: 'Price', value: `🪙 ${tokenPrice.toLocaleString()} VXM ($${usdPrice})`, inline: true },
+                { name: 'Your Balance', value: `🪙 ${currentBalance.toLocaleString()} VXM`, inline: true }
+            )
+            .setTimestamp();
+
+        const fullPayButton = new ButtonBuilder()
+            .setCustomId(`realestate_confirm_full_${propertyKey}`)
+            .setLabel('💰 Pay in Full')
+            .setStyle(ButtonStyle.Success);
+
+        const financeButton = new ButtonBuilder()
+            .setCustomId(`realestate_confirm_finance_${propertyKey}`)
+            .setLabel('📊 Finance (Coming Soon)')
+            .setStyle(ButtonStyle.Secondary)
+            .setDisabled(true);
+
+        const cancelButton = new ButtonBuilder()
+            .setCustomId('realestate_cancel')
+            .setLabel('❌ Cancel')
+            .setStyle(ButtonStyle.Danger);
+
+        const row = new ActionRowBuilder().addComponents(fullPayButton, financeButton, cancelButton);
+
+        await SafeInteractionHandler.safeUpdate(interaction, {
+            embeds: [embed],
+            components: [row]
+        });
+    } catch (error) {
+        console.error('Error in handleConfirmPurchase:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ An error occurred. Please try again.',
+            flags: 64
+        });
+    }
+}
+
+async function handleFullPurchase(interaction, user, wallet, propertyKey, tatsuDesign) {
+    try {
+        const [category, ...nameParts] = propertyKey.split('_');
+        const propertyName = nameParts.join(' ');
+        
+        const property = REAL_ESTATE_CATEGORIES[category]?.items.find(
+            item => item.name === propertyName
+        );
+        
+        if (!property) {
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: '❌ Property not found.',
+                flags: 64
+            });
+            return;
+        }
+
+        const tokenManager = interaction.client.tokenManager;
+        const usdPrice = property.price;
+        const tokenPrice = tokenManager ? tokenManager.usdToTokens(usdPrice) : usdPrice * 1000;
+        const currentBalance = parseFloat(wallet.balance || 0);
+
+        if (currentBalance < tokenPrice) {
+            await SafeInteractionHandler.safeReply(interaction, {
+                content: `❌ Insufficient funds!`,
+                flags: 64
+            });
+            return;
+        }
+
+        // CRITICAL: Deduct the money from wallet
+        const newBalance = currentBalance - tokenPrice;
+        await storage.updateWallet(user.id, { balance: newBalance.toString() });
+
+        // Create marketplace listing record for purchase history
+        await storage.createMarketplaceListing({
+            sellerId: user.id,
+            title: property.name,
+            description: property.description,
+            price: tokenPrice.toString(),
+            category: 'real_estate',
+            status: 'sold',
+            buyerId: user.id,
+            type: 'real_estate_purchase'
+        });
+
+        // Create transaction record
+        await storage.createTransaction({
+            userId: user.id,
+            type: 'purchase',
+            amount: tokenPrice.toString(),
+            description: `Real Estate Purchase: ${property.name}`,
+            category: 'real_estate',
+            status: 'completed'
+        });
+
+        // Build vitals bonus text
+        let vitalsBonus = '';
+        if (property.vitals) {
+            const parts = [];
+            if (property.vitals.sleep) parts.push(`💤 +${property.vitals.sleep}% sleep regeneration`);
+            if (property.vitals.mental) parts.push(`🧠 +${property.vitals.mental}% mental health`);
+            if (property.vitals.hygiene) parts.push(`🚿 +${property.vitals.hygiene}% hygiene`);
+            if (parts.length > 0) vitalsBonus = `\n\n✨ **Passive Bonuses Active:**\n${parts.join('\n')}`;
+        }
+
+        const successEmbed = new EmbedBuilder()
+            .setTitle('🎉 Purchase Successful!')
+            .setDescription(`**${property.emoji} ${property.name}**\nCongratulations on your new property!${vitalsBonus}`)
+            .setColor('#57F287')
+            .addFields(
+                { name: 'Paid', value: `🪙 ${tokenPrice.toLocaleString()} VXM`, inline: true },
+                { name: 'New Balance', value: `🪙 ${newBalance.toLocaleString()} VXM`, inline: true }
+            )
+            .setFooter({ text: 'View your portfolio with /realestate portfolio' })
+            .setTimestamp();
+
+        const portfolioButton = new ButtonBuilder()
+            .setCustomId('realestate_portfolio_quick')
+            .setLabel('📊 View Portfolio')
+            .setStyle(ButtonStyle.Primary);
+
+        const row = new ActionRowBuilder().addComponents(portfolioButton);
+
+        await SafeInteractionHandler.safeUpdate(interaction, {
+            embeds: [successEmbed],
+            components: [row]
+        });
+
+    } catch (error) {
+        console.error('Error in handleFullPurchase:', error);
+        await SafeInteractionHandler.safeReply(interaction, {
+            content: '❌ Purchase failed. Please try again.',
+            flags: 64
+        });
+    }
+}
+
+async function handleFinancedPurchase(interaction, user, wallet, propertyKey, tatsuDesign) {
+    await SafeInteractionHandler.safeReply(interaction, {
+        content: '📊 Financing options are coming soon! Please use full payment for now.',
+        flags: 64
+    });
+}
+
 async function handleFilterProperties(interaction, tatsuDesign) {
     const tokenManager = interaction.client.tokenManager;
     const category = interaction.options.getString('category');
