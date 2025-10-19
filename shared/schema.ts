@@ -652,6 +652,161 @@ export const userProgressionRelations = relations(userProgression, ({ one }) => 
     user: one(users, { fields: [userProgression.userId], references: [users.id] })
 }));
 
+// Housing System Tables
+export const houses = pgTable('houses', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 100 }).notNull(),
+    tier: varchar('tier', { length: 20 }),
+    price: decimal('price', { precision: 10, scale: 2 }).notNull(),
+    rooms: integer('rooms').default(1),
+    gridSize: integer('grid_size').default(16),
+    imageUrl: text('image_url'),
+    description: text('description'),
+    requiredLevel: integer('required_level').default(1),
+    unlockable: boolean('unlockable').default(true),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+export const userHouses = pgTable('user_houses', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    houseId: integer('house_id').references(() => houses.id).notNull(),
+    isActive: boolean('is_active').default(true),
+    purchasedAt: timestamp('purchased_at').defaultNow()
+});
+
+export const userRooms = pgTable('user_rooms', {
+    id: serial('id').primaryKey(),
+    userHouseId: integer('user_house_id').references(() => userHouses.id).notNull(),
+    roomNumber: integer('room_number').notNull(),
+    roomType: varchar('room_type', { length: 50 }).default('living_room'),
+    flooringId: integer('flooring_id'),
+    wallpaperId: integer('wallpaper_id'),
+    lightingId: integer('lighting_id'),
+    theme: varchar('theme', { length: 50 }),
+    gridWidth: integer('grid_width').default(16),
+    gridHeight: integer('grid_height').default(16)
+});
+
+export const furnitureCatalog = pgTable('furniture_catalog', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 200 }).notNull(),
+    category: varchar('category', { length: 50 }).notNull(),
+    subcategory: varchar('subcategory', { length: 50 }),
+    imageUrl: text('image_url').notNull(),
+    thumbnailUrl: text('thumbnail_url'),
+    price: decimal('price', { precision: 10, scale: 2 }).notNull(),
+    size: varchar('size', { length: 20 }),
+    canRotate: boolean('can_rotate').default(true),
+    rarity: varchar('rarity', { length: 20 }).default('common'),
+    bonuses: jsonb('bonuses'),
+    description: text('description'),
+    tradeable: boolean('tradeable').default(true),
+    craftable: boolean('craftable').default(false),
+    requiredLevel: integer('required_level').default(1),
+    stock: integer('stock'),
+    tags: jsonb('tags'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+export const userFurnitureInventory = pgTable('user_furniture_inventory', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    furnitureId: integer('furniture_id').references(() => furnitureCatalog.id).notNull(),
+    quantity: integer('quantity').default(1),
+    acquiredAt: timestamp('acquired_at').defaultNow(),
+    source: varchar('source', { length: 50 })
+});
+
+export const roomFurniturePlacements = pgTable('room_furniture_placements', {
+    id: serial('id').primaryKey(),
+    userRoomId: integer('user_room_id').references(() => userRooms.id).notNull(),
+    inventoryItemId: integer('inventory_item_id').references(() => userFurnitureInventory.id).notNull(),
+    positionX: integer('position_x').notNull(),
+    positionY: integer('position_y').notNull(),
+    rotation: integer('rotation').default(0),
+    layer: integer('layer').default(1),
+    placedAt: timestamp('placed_at').defaultNow()
+});
+
+// Pet System Tables
+export const petSpecies = pgTable('pet_species', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 100 }).notNull(),
+    category: varchar('category', { length: 50 }).notNull(),
+    subcategory: varchar('subcategory', { length: 50 }),
+    rarity: varchar('rarity', { length: 20 }).default('common'),
+    basePrice: decimal('base_price', { precision: 10, scale: 2 }).notNull(),
+    imageUrlMale: text('image_url_male'),
+    imageUrlFemale: text('image_url_female'),
+    description: text('description'),
+    baseBonuses: jsonb('base_bonuses'),
+    evolvesTo: integer('evolves_to'),
+    evolvesAtLevel: integer('evolves_at_level'),
+    breedable: boolean('breedable').default(true),
+    requiredLevel: integer('required_level').default(1),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+export const userPets = pgTable('user_pets', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    speciesId: integer('species_id').references(() => petSpecies.id).notNull(),
+    name: varchar('name', { length: 50 }),
+    nickname: varchar('nickname', { length: 50 }),
+    gender: varchar('gender', { length: 10 }),
+    level: integer('level').default(1),
+    experience: integer('experience').default(0),
+    age: integer('age').default(0),
+    hunger: integer('hunger').default(100),
+    happiness: integer('happiness').default(100),
+    health: integer('health').default(100),
+    energy: integer('energy').default(100),
+    cleanliness: integer('cleanliness').default(100),
+    genetics: jsonb('genetics'),
+    collarId: integer('collar_id'),
+    accessoryId: integer('accessory_id'),
+    outfitId: integer('outfit_id'),
+    abilities: jsonb('abilities'),
+    isActive: boolean('is_active').default(false),
+    isEgg: boolean('is_egg').default(false),
+    tradeable: boolean('tradeable').default(true),
+    adoptedAt: timestamp('adopted_at').defaultNow(),
+    lastFed: timestamp('last_fed').defaultNow(),
+    lastPlayed: timestamp('last_played'),
+    lastGroomed: timestamp('last_groomed'),
+    lastDecay: timestamp('last_decay').defaultNow(),
+    parent1Id: integer('parent1_id'),
+    parent2Id: integer('parent2_id')
+});
+
+export const petInventoryCatalog = pgTable('pet_inventory_catalog', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 100 }).notNull(),
+    category: varchar('category', { length: 50 }).notNull(),
+    imageUrl: text('image_url'),
+    effect: jsonb('effect'),
+    price: decimal('price', { precision: 10, scale: 2 }).notNull(),
+    description: text('description'),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+export const userPetInventory = pgTable('user_pet_inventory', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    itemId: integer('item_id').references(() => petInventoryCatalog.id).notNull(),
+    quantity: integer('quantity').default(1),
+    acquiredAt: timestamp('acquired_at').defaultNow()
+});
+
+export const petActivities = pgTable('pet_activities', {
+    id: serial('id').primaryKey(),
+    petId: integer('pet_id').references(() => userPets.id).notNull(),
+    activityType: varchar('activity_type', { length: 50 }).notNull(),
+    result: jsonb('result'),
+    timestamp: timestamp('timestamp').defaultNow()
+});
+
 export const xpAuditLogsRelations = relations(xpAuditLogs, ({ one }) => ({
     user: one(users, { fields: [xpAuditLogs.userId], references: [users.id] })
 }));
