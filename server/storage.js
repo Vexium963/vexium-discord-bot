@@ -1169,6 +1169,112 @@ class DatabaseStorage {
             return [];
         }
     }
+
+    async getUserCars(userId) {
+        try {
+            const { userCars } = require('../shared/schema');
+            const cars = await db.select()
+                .from(userCars)
+                .where(eq(userCars.userId, userId));
+            
+            return cars.map(car => ({
+                ...car,
+                carData: car.carData ? JSON.parse(car.carData) : null
+            }));
+        } catch (error) {
+            console.error('Error getting user cars:', error);
+            return [];
+        }
+    }
+
+    async getUserCar(userId, carId) {
+        try {
+            const { userCars } = require('../shared/schema');
+            const [car] = await db.select()
+                .from(userCars)
+                .where(and(eq(userCars.userId, userId), eq(userCars.id, carId)));
+            
+            if (!car) return null;
+            
+            return {
+                ...car,
+                carData: car.carData ? JSON.parse(car.carData) : null
+            };
+        } catch (error) {
+            console.error('Error getting user car:', error);
+            return null;
+        }
+    }
+
+    async createUserCar(data) {
+        try {
+            const { userCars } = require('../shared/schema');
+            const [car] = await db.insert(userCars).values(data).returning();
+            return car;
+        } catch (error) {
+            console.error('Error creating user car:', error);
+            return null;
+        }
+    }
+
+    async updateUserCar(carId, updates) {
+        try {
+            const { userCars } = require('../shared/schema');
+            const [updated] = await db.update(userCars)
+                .set(updates)
+                .where(eq(userCars.id, carId))
+                .returning();
+            return updated;
+        } catch (error) {
+            console.error('Error updating user car:', error);
+            return null;
+        }
+    }
+
+    async getCarsWithPaymentsDue() {
+        try {
+            const { userCars } = require('../shared/schema');
+            const now = new Date();
+            const threeDaysFromNow = new Date(now.getTime() + (3 * 24 * 60 * 60 * 1000));
+            
+            const cars = await db.select()
+                .from(userCars)
+                .where(and(
+                    eq(userCars.isPaidOff, false),
+                    lte(userCars.nextPaymentDue, threeDaysFromNow)
+                ));
+            
+            return cars.map(car => ({
+                ...car,
+                carData: car.carData ? JSON.parse(car.carData) : null
+            }));
+        } catch (error) {
+            console.error('Error getting cars with payments due:', error);
+            return [];
+        }
+    }
+
+    async recordCarPayment(data) {
+        try {
+            const { carPaymentHistory } = require('../shared/schema');
+            const [payment] = await db.insert(carPaymentHistory).values(data).returning();
+            return payment;
+        } catch (error) {
+            console.error('Error recording car payment:', error);
+            return null;
+        }
+    }
+
+    async repossessCar(carId) {
+        try {
+            const { userCars } = require('../shared/schema');
+            await db.delete(userCars).where(eq(userCars.id, carId));
+            return true;
+        } catch (error) {
+            console.error('Error repossessing car:', error);
+            return false;
+        }
+    }
 }
 
 const storage = new DatabaseStorage();

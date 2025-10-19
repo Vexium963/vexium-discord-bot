@@ -837,6 +837,7 @@ export const userCars = pgTable('user_cars', {
     nextPaymentDue: timestamp('next_payment_due').notNull(),
     isPaidOff: boolean('is_paid_off').default(false),
     totalPaid: decimal('total_paid', { precision: 10, scale: 2 }).default('0'),
+    carData: text('car_data'),
     purchasedAt: timestamp('purchased_at').defaultNow(),
     paidOffAt: timestamp('paid_off_at')
 });

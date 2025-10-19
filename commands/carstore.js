@@ -550,7 +550,18 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
         
         const userAccount = await storage.getUserByDiscordId(interaction.user.id);
         
-        if (!userAccount || userAccount.vexium_balance < downPaymentWithFees) {
+        if (!userAccount) {
+            return await SafeInteractionHandler.update(interaction, {
+                content: '❌ Account not found! Use `/start` to create an account.',
+                embeds: [],
+                components: []
+            });
+        }
+
+        const wallet = await storage.getWallet(userAccount.id);
+        const balance = wallet ? parseFloat(wallet.vexiumBalance || 0) : 0;
+        
+        if (balance < downPaymentWithFees) {
             return await SafeInteractionHandler.update(interaction, {
                 content: `❌ Insufficient funds! You need ${downPaymentWithFees.toLocaleString()} VXM for the down payment (${downPaymentAmount.toLocaleString()} VXM + 5% fee).`,
                 embeds: [],
@@ -570,7 +581,35 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
             nextPaymentDue.setMonth(nextPaymentDue.getMonth() + 1);
         }
 
-        await storage.deductBalance(userAccount.discord_id, downPaymentWithFees);
+        await storage.deductBalance(userAccount.discordId, downPaymentWithFees);
+
+        const user = await storage.getUser(userAccount.id);
+        
+        const carData = {
+            name: item.name,
+            brand: item.brand,
+            category: categoryKey,
+            price: item.price,
+            bonuses: item.bonuses,
+            rarity: item.rarity,
+            emoji: item.emoji
+        };
+        
+        await storage.createUserCar({
+            userId: user.id,
+            carId: 0,
+            purchasePrice: priceVXM.toString(),
+            downPayment: downPaymentAmount.toString(),
+            loanAmount: loanAmount.toString(),
+            interestRate: interestRate.toString(),
+            paymentFrequency: paymentType,
+            paymentsRemaining: payments,
+            paymentAmount: paymentAmount.toString(),
+            nextPaymentDue,
+            isPaidOff: false,
+            totalPaid: downPaymentAmount.toString(),
+            carData: JSON.stringify(carData)
+        });
 
         const successEmbed = new EmbedBuilder()
             .setColor('#00FF00')
@@ -593,7 +632,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
                 `• XP Bonus: +${item.bonuses.xp}%\n` +
                 `• Work Payout: +${item.bonuses.work}%\n\n` +
                 `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n` +
-                `💰 **New Balance:** ${(userAccount.vexium_balance - downPaymentWithFees).toLocaleString()} VXM\n\n` +
+                `💰 **New Balance:** ${(balance - downPaymentWithFees).toLocaleString()} VXM\n\n` +
                 `<a:red_fire:1394057602681536714> **Your car is now in your garage!** <a:red_fire:1394057602681536714>\n` +
                 `Use \`/mygarage\` to view all your vehicles!`
             )

@@ -734,6 +734,7 @@ exports.userCars = (0, pg_core_1.pgTable)('user_cars', {
     nextPaymentDue: (0, pg_core_1.timestamp)('next_payment_due').notNull(),
     isPaidOff: (0, pg_core_1.boolean)('is_paid_off').default(false),
     totalPaid: (0, pg_core_1.decimal)('total_paid', { precision: 10, scale: 2 }).default('0'),
+    carData: (0, pg_core_1.text)('car_data'),
     purchasedAt: (0, pg_core_1.timestamp)('purchased_at').defaultNow(),
     paidOffAt: (0, pg_core_1.timestamp)('paid_off_at')
 });
