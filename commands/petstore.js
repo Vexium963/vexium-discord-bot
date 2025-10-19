@@ -928,7 +928,7 @@ async function handlePurchasePet(interaction, category, petName) {
 
         // Deduct balance
         const newBalance = balance - totalCost;
-        await storage.updateWallet(wallet.id, { balance: newBalance.toString() });
+        await storage.updateWallet(user.id, { balance: newBalance.toString() });
 
         // Add to inventory (simple key-value storage)
         await storage.addInventoryItem(user.id, petKey, 1);
@@ -1115,7 +1115,7 @@ async function handleSellPet(interaction, petKey) {
         // Add money back to wallet
         const balance = parseFloat(wallet.balance || 0);
         const newBalance = balance + sellPrice;
-        await storage.updateWallet(wallet.id, { balance: newBalance.toString() });
+        await storage.updateWallet(user.id, { balance: newBalance.toString() });
 
         // Create transaction record
         await storage.createTransaction({
