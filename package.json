@@ -4,7 +4,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "deploy-github": "node deploy-to-github.js"
   },
   "keywords": [],
   "author": "",
