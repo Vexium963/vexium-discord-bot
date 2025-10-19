@@ -4,25 +4,13 @@ const ValidationUtils = require('../utils/validation');
 const EconomyUtils = require('../utils/economy');
 const SafeInteractionHandler = require('../utils/safeInteraction');
 const { storage } = require('../server/storage');
-const animatedEmojisModule = require('../utils/animatedEmojis');
-const { ANIMATED_EMOJIS } = animatedEmojisModule;
-const { getCreditScoreIndicator, createProgressBar, formatBalance, getLoadingMessage, getSuccessMessage } = animatedEmojisModule;
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('bank')
-        .setDescription('Manage your Vexium bank account with animated banking experience'),
+        .setDescription('Manage your Vexium bank account'),
 
     async execute(interaction) {
-        // Show loading message with animated emoji
-        await SafeInteractionHandler.safeReply(interaction, {
-            content: getLoadingMessage('Loading your banking dashboard'),
-            flags: 0
-        });
-        
-        // Small delay for immersive loading effect
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
         try {
             await showMainBankMenu(interaction);
         } catch (error) {
@@ -38,7 +26,6 @@ module.exports = {
         const customId = interaction.customId;
         
         try {
-            // Show loading animation for button interactions
             await interaction.deferUpdate().catch(() => {});
             
             switch (customId) {
@@ -135,16 +122,16 @@ async function showMainBankMenu(interaction) {
     const creditIndicator = getCreditScoreIndicator(creditScore);
 
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.SAFETY_JIM} Vexium Banking System`)
-        .setDescription(getSuccessMessage(`Welcome back, ${interaction.user.username}!`))
+        .setTitle('🏦 Vexium Banking System')
+        .setDescription(`Welcome back, ${interaction.user.username}!`)
         .setColor(COLORS.VEX_BLUE)
         .setThumbnail('https://cdn-icons-png.flaticon.com/512/1995/1995566.png')
         .addFields([
             {
-                name: `${ANIMATED_EMOJIS.COIN} Account Summary`,
-                value: `${ANIMATED_EMOJIS.GAME_MONEY} **Wallet:** ${walletBalance.toLocaleString()} VEX\n` +
-                       `${ANIMATED_EMOJIS.MONEYBAG} **Bank:** ${bankBalance.toLocaleString()} VEX\n` +
-                       `${ANIMATED_EMOJIS.DIAMOND} **Total Wealth:** ${totalWealth.toLocaleString()} VEX`,
+                name: '💰 Account Summary',
+                value: `💵 **Wallet:** ${walletBalance.toLocaleString()} VEX\n` +
+                       `🏦 **Bank:** ${bankBalance.toLocaleString()} VEX\n` +
+                       `💎 **Total Wealth:** ${totalWealth.toLocaleString()} VEX`,
                 inline: true
             },
             {
@@ -155,8 +142,8 @@ async function showMainBankMenu(interaction) {
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.INTEREST_ICON} Interest Rate`,
-                value: `**Annual:** 5.0%\n**Daily:** 0.0137%\n**Status:** ${ANIMATED_EMOJIS.SPARKLES} Active`,
+                name: '📈 Interest Rate',
+                value: `**Annual:** 5.0%\n**Daily:** 0.0137%\n**Status:** ✅ Active`,
                 inline: false
             }
         ])
@@ -169,17 +156,17 @@ async function showMainBankMenu(interaction) {
             new ButtonBuilder()
                 .setCustomId('bank_account_overview')
                 .setLabel('Account Overview')
-                .setEmoji(ANIMATED_EMOJIS.COIN)
+                .setEmoji('📊')
                 .setStyle(ButtonStyle.Primary),
             new ButtonBuilder()
                 .setCustomId('bank_deposits_withdrawals')
                 .setLabel('Deposits/Withdrawals')
-                .setEmoji(ANIMATED_EMOJIS.TRANSFER_ARROW)
+                .setEmoji('💳')
                 .setStyle(ButtonStyle.Primary),
             new ButtonBuilder()
                 .setCustomId('bank_loans_menu')
                 .setLabel('Loans')
-                .setEmoji(ANIMATED_EMOJIS.LOAN_ICON)
+                .setEmoji('💵')
                 .setStyle(ButtonStyle.Primary)
         );
 
@@ -193,20 +180,27 @@ async function showMainBankMenu(interaction) {
             new ButtonBuilder()
                 .setCustomId('bank_interest_rates')
                 .setLabel('Interest Rates')
-                .setEmoji(ANIMATED_EMOJIS.INTEREST_ICON)
+                .setEmoji('📈')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('bank_transaction_history')
                 .setLabel('Transaction History')
-                .setEmoji(ANIMATED_EMOJIS.HISTORY_ICON)
+                .setEmoji('📜')
                 .setStyle(ButtonStyle.Secondary)
         );
 
-    await interaction.editReply({
-        content: null,
-        embeds: [embed],
-        components: [row1, row2]
-    });
+    if (interaction.replied || interaction.deferred) {
+        await interaction.editReply({
+            content: null,
+            embeds: [embed],
+            components: [row1, row2]
+        });
+    } else {
+        await interaction.reply({
+            embeds: [embed],
+            components: [row1, row2]
+        });
+    }
 }
 
 async function showAccountOverview(interaction) {
@@ -230,20 +224,20 @@ async function showAccountOverview(interaction) {
     const totalPaid = activeLoans.reduce((sum, loan) => sum + parseFloat(loan.amountPaid || 0), 0);
 
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.PIXEL_COIN} Detailed Account Overview`)
-        .setDescription(`${ANIMATED_EMOJIS.SPARKLES} Complete financial summary for ${interaction.user.username}`)
+        .setTitle('📊 Detailed Account Overview')
+        .setDescription(`Complete financial summary for ${interaction.user.username}`)
         .setColor(COLORS.VEX_PURPLE)
         .setThumbnail(interaction.user.displayAvatarURL())
         .addFields([
             {
-                name: `${ANIMATED_EMOJIS.COIN_SPIN} Assets`,
-                value: `${ANIMATED_EMOJIS.GAME_MONEY} **Wallet Balance:** ${parseFloat(wallet?.balance || 0).toLocaleString()} VEX\n` +
-                       `${ANIMATED_EMOJIS.MONEYBAG} **Bank Balance:** ${parseFloat(bank?.balance || 0).toLocaleString()} VEX\n` +
-                       `${ANIMATED_EMOJIS.DIAMOND} **Net Worth:** ${(parseFloat(wallet?.balance || 0) + parseFloat(bank?.balance || 0) - totalLoanAmount).toLocaleString()} VEX`,
+                name: '💰 Assets',
+                value: `💵 **Wallet Balance:** ${parseFloat(wallet?.balance || 0).toLocaleString()} VEX\n` +
+                       `🏦 **Bank Balance:** ${parseFloat(bank?.balance || 0).toLocaleString()} VEX\n` +
+                       `💎 **Net Worth:** ${(parseFloat(wallet?.balance || 0) + parseFloat(bank?.balance || 0) - totalLoanAmount).toLocaleString()} VEX`,
                 inline: false
             },
             {
-                name: `${ANIMATED_EMOJIS.LOAN_ICON} Liabilities`,
+                name: '💵 Liabilities',
                 value: activeLoans.length > 0 ? 
                     `**Active Loans:** ${activeLoans.length}\n` +
                     `**Total Owed:** ${totalLoanAmount.toLocaleString()} VEX\n` +
@@ -253,7 +247,7 @@ async function showAccountOverview(interaction) {
                 inline: false
             },
             {
-                name: `${ANIMATED_EMOJIS.INTEREST_ICON} Daily Earnings`,
+                name: '📈 Daily Earnings',
                 value: `**Bank Interest:** ${Math.floor(parseFloat(bank?.balance || 0) * 0.000137).toLocaleString()} VEX/day\n` +
                        `**Annual Projection:** ${Math.floor(parseFloat(bank?.balance || 0) * 0.05).toLocaleString()} VEX/year`,
                 inline: true
@@ -296,24 +290,24 @@ async function showDepositsWithdrawalsMenu(interaction) {
     const dailyLimit = Math.floor(bankBalance * 0.35);
 
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.TRANSFER_ARROW} Deposits & Withdrawals`)
-        .setDescription(`${ANIMATED_EMOJIS.LOADING} Manage your funds between wallet and bank`)
+        .setTitle('💳 Deposits & Withdrawals')
+        .setDescription('Manage your funds between wallet and bank')
         .setColor(COLORS.VEX_GREEN)
         .addFields([
             {
-                name: `${ANIMATED_EMOJIS.DEPOSIT_ARROW} Deposit Options`,
-                value: `${ANIMATED_EMOJIS.COIN} **Available to Deposit:** ${walletBalance.toLocaleString()} VEX\n` +
+                name: '⬇️ Deposit Options',
+                value: `💰 **Available to Deposit:** ${walletBalance.toLocaleString()} VEX\n` +
                        `📝 **Min Deposit:** 1 VEX\n` +
                        `📊 **Max Bank Balance:** 10,000,000 VEX\n` +
-                       `${ANIMATED_EMOJIS.SPARKLES} **Benefit:** Earn 5% annual interest`,
+                       `✨ **Benefit:** Earn 5% annual interest`,
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.WITHDRAW_ARROW} Withdrawal Options`,
-                value: `${ANIMATED_EMOJIS.MONEYBAG} **Available to Withdraw:** ${bankBalance.toLocaleString()} VEX\n` +
+                name: '⬆️ Withdrawal Options',
+                value: `🏦 **Available to Withdraw:** ${bankBalance.toLocaleString()} VEX\n` +
                        `⚠️ **Daily Limit:** ${dailyLimit.toLocaleString()} VEX (35%)\n` +
                        `💸 **Excess Tax:** 3.5% on amounts over limit\n` +
-                       `${ANIMATED_EMOJIS.FIREWORKS} **Instant Transfer:** Yes`,
+                       `⚡ **Instant Transfer:** Yes`,
                 inline: true
             }
         ])
@@ -324,13 +318,13 @@ async function showDepositsWithdrawalsMenu(interaction) {
             new ButtonBuilder()
                 .setCustomId('bank_deposit_action')
                 .setLabel('Make Deposit')
-                .setEmoji(ANIMATED_EMOJIS.DEPOSIT_ARROW)
+                .setEmoji('⬇️')
                 .setStyle(ButtonStyle.Success)
                 .setDisabled(walletBalance <= 0),
             new ButtonBuilder()
                 .setCustomId('bank_withdraw_action')
                 .setLabel('Make Withdrawal')
-                .setEmoji(ANIMATED_EMOJIS.WITHDRAW_ARROW)
+                .setEmoji('⬆️')
                 .setStyle(ButtonStyle.Danger)
                 .setDisabled(bankBalance <= 0)
         );
@@ -363,8 +357,8 @@ async function showLoansMenu(interaction) {
     const canGetLoan = creditScore >= 500 && activeLoans.length < 3;
 
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.LOAN_ICON} Loan Management Center`)
-        .setDescription(`${ANIMATED_EMOJIS.COIN_SPIN} Access loans based on your credit score`)
+        .setTitle('💵 Loan Management Center')
+        .setDescription('Access loans based on your credit score')
         .setColor(COLORS.VEX_YELLOW);
 
     if (activeLoans.length > 0) {
@@ -375,20 +369,20 @@ async function showLoansMenu(interaction) {
             const daysLeft = dueDate ? Math.floor((dueDate - Date.now()) / (1000 * 60 * 60 * 24)) : 'N/A';
             
             return `**Loan #${loan.id}**\n` +
-                   `${ANIMATED_EMOJIS.GAME_MONEY} Amount: ${parseFloat(loan.amount).toLocaleString()} VEX\n` +
+                   `💰 Amount: ${parseFloat(loan.amount).toLocaleString()} VEX\n` +
                    `💳 Remaining: ${remaining.toLocaleString()} VEX\n` +
                    `📊 Progress: ${progress}\n` +
                    `⏰ Due in: ${daysLeft} days\n`;
         }).join('\n');
 
         embed.addFields([{
-            name: `${ANIMATED_EMOJIS.SPARKLES} Active Loans`,
+            name: '📋 Active Loans',
             value: loanDetails,
             inline: false
         }]);
     } else {
         embed.addFields([{
-            name: `${ANIMATED_EMOJIS.SPARKLES} No Active Loans`,
+            name: '📋 No Active Loans',
             value: 'You currently have no outstanding loans.',
             inline: false
         }]);
@@ -404,7 +398,7 @@ async function showLoansMenu(interaction) {
             inline: true
         },
         {
-            name: `${ANIMATED_EMOJIS.CALCULATOR_ICON} Loan Terms`,
+            name: '📝 Loan Terms',
             value: `**Min Amount:** 100 VEX\n` +
                    `**Max Term:** 60 days\n` +
                    `**Early Repayment:** No penalty\n` +
@@ -418,7 +412,7 @@ async function showLoansMenu(interaction) {
             new ButtonBuilder()
                 .setCustomId('bank_get_loan')
                 .setLabel('Apply for Loan')
-                .setEmoji(ANIMATED_EMOJIS.LOAN_ICON)
+                .setEmoji('💵')
                 .setStyle(ButtonStyle.Success)
                 .setDisabled(!canGetLoan),
             new ButtonBuilder()
@@ -455,11 +449,11 @@ async function showCreditScore(interaction) {
 
     const embed = new EmbedBuilder()
         .setTitle(`${creditIndicator} Your Credit Score`)
-        .setDescription(`${ANIMATED_EMOJIS.SPARKLES} Detailed credit analysis and improvement tips`)
+        .setDescription('Detailed credit analysis and improvement tips')
         .setColor(getCreditColor(creditScore))
         .addFields([
             {
-                name: `${ANIMATED_EMOJIS.COIN_SPIN} Credit Score Breakdown`,
+                name: '📊 Credit Score Breakdown',
                 value: `**Current Score:** ${creditScore}/850\n` +
                        `**Rating:** ${creditRating}\n` +
                        `**Percentile:** Top ${calculatePercentile(creditScore)}%\n` +
@@ -467,12 +461,12 @@ async function showCreditScore(interaction) {
                 inline: false
             },
             {
-                name: `${ANIMATED_EMOJIS.DIAMOND} Benefits at Your Score`,
+                name: '💎 Benefits at Your Score',
                 value: getCreditBenefits(creditScore),
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.LOADING} How to Improve`,
+                name: '📈 How to Improve',
                 value: `• Maintain higher bank balances\n` +
                        `• Make timely loan payments\n` +
                        `• Use banking features regularly\n` +
@@ -481,7 +475,7 @@ async function showCreditScore(interaction) {
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.INTEREST_ICON} Score Impact`,
+                name: '💰 Score Impact',
                 value: `**Loan Capacity:** ${calculateLoanCapacity(creditScore).toLocaleString()} VEX\n` +
                        `**Interest Rate:** ${calculateLoanInterestRate(creditScore)}% APR\n` +
                        `**Next Tier:** ${850 - creditScore} points needed`,
@@ -507,28 +501,28 @@ async function showCreditScore(interaction) {
 
 async function showInterestRates(interaction) {
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.INTEREST_ICON} Interest Rates & Terms`)
-        .setDescription(`${ANIMATED_EMOJIS.FIREWORKS} Current banking rates and compound interest details`)
+        .setTitle('📈 Interest Rates & Terms')
+        .setDescription('Current banking rates and compound interest details')
         .setColor(COLORS.VEX_GOLD)
         .addFields([
             {
-                name: `${ANIMATED_EMOJIS.MONEYBAG} Savings Interest Rates`,
-                value: `${ANIMATED_EMOJIS.COIN} **Base Rate:** 5.0% Annual (0.0137% Daily)\n` +
-                       `${ANIMATED_EMOJIS.PIXEL_COIN} **Compounding:** Daily at 00:00 UTC\n` +
-                       `${ANIMATED_EMOJIS.DIAMOND} **VIP Rate (10M+ Balance):** 6.0% Annual\n` +
-                       `${ANIMATED_EMOJIS.SPARKLES} **Calculation:** Balance × Daily Rate`,
+                name: '🏦 Savings Interest Rates',
+                value: `💰 **Base Rate:** 5.0% Annual (0.0137% Daily)\n` +
+                       `📅 **Compounding:** Daily at 00:00 UTC\n` +
+                       `💎 **VIP Rate (10M+ Balance):** 6.0% Annual\n` +
+                       `📊 **Calculation:** Balance × Daily Rate`,
                 inline: false
             },
             {
-                name: `${ANIMATED_EMOJIS.LOAN_ICON} Loan Interest Rates`,
-                value: `${ANIMATED_EMOJIS.CREDIT_EXCELLENT} **Excellent (750+):** 8% APR\n` +
-                       `${ANIMATED_EMOJIS.CREDIT_GOOD} **Good (650-749):** 12% APR\n` +
-                       `${ANIMATED_EMOJIS.CREDIT_FAIR} **Fair (550-649):** 16% APR\n` +
-                       `${ANIMATED_EMOJIS.CREDIT_POOR} **Poor (Below 550):** 20% APR`,
+                name: '💵 Loan Interest Rates',
+                value: `⭐ **Excellent (750+):** 8% APR\n` +
+                       `✅ **Good (650-749):** 12% APR\n` +
+                       `📊 **Fair (550-649):** 16% APR\n` +
+                       `⚠️ **Poor (Below 550):** 20% APR`,
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.CALCULATOR_ICON} Interest Calculator`,
+                name: '🧮 Interest Calculator',
                 value: `Example with 10,000 VEX:\n` +
                        `• Daily: +137 VEX\n` +
                        `• Weekly: +966 VEX\n` +
@@ -537,11 +531,11 @@ async function showInterestRates(interaction) {
                 inline: true
             },
             {
-                name: `${ANIMATED_EMOJIS.GAME_MONEY} Maximizing Returns`,
-                value: `• ${ANIMATED_EMOJIS.SPARKLES} Deposit early in the day for full daily interest\n` +
-                       `• ${ANIMATED_EMOJIS.COIN_SPIN} Compound interest grows exponentially over time\n` +
-                       `• ${ANIMATED_EMOJIS.DIAMOND} Higher balances unlock better rates\n` +
-                       `• ${ANIMATED_EMOJIS.FIREWORKS} Regular deposits boost credit score`,
+                name: '💡 Maximizing Returns',
+                value: `• ✨ Deposit early in the day for full daily interest\n` +
+                       `• 📈 Compound interest grows exponentially over time\n` +
+                       `• 💎 Higher balances unlock better rates\n` +
+                       `• 🎯 Regular deposits boost credit score`,
                 inline: false
             }
         ])
@@ -569,8 +563,8 @@ async function showTransactionHistory(interaction) {
     const transactions = await storage.getUserTransactions(user.id, 10);
 
     const embed = new EmbedBuilder()
-        .setTitle(`${ANIMATED_EMOJIS.HISTORY_ICON} Transaction History`)
-        .setDescription(`${ANIMATED_EMOJIS.SPARKLES} Your recent banking activity`)
+        .setTitle('📜 Transaction History')
+        .setDescription('Your recent banking activity')
         .setColor(COLORS.VEX_PURPLE);
 
     if (transactions && transactions.length > 0) {
@@ -584,17 +578,17 @@ async function showTransactionHistory(interaction) {
             const date = new Date(tx.createdAt || tx.timestamp).toLocaleDateString();
             
             return `${emoji} ${direction} **${amountDisplay} VEX** - ${type}\n` +
-                   `   ${ANIMATED_EMOJIS.LOADING} *${date}*`;
+                   `   📅 *${date}*`;
         }).join('\n\n');
 
         embed.addFields([{
-            name: `${ANIMATED_EMOJIS.COIN_SPIN} Recent Transactions`,
+            name: '📊 Recent Transactions',
             value: transactionList.substring(0, 1024),
             inline: false
         }]);
     } else {
         embed.addFields([{
-            name: `${ANIMATED_EMOJIS.COIN_SPIN} No Transactions Yet`,
+            name: '📊 No Transactions Yet',
             value: `Start your banking journey:\n` +
                    `• Use \`/daily\` to claim daily rewards\n` +
                    `• Use \`/deposit\` to add funds to your bank\n` +
@@ -634,6 +628,20 @@ function getCreditColor(score) {
     if (score >= 650) return COLORS.VEX_YELLOW;
     if (score >= 550) return COLORS.VEX_ORANGE;
     return COLORS.ERROR;
+}
+
+function getCreditScoreIndicator(score) {
+    if (score >= 750) return '⭐';
+    if (score >= 650) return '✅';
+    if (score >= 550) return '📊';
+    return '⚠️';
+}
+
+function createProgressBar(current, max, length = 10) {
+    const percentage = Math.min(Math.max(current / max, 0), 1);
+    const filled = Math.round(percentage * length);
+    const empty = length - filled;
+    return '█'.repeat(filled) + '░'.repeat(empty) + ` ${Math.round(percentage * 100)}%`;
 }
 
 function calculateLoanCapacity(creditScore) {
@@ -678,11 +686,11 @@ function getCreditBenefits(creditScore) {
 
 function getTransactionEmoji(type) {
     const emojiMap = {
-        deposit: ANIMATED_EMOJIS.DEPOSIT_ARROW,
-        withdrawal: ANIMATED_EMOJIS.WITHDRAW_ARROW,
-        transfer: ANIMATED_EMOJIS.TRANSFER_ARROW,
-        loan: ANIMATED_EMOJIS.LOAN_ICON,
-        interest: ANIMATED_EMOJIS.INTEREST_ICON,
+        deposit: '⬇️',
+        withdrawal: '⬆️',
+        transfer: '💳',
+        loan: '💵',
+        interest: '📈',
         purchase: '🛒',
         sale: '💵',
         reward: '🎁',
@@ -692,11 +700,11 @@ function getTransactionEmoji(type) {
     return emojiMap[type?.toLowerCase()] || '💳';
 }
 
-// Modal functions (same as before but with animated emojis in titles)
+// Modal functions
 async function showDepositModal(interaction) {
     const modal = new ModalBuilder()
         .setCustomId('bank_deposit_modal')
-        .setTitle(`${ANIMATED_EMOJIS.DEPOSIT_ARROW} Deposit Funds`);
+        .setTitle('⬇️ Deposit Funds');
 
     const amountInput = new TextInputBuilder()
         .setCustomId('deposit_amount')
@@ -714,7 +722,7 @@ async function showDepositModal(interaction) {
 async function showWithdrawModal(interaction) {
     const modal = new ModalBuilder()
         .setCustomId('bank_withdraw_modal')
-        .setTitle(`${ANIMATED_EMOJIS.WITHDRAW_ARROW} Withdraw Funds`);
+        .setTitle('⬆️ Withdraw Funds');
 
     const amountInput = new TextInputBuilder()
         .setCustomId('withdraw_amount')
@@ -732,7 +740,7 @@ async function showWithdrawModal(interaction) {
 async function showLoanModal(interaction) {
     const modal = new ModalBuilder()
         .setCustomId('bank_loan_modal')
-        .setTitle(`${ANIMATED_EMOJIS.LOAN_ICON} Apply for Loan`);
+        .setTitle('💵 Apply for Loan');
 
     const amountInput = new TextInputBuilder()
         .setCustomId('loan_amount')
