@@ -48,5 +48,30 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760834675381",
+    "timestamp": "2025-10-19T00:44:35.381Z",
+    "error": {
+      "message": "Interaction has already been acknowledged.",
+      "name": "DiscordAPIError[40060]",
+      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.update (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:354:22)\n    at async handleSellPet (/home/runner/workspace/commands/petstore.js:1177:9)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/petstore.js:341:20)\n    at async handlePetStoreButtons (/home/runner/workspace/events/interactionCreate.js:6976:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:686:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)",
+      "code": 40060
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "petstore_sell_pet_dogs_golden_retriever",
+      "userId": "540958816863518750",
+      "guildId": "1416335478331801783",
+      "timestamp": 1760834675381
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]
