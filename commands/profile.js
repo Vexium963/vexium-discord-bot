@@ -174,31 +174,64 @@ module.exports = {
                     const walletBalance = wallet && typeof wallet.balance === 'string' ? 
                                         parseFloat(wallet.balance).toLocaleString() : '0';
                     
-                    // Clean, professional dashboard with thoughtful emoji placement
+                    // Get Credit Score
+                    const creditService = require('../services/CreditService');
+                    const creditScore = await creditService.getCreditScore(user.id);
+                    const creditRating = creditScore >= 750 ? 'Excellent' : creditScore >= 650 ? 'Good' : creditScore >= 550 ? 'Fair' : 'Poor';
+                    
+                    // Get Vitals Percentage
+                    const vitalityService = require('../services/VitalityService');
+                    let vitalsData;
+                    try {
+                        vitalsData = await vitalityService.getVitals(user.id);
+                    } catch (err) {
+                        vitalsData = null;
+                    }
+                    const vitalsAvg = vitalsData ? Math.round((vitalsData.hunger + vitalsData.thirst + vitalsData.sleep + vitalsData.hygiene + vitalsData.mental) / 5) : 100;
+                    const vitalsEmoji = vitalsAvg >= 80 ? '💚' : vitalsAvg >= 60 ? '💛' : vitalsAvg >= 40 ? '🧡' : '❤️';
+                    
+                    // Prestigious Reputation Card
                     const profileEmbed = new EmbedBuilder()
-                        .setColor('#5865F2')
+                        .setColor(xpProfile.level >= 50 ? '#FFD700' : xpProfile.level >= 25 ? '#C0C0C0' : '#CD7F32')
                         .setAuthor({ 
-                            name: `${targetUser.username}'s Dashboard`,
+                            name: `${targetUser.username}'s Reputation Card`,
                             iconURL: targetUser.displayAvatarURL()
                         })
                         .setDescription(
-                            `**Level ${xpProfile.level}** ${curatedEmojis.get('level')} • ${xpProfile.globalXP.toLocaleString()} XP\n` +
-                            `\`${xpBar}\` ${progressPct.toFixed(0)}%\n` +
-                            `${xpProfile.progress.current.toLocaleString()} / ${xpProfile.progress.needed.toLocaleString()} XP to next level`
+                            `╔═══════════════════════════╗\n` +
+                            `   **LEVEL ${xpProfile.level}** ${curatedEmojis.get('level')} • ${xpProfile.globalXP.toLocaleString()} Total XP\n` +
+                            `   \`${xpBar}\` ${progressPct.toFixed(0)}% to Level ${xpProfile.level + 1}\n` +
+                            `╚═══════════════════════════╝`
                         )
                         .addFields(
                             {
-                                name: 'Wallet',
-                                value: `**${walletBalance}** VXM\n${isVerified ? '✅ Wallet Linked' : '🔒 Not Linked'}`,
+                                name: `${curatedEmojis.get('skill')} Skill XP`,
+                                value: `**${xpProfile.breakdown.skill.toLocaleString()}**`,
                                 inline: true
                             },
                             {
-                                name: 'XP Stats',
-                                value: 
-                                    `${curatedEmojis.get('skill')} Skill: **${xpProfile.breakdown.skill}**\n` +
-                                    `${curatedEmojis.get('gem')} Financial: **${xpProfile.breakdown.financial}**\n` +
-                                    `${curatedEmojis.get('lifestyle')} Lifestyle: **${xpProfile.breakdown.lifestyle}**\n` +
-                                    `${curatedEmojis.get('affinity')} Social: **${xpProfile.breakdown.affinity}**`,
+                                name: `${curatedEmojis.get('gem')} Credit Score`,
+                                value: `**${creditScore}** • ${creditRating}`,
+                                inline: true
+                            },
+                            {
+                                name: `${vitalsEmoji} Vitals`,
+                                value: `**${vitalsAvg}%** Health`,
+                                inline: true
+                            },
+                            {
+                                name: `${curatedEmojis.get('affinity')} Social XP`,
+                                value: `**${xpProfile.breakdown.affinity.toLocaleString()}**`,
+                                inline: true
+                            },
+                            {
+                                name: `${curatedEmojis.get('wallet')} Wallet`,
+                                value: `**${walletBalance}** VXM\n${isVerified ? '✅ Verified' : '🔒 Unlinked'}`,
+                                inline: true
+                            },
+                            {
+                                name: `${curatedEmojis.get('trophy')} Reputation`,
+                                value: `**${Math.floor(xpProfile.globalXP / 100)}** Points`,
                                 inline: true
                             }
                         );

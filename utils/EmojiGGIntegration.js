@@ -22,7 +22,8 @@ class EmojiGGIntegration {
             // Exclude these problematic emoji names - force new search
             const excludeList = [
                 'illyastare', 'kurostare', 'stare', 'BlobBanHammer', 'milkShakeKaboom', 'CatDanceFast',
-                'MinecraftJump', 'Minecraft', 'DiamondAnimated', 'Rocketleague'
+                'MinecraftJump', 'Minecraft', 'DiamondAnimated', 'Rocketleague', 'gaymedal', 'gay',
+                'rainbow', 'pride', 'stare_camera_Ben', 'stare_camera', 'Ben', 'stare_camera_1'
             ];
 
             const targetEmojis = {
@@ -35,7 +36,7 @@ class EmojiGGIntegration {
                 gift: this.findBest(allEmojis, ['gift', 'present', 'box', 'reward', 'prize'], excludeList),
                 timer: this.findBest(allEmojis, ['timer', 'clock', 'time', 'countdown', 'hourglass'], excludeList),
                 wallet: this.findBest(allEmojis, ['wallet', 'purse', 'cash', 'dollar', 'coin'], excludeList),
-                xp: this.findBest(allEmojis, ['sparkle', 'star', 'shine', 'glow', 'twinkle'], excludeList),
+                xp: this.findBest(allEmojis, ['shine', 'glow', 'light', 'flash', 'bright'], excludeList),
                 skill: this.findBest(allEmojis, ['wrench', 'tools', 'gear', 'settings', 'mechanical'], excludeList),
                 financial: this.findBest(allEmojis, ['coin', 'gold', 'currency', 'dollar', 'money'], excludeList),
                 lifestyle: this.findBest(allEmojis, ['heart', 'love', 'pink', 'pulse', 'beating'], excludeList),
