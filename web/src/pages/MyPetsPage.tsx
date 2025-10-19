@@ -30,22 +30,43 @@ export default function MyPetsPage() {
   const { authenticated, loading: authLoading } = useAuth()
   const [pets, setPets] = useState<UserPet[]>([])
   const [loading, setLoading] = useState(true)
+  const [actionLoading, setActionLoading] = useState<{[key: number]: string | null}>({})
+
+  const fetchPets = async () => {
+    try {
+      const res = await axios.get('/api/user/pets')
+      setPets(res.data)
+      setLoading(false)
+    } catch (err) {
+      console.error('Error fetching pets:', err)
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!authLoading && authenticated) {
-      axios.get('/api/user/pets')
-        .then(res => {
-          setPets(res.data)
-          setLoading(false)
-        })
-        .catch(err => {
-          console.error('Error fetching pets:', err)
-          setLoading(false)
-        })
+      fetchPets()
     } else if (!authLoading) {
       setLoading(false)
     }
   }, [authenticated, authLoading])
+
+  const handlePetAction = async (petId: number, action: string) => {
+    setActionLoading({...actionLoading, [petId]: action})
+    try {
+      const res = await axios.post(`/api/pet/${petId}/${action}`)
+      if (res.data.success) {
+        await fetchPets()
+        if (action === 'train' && res.data.leveledUp) {
+          alert(`🎉 Your pet leveled up to Level ${res.data.pet.level}!`)
+        }
+      }
+    } catch (error: any) {
+      alert(error.response?.data?.error || `Failed to ${action} pet`)
+    } finally {
+      setActionLoading({...actionLoading, [petId]: null})
+    }
+  }
 
   if (authLoading || loading) {
     return (
@@ -135,7 +156,7 @@ export default function MyPetsPage() {
               </div>
               <div>
                 <div className="flex justify-between mb-1">
-                  <span>🍖 Hunger</span>
+                  <span>🍖 Fullness</span>
                   <span>{100 - userPet.hunger}%</span>
                 </div>
                 <div className="w-full bg-white/10 rounded-full h-2">
@@ -151,29 +172,68 @@ export default function MyPetsPage() {
                   <div className="bg-blue-500 h-2 rounded-full" style={{ width: `${userPet.energy}%` }}></div>
                 </div>
               </div>
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>🧼 Cleanliness</span>
+                  <span>{userPet.cleanliness}%</span>
+                </div>
+                <div className="w-full bg-white/10 rounded-full h-2">
+                  <div className="bg-purple-500 h-2 rounded-full" style={{ width: `${userPet.cleanliness}%` }}></div>
+                </div>
+              </div>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button className="btn-secondary text-xs py-2">🍖 Feed</button>
-              <button className="btn-secondary text-xs py-2">🎾 Play</button>
+              <button 
+                onClick={() => handlePetAction(userPet.id, 'feed')}
+                disabled={actionLoading[userPet.id] === 'feed'}
+                className="btn-secondary text-xs py-2 disabled:opacity-50"
+              >
+                {actionLoading[userPet.id] === 'feed' ? '...' : '🍖 Feed'}
+              </button>
+              <button 
+                onClick={() => handlePetAction(userPet.id, 'play')}
+                disabled={actionLoading[userPet.id] === 'play'}
+                className="btn-secondary text-xs py-2 disabled:opacity-50"
+              >
+                {actionLoading[userPet.id] === 'play' ? '...' : '🎾 Play'}
+              </button>
+              <button 
+                onClick={() => handlePetAction(userPet.id, 'groom')}
+                disabled={actionLoading[userPet.id] === 'groom'}
+                className="btn-secondary text-xs py-2 disabled:opacity-50"
+              >
+                {actionLoading[userPet.id] === 'groom' ? '...' : '🧼 Groom'}
+              </button>
+              <button 
+                onClick={() => handlePetAction(userPet.id, 'train')}
+                disabled={actionLoading[userPet.id] === 'train'}
+                className="btn-secondary text-xs py-2 disabled:opacity-50"
+              >
+                {actionLoading[userPet.id] === 'train' ? '...' : '🎓 Train'}
+              </button>
+            </div>
+
+            <div className="mt-3 text-xs opacity-70 text-center">
+              XP: {userPet.xp}/{userPet.level * 100}
             </div>
           </div>
         ))}
       </div>
 
       <div className="mt-12 card p-8 text-center">
-        <h3 className="text-2xl font-bold mb-4">🧬 Pet Features Coming Soon!</h3>
+        <h3 className="text-2xl font-bold mb-4">✨ All Pet Care Features Live!</h3>
         <p className="opacity-80 mb-6">
-          Breeding system, evolution chains, competitions, and more
+          Feed, play, groom, and train your pets to keep them happy and healthy
         </p>
         <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
           <div className="bg-white/5 rounded-lg p-4">
-            <div className="text-3xl mb-2">❤️</div>
-            <div className="font-semibold">Interactive Care</div>
+            <div className="text-3xl mb-2">🧬</div>
+            <div className="font-semibold">Breeding (Coming Soon)</div>
           </div>
           <div className="bg-white/5 rounded-lg p-4">
-            <div className="text-3xl mb-2">🧬</div>
-            <div className="font-semibold">Breeding & Evolution</div>
+            <div className="text-3xl mb-2">🏆</div>
+            <div className="font-semibold">Competitions (Coming Soon)</div>
           </div>
         </div>
       </div>

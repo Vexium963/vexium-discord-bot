@@ -4,9 +4,9 @@ const fs = require('fs');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const { db } = require('./server/db');
-const { houses, furnitureCatalog, petSpecies, userHouses, userFurnitureInventory, userPets, users } = require('./shared/schema');
+const { houses, furnitureCatalog, petSpecies, userHouses, userFurnitureInventory, userPets, users, roomFurniturePlacements, userRooms } = require('./shared/schema');
 const { passport, ensureAuthenticated } = require('./server/auth');
-const { eq, asc } = require('drizzle-orm');
+const { eq, asc, and, sql } = require('drizzle-orm');
 
 // Create Express app
 const app = express();
@@ -240,6 +240,220 @@ app.post('/api/purchase/pet', ensureAuthenticated, async (req, res) => {
     } catch (error) {
         console.error('Error purchasing pet:', error);
         res.status(500).json({ error: 'Failed to purchase pet' });
+    }
+});
+
+app.get('/api/room/:houseId/:roomNumber', ensureAuthenticated, async (req, res) => {
+    try {
+        const placements = await db.select({
+            placement: roomFurniturePlacements,
+            furniture: furnitureCatalog
+        })
+        .from(roomFurniturePlacements)
+        .innerJoin(furnitureCatalog, eq(roomFurniturePlacements.furniture_id, furnitureCatalog.id))
+        .where(and(
+            eq(roomFurniturePlacements.house_id, parseInt(req.params.houseId)),
+            eq(roomFurniturePlacements.room_number, parseInt(req.params.roomNumber))
+        ));
+        
+        res.json(placements);
+    } catch (error) {
+        console.error('Error fetching room furniture:', error);
+        res.status(500).json({ error: 'Failed to fetch room furniture' });
+    }
+});
+
+app.post('/api/room/furniture/place', ensureAuthenticated, async (req, res) => {
+    const { house_id, room_number, furniture_inventory_id, grid_x, grid_y } = req.body;
+    
+    try {
+        const [inventory] = await db.select().from(userFurnitureInventory)
+            .where(and(
+                eq(userFurnitureInventory.id, furniture_inventory_id),
+                eq(userFurnitureInventory.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!inventory) {
+            return res.status(404).json({ error: 'Furniture not found in your inventory' });
+        }
+        
+        const [placement] = await db.insert(roomFurniturePlacements).values({
+            house_id,
+            room_number,
+            furniture_id: inventory.furniture_id,
+            user_furniture_inventory_id: furniture_inventory_id,
+            grid_x,
+            grid_y
+        }).returning();
+        
+        res.json({ success: true, placement });
+    } catch (error) {
+        console.error('Error placing furniture:', error);
+        res.status(500).json({ error: 'Failed to place furniture' });
+    }
+});
+
+app.put('/api/room/furniture/move', ensureAuthenticated, async (req, res) => {
+    const { placement_id, grid_x, grid_y } = req.body;
+    
+    try {
+        const [updated] = await db.update(roomFurniturePlacements)
+            .set({ grid_x, grid_y })
+            .where(eq(roomFurniturePlacements.id, placement_id))
+            .returning();
+        
+        res.json({ success: true, placement: updated });
+    } catch (error) {
+        console.error('Error moving furniture:', error);
+        res.status(500).json({ error: 'Failed to move furniture' });
+    }
+});
+
+app.delete('/api/room/furniture/remove/:placementId', ensureAuthenticated, async (req, res) => {
+    try {
+        await db.delete(roomFurniturePlacements)
+            .where(eq(roomFurniturePlacements.id, parseInt(req.params.placementId)));
+        
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Error removing furniture:', error);
+        res.status(500).json({ error: 'Failed to remove furniture' });
+    }
+});
+
+app.post('/api/pet/:petId/feed', ensureAuthenticated, async (req, res) => {
+    try {
+        const [pet] = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.id, parseInt(req.params.petId)),
+                eq(userPets.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        const newHunger = Math.max(0, pet.hunger - 30);
+        const newHappiness = Math.min(100, pet.happiness + 10);
+        
+        const [updated] = await db.update(userPets)
+            .set({ 
+                hunger: newHunger, 
+                happiness: newHappiness,
+                last_fed: new Date()
+            })
+            .where(eq(userPets.id, pet.id))
+            .returning();
+        
+        res.json({ success: true, pet: updated });
+    } catch (error) {
+        console.error('Error feeding pet:', error);
+        res.status(500).json({ error: 'Failed to feed pet' });
+    }
+});
+
+app.post('/api/pet/:petId/play', ensureAuthenticated, async (req, res) => {
+    try {
+        const [pet] = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.id, parseInt(req.params.petId)),
+                eq(userPets.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        const newHappiness = Math.min(100, pet.happiness + 20);
+        const newEnergy = Math.max(0, pet.energy - 15);
+        
+        const [updated] = await db.update(userPets)
+            .set({ 
+                happiness: newHappiness,
+                energy: newEnergy,
+                last_played: new Date()
+            })
+            .where(eq(userPets.id, pet.id))
+            .returning();
+        
+        res.json({ success: true, pet: updated });
+    } catch (error) {
+        console.error('Error playing with pet:', error);
+        res.status(500).json({ error: 'Failed to play with pet' });
+    }
+});
+
+app.post('/api/pet/:petId/groom', ensureAuthenticated, async (req, res) => {
+    try {
+        const [pet] = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.id, parseInt(req.params.petId)),
+                eq(userPets.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        const newCleanliness = 100;
+        const newHappiness = Math.min(100, pet.happiness + 5);
+        
+        const [updated] = await db.update(userPets)
+            .set({ 
+                cleanliness: newCleanliness,
+                happiness: newHappiness,
+                last_groomed: new Date()
+            })
+            .where(eq(userPets.id, pet.id))
+            .returning();
+        
+        res.json({ success: true, pet: updated });
+    } catch (error) {
+        console.error('Error grooming pet:', error);
+        res.status(500).json({ error: 'Failed to groom pet' });
+    }
+});
+
+app.post('/api/pet/:petId/train', ensureAuthenticated, async (req, res) => {
+    try {
+        const [pet] = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.id, parseInt(req.params.petId)),
+                eq(userPets.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        const xpGain = 25;
+        const newXp = pet.xp + xpGain;
+        const newEnergy = Math.max(0, pet.energy - 20);
+        
+        let newLevel = pet.level;
+        if (newXp >= pet.level * 100) {
+            newLevel = pet.level + 1;
+        }
+        
+        const [updated] = await db.update(userPets)
+            .set({ 
+                xp: newXp,
+                level: newLevel,
+                energy: newEnergy,
+                last_trained: new Date()
+            })
+            .where(eq(userPets.id, pet.id))
+            .returning();
+        
+        res.json({ success: true, pet: updated, xpGain, leveledUp: newLevel > pet.level });
+    } catch (error) {
+        console.error('Error training pet:', error);
+        res.status(500).json({ error: 'Failed to train pet' });
     }
 });
 
