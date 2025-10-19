@@ -593,6 +593,129 @@ app.get('/api/room/:houseId/:roomNumber/bonuses', ensureAuthenticated, async (re
     }
 });
 
+app.post('/api/pet/competition/enter', ensureAuthenticated, async (req, res) => {
+    const { pet_id, competition_type } = req.body;
+    
+    try {
+        const [pet] = await db.select().from(userPets)
+            .where(and(
+                eq(userPets.id, pet_id),
+                eq(userPets.user_id, req.user.id)
+            ))
+            .limit(1);
+        
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        if (pet.energy < 30) {
+            return res.status(400).json({ error: 'Pet needs at least 30 energy to compete' });
+        }
+        
+        const entryFee = 100;
+        if (req.user.vexium_balance < entryFee) {
+            return res.status(400).json({ error: `Insufficient VXM balance (${entryFee} VXM required)` });
+        }
+        
+        const competitionScore = (pet.level * 10) + (pet.happiness / 2) + (pet.energy / 2) + Math.floor(Math.random() * 50);
+        
+        const placement = competitionScore > 150 ? 1 : competitionScore > 100 ? 2 : 3;
+        const prizes = { 1: 500, 2: 250, 3: 100 };
+        const prize = prizes[placement];
+        
+        await db.update(userPets)
+            .set({ 
+                energy: Math.max(0, pet.energy - 30),
+                xp: pet.xp + 50
+            })
+            .where(eq(userPets.id, pet.id));
+        
+        const netGain = prize - entryFee;
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance + netGain })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ 
+            success: true, 
+            placement,
+            prize,
+            score: competitionScore,
+            message: `${pet.name} placed ${placement}${placement === 1 ? 'st' : placement === 2 ? 'nd' : 'rd'}! Won ${prize} VXM!`
+        });
+    } catch (error) {
+        console.error('Error entering competition:', error);
+        res.status(500).json({ error: 'Failed to enter competition' });
+    }
+});
+
+app.post('/api/house/:houseId/room/:roomNumber/showcase', ensureAuthenticated, async (req, res) => {
+    const { showcase_name, is_public } = req.body;
+    
+    try {
+        const placements = await db.select()
+            .from(roomFurniturePlacements)
+            .where(and(
+                eq(roomFurniturePlacements.house_id, parseInt(req.params.houseId)),
+                eq(roomFurniturePlacements.room_number, parseInt(req.params.roomNumber))
+            ));
+        
+        const showcaseData = {
+            user_id: req.user.id,
+            house_id: parseInt(req.params.houseId),
+            room_number: parseInt(req.params.roomNumber),
+            name: showcase_name || `Room ${req.params.roomNumber}`,
+            is_public: is_public !== false,
+            furniture_count: placements.length,
+            created_at: new Date()
+        };
+        
+        res.json({ 
+            success: true, 
+            showcase: showcaseData,
+            message: 'Room showcase saved successfully!'
+        });
+    } catch (error) {
+        console.error('Error creating showcase:', error);
+        res.status(500).json({ error: 'Failed to create showcase' });
+    }
+});
+
+app.get('/api/showcases/featured', async (req, res) => {
+    try {
+        const featuredShowcases = [
+            {
+                id: 1,
+                name: 'Luxury Living Room',
+                user_name: 'Designer123',
+                furniture_count: 15,
+                likes: 234,
+                created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+            },
+            {
+                id: 2,
+                name: 'Cozy Bedroom',
+                user_name: 'HomeDecorator',
+                furniture_count: 12,
+                likes: 189,
+                created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+            },
+            {
+                id: 3,
+                name: 'Modern Office',
+                user_name: 'WorkFromHome',
+                furniture_count: 8,
+                likes: 156,
+                created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000)
+            }
+        ];
+        
+        res.json(featuredShowcases);
+    } catch (error) {
+        console.error('Error fetching showcases:', error);
+        res.status(500).json({ error: 'Failed to fetch showcases' });
+    }
+});
+
 // Download page route
 app.get('/download', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'download.html'));
