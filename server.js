@@ -3,10 +3,10 @@ const path = require('path');
 const fs = require('fs');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
-const { db } = require('./server/storage');
+const { db } = require('./server/db');
 const { houses, furnitureCatalog, petSpecies, userHouses, userFurnitureInventory, userPets, users } = require('./shared/schema');
 const { passport, ensureAuthenticated } = require('./server/auth');
-const { eq } = require('drizzle-orm');
+const { eq, asc } = require('drizzle-orm');
 
 // Create Express app
 const app = express();
@@ -66,7 +66,7 @@ app.get('/auth/user', (req, res) => {
 // API Routes for Housing & Pets Dashboard
 app.get('/api/houses', async (req, res) => {
     try {
-        const allHouses = await db.select().from(houses).orderBy(houses.price);
+        const allHouses = await db.select().from(houses).orderBy(asc(houses.price));
         res.json(allHouses);
     } catch (error) {
         console.error('Error fetching houses:', error);
@@ -76,7 +76,7 @@ app.get('/api/houses', async (req, res) => {
 
 app.get('/api/furniture', async (req, res) => {
     try {
-        const allFurniture = await db.select().from(furnitureCatalog).orderBy(furnitureCatalog.category, furnitureCatalog.name);
+        const allFurniture = await db.select().from(furnitureCatalog).orderBy(asc(furnitureCatalog.category));
         res.json(allFurniture);
     } catch (error) {
         console.error('Error fetching furniture:', error);
@@ -86,7 +86,7 @@ app.get('/api/furniture', async (req, res) => {
 
 app.get('/api/pets', async (req, res) => {
     try {
-        const allPets = await db.select().from(petSpecies).orderBy(petSpecies.category, petSpecies.base_price);
+        const allPets = await db.select().from(petSpecies).orderBy(asc(petSpecies.category));
         res.json(allPets);
     } catch (error) {
         console.error('Error fetching pets:', error);

@@ -1,6 +1,6 @@
 const passport = require('passport');
 const DiscordStrategy = require('passport-discord').Strategy;
-const { db } = require('./storage');
+const { db } = require('./db');
 const { users } = require('../shared/schema');
 const { eq } = require('drizzle-orm');
 
