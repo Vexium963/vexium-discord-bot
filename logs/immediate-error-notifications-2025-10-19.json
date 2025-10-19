@@ -157,5 +157,55 @@
       }
     ],
     "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760844885846",
+    "timestamp": "2025-10-19T03:34:45.846Z",
+    "error": {
+      "message": "Invalid Form Body\ndata.components[0][MODEL_TYPE_CONVERT]: Expected an object/dictionary.",
+      "name": "DiscordAPIError[50035]",
+      "stack": "DiscordAPIError[50035]: Invalid Form Body\ndata.components[0][MODEL_TYPE_CONVERT]: Expected an object/dictionary.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.update (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:354:22)\n    at async InteractionDeduplication.safeUpdate (/home/runner/workspace/utils/interactionDeduplication.js:83:32)\n    at async SafeInteractionHandler.safeUpdate (/home/runner/workspace/utils/safeInteraction.js:56:24)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/carstore.js:338:13)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:896:17)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)",
+      "code": 50035
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "carback_main",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760844885846
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760844888013",
+    "timestamp": "2025-10-19T03:34:48.013Z",
+    "error": {
+      "message": "Invalid Form Body\ndata.components[0][MODEL_TYPE_CONVERT]: Expected an object/dictionary.",
+      "name": "DiscordAPIError[50035]",
+      "stack": "DiscordAPIError[50035]: Invalid Form Body\ndata.components[0][MODEL_TYPE_CONVERT]: Expected an object/dictionary.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.update (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:354:22)\n    at async InteractionDeduplication.safeUpdate (/home/runner/workspace/utils/interactionDeduplication.js:83:32)\n    at async SafeInteractionHandler.safeUpdate (/home/runner/workspace/utils/safeInteraction.js:56:24)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/carstore.js:338:13)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:896:17)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)",
+      "code": 50035
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "carback_main",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "timestamp": 1760844888013
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Investigate Error",
+        "description": "Review error stack trace and recent code changes"
+      }
+    ],
+    "requiresImmediateAction": true
   }
 ]

@@ -336,15 +336,18 @@ module.exports = {
                 await showCategoryItems(interaction, category);
             } else if (action === 'carback') {
                 const mainEmbed = createMainCatalogEmbed();
-                const row = createCategoryButtons();
+                const rows = createCategoryButtons();
                 
                 await interaction.editReply({
                     embeds: [mainEmbed],
-                    components: [row]
+                    components: rows
                 });
             } else if (action === 'caritem') {
                 const [categoryKey, itemIndex] = params;
                 await showItemDetails(interaction, categoryKey, parseInt(itemIndex));
+            } else if (action === 'carfinance') {
+                const [categoryKey, itemIndex, paymentType] = params;
+                await processPurchase(interaction, categoryKey, parseInt(itemIndex), paymentType);
             }
         } catch (error) {
             console.error('Error in carstore button interaction:', error);
