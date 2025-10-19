@@ -46,50 +46,24 @@ class InteractionDeduplication {
     async safeReply(interaction, options) {
         if (this.isProcessed(interaction)) {
             console.log(`⚠️ Skipping duplicate interaction response for ${this.getInteractionKey(interaction)}`);
-            // Send to channel as fallback for duplicates
-            if (interaction.channel && !options.ephemeral) {
-                try {
-                    return await interaction.channel.send(options);
-                } catch (channelError) {
-                    console.log('Channel send failed:', channelError.message);
-                    return null;
-                }
-            }
             return null;
         }
         
         try {
             if (interaction.replied || interaction.deferred) {
-                console.log(`⚠️ Interaction already replied/deferred, sending to channel instead`);
-                // Don't use followUp, send to channel directly
-                if (interaction.channel && !options.ephemeral) {
-                    const result = await interaction.channel.send(options);
-                    this.markAsProcessed(interaction);
-                    return result;
-                } else {
-                    this.markAsProcessed(interaction);
-                    return null;
-                }
+                console.log(`⚠️ Interaction already replied/deferred, using editReply`);
+                const result = await interaction.editReply(options);
+                this.markAsProcessed(interaction);
+                return result;
             } else {
                 const result = await interaction.reply(options);
                 this.markAsProcessed(interaction);
                 return result;
             }
         } catch (error) {
-            // For any interaction error, fallback to channel send
-            if (interaction.channel && !options.ephemeral) {
-                try {
-                    const result = await interaction.channel.send(options);
-                    this.markAsProcessed(interaction);
-                    return result;
-                } catch (channelError) {
-                    console.error('Channel fallback failed:', channelError.message);
-                    return null;
-                }
-            } else {
-                console.error('Interaction reply failed and no channel fallback available:', error.message);
-                return null;
-            }
+            console.error('Interaction reply failed:', error.message);
+            this.markAsProcessed(interaction);
+            return null;
         }
     }
     
