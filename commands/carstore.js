@@ -326,22 +326,38 @@ module.exports = {
     },
 
     async handleButtonInteraction(interaction) {
-        const [action, ...params] = interaction.customId.split('_');
-        
-        if (action === 'carcat') {
-            const category = params[0];
-            await showCategoryItems(interaction, category);
-        } else if (action === 'carback') {
-            const mainEmbed = createMainCatalogEmbed();
-            const row = createCategoryButtons();
+        try {
+            await interaction.deferUpdate();
             
-            await SafeInteractionHandler.safeUpdate(interaction, {
-                embeds: [mainEmbed],
-                components: [row]
-            });
-        } else if (action === 'caritem') {
-            const [categoryKey, itemIndex] = params;
-            await showItemDetails(interaction, categoryKey, parseInt(itemIndex));
+            const [action, ...params] = interaction.customId.split('_');
+            
+            if (action === 'carcat') {
+                const category = params[0];
+                await showCategoryItems(interaction, category);
+            } else if (action === 'carback') {
+                const mainEmbed = createMainCatalogEmbed();
+                const row = createCategoryButtons();
+                
+                await interaction.editReply({
+                    embeds: [mainEmbed],
+                    components: [row]
+                });
+            } else if (action === 'caritem') {
+                const [categoryKey, itemIndex] = params;
+                await showItemDetails(interaction, categoryKey, parseInt(itemIndex));
+            }
+        } catch (error) {
+            console.error('Error in carstore button interaction:', error);
+            try {
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({
+                        content: '❌ An error occurred while processing your request.',
+                        ephemeral: true
+                    });
+                }
+            } catch (replyError) {
+                console.error('Failed to send error message:', replyError);
+            }
         }
     }
 };
@@ -450,7 +466,7 @@ async function showCategoryItems(interaction, categoryKey) {
     const row1 = new ActionRowBuilder().addComponents(selectMenu);
     const row2 = new ActionRowBuilder().addComponents(backButton);
 
-    await SafeInteractionHandler.safeUpdate(interaction, {
+    await interaction.editReply({
         embeds: [embed],
         components: [row1, row2]
     });
@@ -533,7 +549,7 @@ async function showItemDetails(interaction, categoryKey, itemIndex) {
 
     const row = new ActionRowBuilder().addComponents(biweeklyButton, monthlyButton, backButton);
 
-    await SafeInteractionHandler.safeUpdate(interaction, {
+    await interaction.editReply( {
         embeds: [embed],
         components: [row]
     });
@@ -551,7 +567,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
         const userAccount = await storage.getUserByDiscordId(interaction.user.id);
         
         if (!userAccount) {
-            return await SafeInteractionHandler.safeUpdate(interaction, {
+            return await interaction.editReply( {
                 content: '❌ Account not found! Use `/start` to create an account.',
                 embeds: [],
                 components: []
@@ -562,7 +578,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
         const balance = wallet ? parseFloat(wallet.vexiumBalance || 0) : 0;
         
         if (balance < downPaymentWithFees) {
-            return await SafeInteractionHandler.safeUpdate(interaction, {
+            return await interaction.editReply( {
                 content: `❌ Insufficient funds! You need ${downPaymentWithFees.toLocaleString()} VXM for the down payment (${downPaymentAmount.toLocaleString()} VXM + 5% fee).`,
                 embeds: [],
                 components: []
@@ -639,7 +655,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
             .setFooter({ text: '⚠️ Make sure to pay on time to avoid repossession!' })
             .setTimestamp();
 
-        await SafeInteractionHandler.safeUpdate(interaction, {
+        await interaction.editReply( {
             content: null,
             embeds: [successEmbed],
             components: []
@@ -647,7 +663,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
 
     } catch (error) {
         console.error('Error processing car purchase:', error);
-        await SafeInteractionHandler.safeUpdate(interaction, {
+        await interaction.editReply( {
             content: '❌ Failed to complete the purchase. Please try again.',
             embeds: [],
             components: []
