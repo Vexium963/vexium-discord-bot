@@ -889,6 +889,15 @@ async function handleButtonInteraction(interaction) {
             }
         }
         
+        // Handle carstore button interactions
+        if (customId.startsWith('carcat_') || customId.startsWith('carback_') || customId.startsWith('caritem_') || customId.startsWith('carfinance_')) {
+            const carstoreCommand = interaction.client.commands.get('carstore');
+            if (carstoreCommand && carstoreCommand.handleButtonInteraction) {
+                await carstoreCommand.handleButtonInteraction(interaction);
+                return;
+            }
+        }
+        
         // Log unknown button interaction for debugging
         console.log(`🔄 Handling unknown button: ${customId}`);
 
@@ -2426,6 +2435,15 @@ async function handleSelectMenu(interaction) {
             const vitalsCommand = interaction.client.commands.get('vitals');
             if (vitalsCommand && vitalsCommand.handleSelectMenuInteraction) {
                 await vitalsCommand.handleSelectMenuInteraction(interaction);
+                return;
+            }
+        }
+        
+        // Handle carpay select menu
+        if (customId === 'carpay_select') {
+            const carpayCommand = interaction.client.commands.get('carpay');
+            if (carpayCommand && carpayCommand.handleSelectMenuInteraction) {
+                await carpayCommand.handleSelectMenuInteraction(interaction);
                 return;
             }
         }
