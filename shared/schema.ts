@@ -57,6 +57,8 @@ export const profiles = pgTable('profiles', {
     displayPreferences: jsonb('display_preferences'),
     // Jewelry system - equipped item for status/reputation bonuses
     equippedJewelry: varchar('equipped_jewelry', { length: 100 }),
+    // Player Vitality System - stored as JSON text
+    vitals: text('vitals'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow()
 });

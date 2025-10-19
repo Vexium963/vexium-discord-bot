@@ -1,0 +1,52 @@
+[
+  {
+    "id": "ERR_1760834578189",
+    "timestamp": "2025-10-19T00:42:58.189Z",
+    "error": {
+      "message": "Unknown interaction",
+      "name": "DiscordAPIError[10062]",
+      "stack": "DiscordAPIError[10062]: Unknown interaction\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.update (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:354:22)\n    at async handleCategoryView (/home/runner/workspace/commands/petstore.js:658:5)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/petstore.js:305:20)\n    at async handlePetStoreButtons (/home/runner/workspace/events/interactionCreate.js:6976:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:686:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)",
+      "code": 10062
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "petstore_category_dogs",
+      "userId": "1186208470723219516",
+      "guildId": "1416335478331801783",
+      "timestamp": 1760834578189
+    },
+    "severity": "MEDIUM",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
+  },
+  {
+    "id": "ERR_1760834582587",
+    "timestamp": "2025-10-19T00:43:02.587Z",
+    "error": {
+      "message": "Interaction has already been acknowledged.",
+      "name": "DiscordAPIError[40060]",
+      "stack": "DiscordAPIError[40060]: Interaction has already been acknowledged.\n    at handleErrors (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:762:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async BurstHandler.runRequest (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:866:23)\n    at async _REST.request (/home/runner/workspace/node_modules/@discordjs/rest/dist/index.js:1307:22)\n    at async ButtonInteraction.update (/home/runner/workspace/node_modules/discord.js/src/structures/interfaces/InteractionResponses.js:354:22)\n    at async handlePurchasePet (/home/runner/workspace/commands/petstore.js:1007:9)\n    at async Object.handleButtonInteraction (/home/runner/workspace/commands/petstore.js:335:20)\n    at async handlePetStoreButtons (/home/runner/workspace/events/interactionCreate.js:6976:9)\n    at async handleButtonInteraction (/home/runner/workspace/events/interactionCreate.js:686:13)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:231:17)",
+      "code": 40060
+    },
+    "context": {
+      "type": "BUTTON_INTERACTION_ERROR",
+      "customId": "petstore_adopt_dogs_Golden Retriever",
+      "userId": "1186208470723219516",
+      "guildId": "1416335478331801783",
+      "timestamp": 1760834582587
+    },
+    "severity": "LOW",
+    "fixSuggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check events/interactionCreate.js for duplicate handlers"
+      }
+    ],
+    "requiresImmediateAction": true
+  }
+]
