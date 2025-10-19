@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.insuranceClaimsRelations = exports.twoFactorAuthRelations = exports.securityAlertsRelations = exports.auditLogsRelations = exports.leaderboardEntriesRelations = exports.leaderboardConfigsRelations = exports.userActivitiesRelations = exports.userAchievementBadges = exports.achievementBadges = exports.onboardingProgress = exports.insuranceClaims = exports.fraudDetectionRules = exports.twoFactorAuth = exports.securityAlerts = exports.auditLogs = exports.leaderboardEntries = exports.leaderboardConfigs = exports.userActivities = exports.userBadgesRelations = exports.profileCustomizationsRelations = exports.userBadges = exports.profileBadges = exports.profileThemes = exports.profileCustomizations = exports.portfolioInvestmentsRelations = exports.portfoliosRelations = exports.portfolioInvestments = exports.portfolios = exports.jailRecordsRelations = exports.jailRecords = exports.ticketsRelations = exports.transactionsRelations = exports.investmentsRelations = exports.loansRelations = exports.bankingAccountsRelations = exports.marketplaceListingsRelations = exports.serversRelations = exports.walletsRelations = exports.profilesRelations = exports.usersRelations = exports.tickets = exports.transactions = exports.investments = exports.loans = exports.bankingAccounts = exports.marketplaceListings = exports.wallets = exports.servers = exports.profiles = exports.users = void 0;
-exports.confettiPreferencesRelations = exports.xpAuditLogsRelations = exports.petActivities = exports.userPetInventory = exports.petInventoryCatalog = exports.userPets = exports.petSpecies = exports.roomFurniturePlacements = exports.userFurnitureInventory = exports.furnitureCatalog = exports.userRooms = exports.userHouses = exports.houses = exports.userProgressionRelations = exports.confettiPreferences = exports.xpAuditLogs = exports.userProgression = exports.onboardingProgressRelations = void 0;
+exports.confettiPreferencesRelations = exports.xpAuditLogsRelations = exports.carPaymentHistory = exports.userCars = exports.carCatalog = exports.petActivities = exports.userPetInventory = exports.petInventoryCatalog = exports.userPets = exports.petSpecies = exports.roomFurniturePlacements = exports.userFurnitureInventory = exports.furnitureCatalog = exports.userRooms = exports.userHouses = exports.houses = exports.userProgressionRelations = exports.confettiPreferences = exports.xpAuditLogs = exports.userProgression = exports.onboardingProgressRelations = void 0;
 const pg_core_1 = require("drizzle-orm/pg-core");
 const drizzle_orm_1 = require("drizzle-orm");
 // Users table
@@ -704,6 +704,47 @@ exports.petActivities = (0, pg_core_1.pgTable)('pet_activities', {
     activityType: (0, pg_core_1.varchar)('activity_type', { length: 50 }).notNull(),
     result: (0, pg_core_1.jsonb)('result'),
     timestamp: (0, pg_core_1.timestamp)('timestamp').defaultNow()
+});
+exports.carCatalog = (0, pg_core_1.pgTable)('car_catalog', {
+    id: (0, pg_core_1.serial)('id').primaryKey(),
+    name: (0, pg_core_1.varchar)('name', { length: 100 }).notNull(),
+    category: (0, pg_core_1.varchar)('category', { length: 50 }).notNull(),
+    brand: (0, pg_core_1.varchar)('brand', { length: 50 }).notNull(),
+    priceUsd: (0, pg_core_1.decimal)('price_usd', { precision: 10, scale: 2 }).notNull(),
+    description: (0, pg_core_1.text)('description'),
+    imageUrl: (0, pg_core_1.text)('image_url'),
+    mentalDecayReduction: (0, pg_core_1.decimal)('mental_decay_reduction', { precision: 5, scale: 2 }).default('0'),
+    hygieneDecayReduction: (0, pg_core_1.decimal)('hygiene_decay_reduction', { precision: 5, scale: 2 }).default('0'),
+    xpBonus: (0, pg_core_1.decimal)('xp_bonus', { precision: 5, scale: 2 }).default('0'),
+    workPayoutBonus: (0, pg_core_1.decimal)('work_payout_bonus', { precision: 5, scale: 2 }).default('0'),
+    rarity: (0, pg_core_1.varchar)('rarity', { length: 20 }).notNull(),
+    createdAt: (0, pg_core_1.timestamp)('created_at').defaultNow()
+});
+exports.userCars = (0, pg_core_1.pgTable)('user_cars', {
+    id: (0, pg_core_1.serial)('id').primaryKey(),
+    userId: (0, pg_core_1.integer)('user_id').references(() => exports.users.id).notNull(),
+    carId: (0, pg_core_1.integer)('car_id').references(() => exports.carCatalog.id).notNull(),
+    purchasePrice: (0, pg_core_1.decimal)('purchase_price', { precision: 10, scale: 2 }).notNull(),
+    downPayment: (0, pg_core_1.decimal)('down_payment', { precision: 10, scale: 2 }).notNull(),
+    loanAmount: (0, pg_core_1.decimal)('loan_amount', { precision: 10, scale: 2 }).notNull(),
+    interestRate: (0, pg_core_1.decimal)('interest_rate', { precision: 5, scale: 2 }).notNull(),
+    paymentFrequency: (0, pg_core_1.varchar)('payment_frequency', { length: 20 }).notNull(),
+    paymentsRemaining: (0, pg_core_1.integer)('payments_remaining').notNull(),
+    paymentAmount: (0, pg_core_1.decimal)('payment_amount', { precision: 10, scale: 2 }).notNull(),
+    nextPaymentDue: (0, pg_core_1.timestamp)('next_payment_due').notNull(),
+    isPaidOff: (0, pg_core_1.boolean)('is_paid_off').default(false),
+    totalPaid: (0, pg_core_1.decimal)('total_paid', { precision: 10, scale: 2 }).default('0'),
+    purchasedAt: (0, pg_core_1.timestamp)('purchased_at').defaultNow(),
+    paidOffAt: (0, pg_core_1.timestamp)('paid_off_at')
+});
+exports.carPaymentHistory = (0, pg_core_1.pgTable)('car_payment_history', {
+    id: (0, pg_core_1.serial)('id').primaryKey(),
+    userCarId: (0, pg_core_1.integer)('user_car_id').references(() => exports.userCars.id).notNull(),
+    paymentAmount: (0, pg_core_1.decimal)('payment_amount', { precision: 10, scale: 2 }).notNull(),
+    principalAmount: (0, pg_core_1.decimal)('principal_amount', { precision: 10, scale: 2 }).notNull(),
+    interestAmount: (0, pg_core_1.decimal)('interest_amount', { precision: 10, scale: 2 }).notNull(),
+    remainingBalance: (0, pg_core_1.decimal)('remaining_balance', { precision: 10, scale: 2 }).notNull(),
+    paymentDate: (0, pg_core_1.timestamp)('payment_date').defaultNow()
 });
 exports.xpAuditLogsRelations = (0, drizzle_orm_1.relations)(exports.xpAuditLogs, ({ one }) => ({
     user: one(exports.users, { fields: [exports.xpAuditLogs.userId], references: [exports.users.id] })

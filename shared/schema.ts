@@ -807,6 +807,50 @@ export const petActivities = pgTable('pet_activities', {
     timestamp: timestamp('timestamp').defaultNow()
 });
 
+export const carCatalog = pgTable('car_catalog', {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 100 }).notNull(),
+    category: varchar('category', { length: 50 }).notNull(),
+    brand: varchar('brand', { length: 50 }).notNull(),
+    priceUsd: decimal('price_usd', { precision: 10, scale: 2 }).notNull(),
+    description: text('description'),
+    imageUrl: text('image_url'),
+    mentalDecayReduction: decimal('mental_decay_reduction', { precision: 5, scale: 2 }).default('0'),
+    hygieneDecayReduction: decimal('hygiene_decay_reduction', { precision: 5, scale: 2 }).default('0'),
+    xpBonus: decimal('xp_bonus', { precision: 5, scale: 2 }).default('0'),
+    workPayoutBonus: decimal('work_payout_bonus', { precision: 5, scale: 2 }).default('0'),
+    rarity: varchar('rarity', { length: 20 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow()
+});
+
+export const userCars = pgTable('user_cars', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    carId: integer('car_id').references(() => carCatalog.id).notNull(),
+    purchasePrice: decimal('purchase_price', { precision: 10, scale: 2 }).notNull(),
+    downPayment: decimal('down_payment', { precision: 10, scale: 2 }).notNull(),
+    loanAmount: decimal('loan_amount', { precision: 10, scale: 2 }).notNull(),
+    interestRate: decimal('interest_rate', { precision: 5, scale: 2 }).notNull(),
+    paymentFrequency: varchar('payment_frequency', { length: 20 }).notNull(),
+    paymentsRemaining: integer('payments_remaining').notNull(),
+    paymentAmount: decimal('payment_amount', { precision: 10, scale: 2 }).notNull(),
+    nextPaymentDue: timestamp('next_payment_due').notNull(),
+    isPaidOff: boolean('is_paid_off').default(false),
+    totalPaid: decimal('total_paid', { precision: 10, scale: 2 }).default('0'),
+    purchasedAt: timestamp('purchased_at').defaultNow(),
+    paidOffAt: timestamp('paid_off_at')
+});
+
+export const carPaymentHistory = pgTable('car_payment_history', {
+    id: serial('id').primaryKey(),
+    userCarId: integer('user_car_id').references(() => userCars.id).notNull(),
+    paymentAmount: decimal('payment_amount', { precision: 10, scale: 2 }).notNull(),
+    principalAmount: decimal('principal_amount', { precision: 10, scale: 2 }).notNull(),
+    interestAmount: decimal('interest_amount', { precision: 10, scale: 2 }).notNull(),
+    remainingBalance: decimal('remaining_balance', { precision: 10, scale: 2 }).notNull(),
+    paymentDate: timestamp('payment_date').defaultNow()
+});
+
 export const xpAuditLogsRelations = relations(xpAuditLogs, ({ one }) => ({
     user: one(users, { fields: [xpAuditLogs.userId], references: [users.id] })
 }));
