@@ -1,13 +1,50 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const { db } = require('./server/storage');
+const { houses, furnitureCatalog, petSpecies } = require('./shared/schema');
 
 // Create Express app
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Serve static files
+// Middleware
+app.use(express.json());
 app.use(express.static('public'));
+
+// Serve dashboard
+app.use('/dashboard', express.static(path.join(__dirname, 'public/dashboard')));
+
+// API Routes for Housing & Pets Dashboard
+app.get('/api/houses', async (req, res) => {
+    try {
+        const allHouses = await db.select().from(houses).orderBy(houses.price);
+        res.json(allHouses);
+    } catch (error) {
+        console.error('Error fetching houses:', error);
+        res.status(500).json({ error: 'Failed to fetch houses' });
+    }
+});
+
+app.get('/api/furniture', async (req, res) => {
+    try {
+        const allFurniture = await db.select().from(furnitureCatalog).orderBy(furnitureCatalog.category, furnitureCatalog.name);
+        res.json(allFurniture);
+    } catch (error) {
+        console.error('Error fetching furniture:', error);
+        res.status(500).json({ error: 'Failed to fetch furniture' });
+    }
+});
+
+app.get('/api/pets', async (req, res) => {
+    try {
+        const allPets = await db.select().from(petSpecies).orderBy(petSpecies.category, petSpecies.base_price);
+        res.json(allPets);
+    } catch (error) {
+        console.error('Error fetching pets:', error);
+        res.status(500).json({ error: 'Failed to fetch pets' });
+    }
+});
 
 // Download page route
 app.get('/download', (req, res) => {
@@ -22,6 +59,11 @@ app.get('/vexium-chatgpt-analysis.zip', (req, res) => {
     } else {
         res.status(404).send('File not found');
     }
+});
+
+// Dashboard route - serve React app
+app.get('/dashboard', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/dashboard/index.html'));
 });
 
 // Basic HTML page to keep the bot alive

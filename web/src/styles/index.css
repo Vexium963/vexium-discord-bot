@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-vexium-primary to-vexium-secondary min-h-screen text-white;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20 shadow-xl;
+  }
+  
+  .btn-primary {
+    @apply bg-vexium-primary hover:bg-vexium-secondary text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105;
+  }
+  
+  .btn-secondary {
+    @apply bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 border border-white/30;
+  }
+  
+  .category-badge {
+    @apply px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide;
+  }
+  
+  .rarity-common {
+    @apply bg-gray-500/30 border border-gray-400/50 text-gray-100;
+  }
+  
+  .rarity-uncommon {
+    @apply bg-green-500/30 border border-green-400/50 text-green-100;
+  }
+  
+  .rarity-rare {
+    @apply bg-blue-500/30 border border-blue-400/50 text-blue-100;
+  }
+  
+  .rarity-epic {
+    @apply bg-purple-500/30 border border-purple-400/50 text-purple-100;
+  }
+  
+  .rarity-legendary {
+    @apply bg-orange-500/30 border border-orange-400/50 text-orange-100;
+  }
+  
+  .rarity-mythic {
+    @apply bg-pink-500/30 border border-pink-400/50 text-pink-100;
+  }
+}
