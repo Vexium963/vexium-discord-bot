@@ -185,19 +185,21 @@ module.exports = {
                         console.log('Credit score unavailable, using default');
                     }
                     
-                    // Get Vitals Percentage
+                    // Get Vitals Percentage (matches /vitals view flow)
                     const { VitalityService } = require('../utils/vitality');
-                    let vitalsData = null;
                     let vitalsAvg = 100;
                     let vitalsEmoji = '💚';
                     try {
-                        vitalsData = await VitalityService.getVitals(user.id);
-                        if (vitalsData) {
-                            vitalsAvg = Math.round((vitalsData.hunger + vitalsData.thirst + vitalsData.sleep + vitalsData.hygiene + vitalsData.mental) / 5);
+                        // Use the same flow as /vitals view command
+                        const vitals = await VitalityService.get(user.id);
+                        if (vitals) {
+                            const vi = VitalityService.computeVI(vitals);
+                            vitalsAvg = Math.round(vi); // VI is the overall vitality integrity percentage
                             vitalsEmoji = vitalsAvg >= 80 ? '💚' : vitalsAvg >= 60 ? '💛' : vitalsAvg >= 40 ? '🧡' : '❤️';
                         }
                     } catch (err) {
-                        console.log('Vitals unavailable, using default 100%');
+                        console.error('Error fetching vitals for profile:', err);
+                        // Default to 100% if vitals system not initialized yet
                     }
                     
                     // Prestigious Reputation Card
