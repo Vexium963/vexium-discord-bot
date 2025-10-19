@@ -12,7 +12,7 @@ module.exports = {
         try {
             const userAccount = await storage.getUserByDiscordId(interaction.user.id);
             if (!userAccount) {
-                return await SafeInteractionHandler.reply(interaction, {
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create an account first! Use `/start` to begin.',
                     ephemeral: true
                 });
@@ -25,7 +25,7 @@ module.exports = {
             const carsWithLoans = cars.filter(car => !car.isPaidOff);
             
             if (carsWithLoans.length === 0) {
-                return await SafeInteractionHandler.reply(interaction, {
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '🎉 You have no outstanding car payments! All your vehicles are paid off!',
                     ephemeral: true
                 });
@@ -69,14 +69,14 @@ module.exports = {
 
             const row = new ActionRowBuilder().addComponents(selectMenu);
 
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [embed],
                 components: [row],
                 ephemeral: false
             });
         } catch (error) {
             console.error('Error in carpay command:', error);
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to load car payments. Please try again.',
                 ephemeral: true
             });
@@ -107,7 +107,7 @@ module.exports = {
                     .setFooter({ text: 'Congratulations on becoming debt-free!' })
                     .setTimestamp();
 
-                await SafeInteractionHandler.update(interaction, {
+                await SafeInteractionHandler.safeUpdate(interaction, {
                     embeds: [embed],
                     components: []
                 });
@@ -127,14 +127,14 @@ module.exports = {
                     .setFooter({ text: 'Thank you for your payment!' })
                     .setTimestamp();
 
-                await SafeInteractionHandler.update(interaction, {
+                await SafeInteractionHandler.safeUpdate(interaction, {
                     embeds: [embed],
                     components: []
                 });
             }
         } catch (error) {
             console.error('Error processing car payment:', error);
-            await SafeInteractionHandler.update(interaction, {
+            await SafeInteractionHandler.safeUpdate(interaction, {
                 content: `❌ ${error.message}`,
                 embeds: [],
                 components: []

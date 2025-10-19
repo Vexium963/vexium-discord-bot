@@ -296,14 +296,14 @@ module.exports = {
             const mainEmbed = createMainCatalogEmbed();
             const rows = createCategoryButtons();
             
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [mainEmbed],
                 components: rows,
                 ephemeral: false
             });
         } catch (error) {
             console.error('Error in carstore command:', error);
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to load the car dealership. Please try again.',
                 ephemeral: true
             });
@@ -335,7 +335,7 @@ module.exports = {
             const mainEmbed = createMainCatalogEmbed();
             const row = createCategoryButtons();
             
-            await SafeInteractionHandler.update(interaction, {
+            await SafeInteractionHandler.safeUpdate(interaction, {
                 embeds: [mainEmbed],
                 components: [row]
             });
@@ -450,7 +450,7 @@ async function showCategoryItems(interaction, categoryKey) {
     const row1 = new ActionRowBuilder().addComponents(selectMenu);
     const row2 = new ActionRowBuilder().addComponents(backButton);
 
-    await SafeInteractionHandler.update(interaction, {
+    await SafeInteractionHandler.safeUpdate(interaction, {
         embeds: [embed],
         components: [row1, row2]
     });
@@ -533,7 +533,7 @@ async function showItemDetails(interaction, categoryKey, itemIndex) {
 
     const row = new ActionRowBuilder().addComponents(biweeklyButton, monthlyButton, backButton);
 
-    await SafeInteractionHandler.update(interaction, {
+    await SafeInteractionHandler.safeUpdate(interaction, {
         embeds: [embed],
         components: [row]
     });
@@ -551,7 +551,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
         const userAccount = await storage.getUserByDiscordId(interaction.user.id);
         
         if (!userAccount) {
-            return await SafeInteractionHandler.update(interaction, {
+            return await SafeInteractionHandler.safeUpdate(interaction, {
                 content: '❌ Account not found! Use `/start` to create an account.',
                 embeds: [],
                 components: []
@@ -562,7 +562,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
         const balance = wallet ? parseFloat(wallet.vexiumBalance || 0) : 0;
         
         if (balance < downPaymentWithFees) {
-            return await SafeInteractionHandler.update(interaction, {
+            return await SafeInteractionHandler.safeUpdate(interaction, {
                 content: `❌ Insufficient funds! You need ${downPaymentWithFees.toLocaleString()} VXM for the down payment (${downPaymentAmount.toLocaleString()} VXM + 5% fee).`,
                 embeds: [],
                 components: []
@@ -639,7 +639,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
             .setFooter({ text: '⚠️ Make sure to pay on time to avoid repossession!' })
             .setTimestamp();
 
-        await SafeInteractionHandler.update(interaction, {
+        await SafeInteractionHandler.safeUpdate(interaction, {
             content: null,
             embeds: [successEmbed],
             components: []
@@ -647,7 +647,7 @@ async function processPurchase(interaction, categoryKey, itemIndex, paymentType)
 
     } catch (error) {
         console.error('Error processing car purchase:', error);
-        await SafeInteractionHandler.update(interaction, {
+        await SafeInteractionHandler.safeUpdate(interaction, {
             content: '❌ Failed to complete the purchase. Please try again.',
             embeds: [],
             components: []

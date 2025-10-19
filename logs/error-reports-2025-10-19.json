@@ -1,0 +1,156 @@
+[
+  {
+    "timestamp": "2025-10-19T03:24:26.204Z",
+    "error": "SafeInteractionHandler.reply is not a function",
+    "stack": "TypeError: SafeInteractionHandler.reply is not a function\n    at Object.execute (/home/runner/workspace/commands/carstore.js:306:42)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)",
+    "context": {
+      "command": "carstore",
+      "errorType": "TYPEERROR_ERROR",
+      "attempted_fixes": 1,
+      "userId": "system",
+      "guildId": "system",
+      "fix_attempts": {
+        "timestamp": 1760844266202,
+        "attempts": 1
+      },
+      "timestamp": 1760844266202
+    },
+    "type": "TypeError",
+    "command": "carstore",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 1,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check for duplicate event listeners and interaction state management"
+      },
+      {
+        "action": "Implement Interaction Deduplication",
+        "description": "Add SafeInteractionHandler to prevent duplicate responses"
+      },
+      {
+        "action": "Review carstore Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-10-19T03:24:26.206Z",
+    "error": "SafeInteractionHandler.reply is not a function",
+    "stack": "TypeError: SafeInteractionHandler.reply is not a function\n    at Object.execute (/home/runner/workspace/commands/carstore.js:306:42)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)",
+    "context": {
+      "command": "carstore",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "attempted_fixes": 0,
+      "timestamp": 1760844266202
+    },
+    "type": "TypeError",
+    "command": "carstore",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check for duplicate event listeners and interaction state management"
+      },
+      {
+        "action": "Implement Interaction Deduplication",
+        "description": "Add SafeInteractionHandler to prevent duplicate responses"
+      },
+      {
+        "action": "Review carstore Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-10-19T03:24:26.650Z",
+    "error": "SafeInteractionHandler.reply is not a function",
+    "stack": "TypeError: SafeInteractionHandler.reply is not a function\n    at Object.execute (/home/runner/workspace/commands/carstore.js:306:42)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)",
+    "context": {
+      "command": "carstore",
+      "errorType": "TYPEERROR_ERROR",
+      "attempted_fixes": 1,
+      "userId": "system",
+      "guildId": "system",
+      "fix_attempts": {
+        "timestamp": 1760844266647,
+        "attempts": 1
+      },
+      "timestamp": 1760844266647
+    },
+    "type": "TypeError",
+    "command": "carstore",
+    "userId": "system",
+    "guildId": "system",
+    "attempted_fixes": 1,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check for duplicate event listeners and interaction state management"
+      },
+      {
+        "action": "Implement Interaction Deduplication",
+        "description": "Add SafeInteractionHandler to prevent duplicate responses"
+      },
+      {
+        "action": "Review carstore Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  },
+  {
+    "timestamp": "2025-10-19T03:24:26.655Z",
+    "error": "SafeInteractionHandler.reply is not a function",
+    "stack": "TypeError: SafeInteractionHandler.reply is not a function\n    at Object.execute (/home/runner/workspace/commands/carstore.js:306:42)\n    at handleSlashCommand (/home/runner/workspace/events/interactionCreate.js:401:23)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Object.execute (/home/runner/workspace/events/interactionCreate.js:223:13)",
+    "context": {
+      "command": "carstore",
+      "userId": "540958816863518750",
+      "guildId": "1416985474572095661",
+      "attempted_fixes": 0,
+      "timestamp": 1760844266647
+    },
+    "type": "TypeError",
+    "command": "carstore",
+    "userId": "540958816863518750",
+    "guildId": "1416985474572095661",
+    "attempted_fixes": 0,
+    "status": "UNRESOLVED",
+    "fix_suggestions": [
+      {
+        "action": "Fix Interaction Handler",
+        "description": "Check for duplicate event listeners and interaction state management"
+      },
+      {
+        "action": "Implement Interaction Deduplication",
+        "description": "Add SafeInteractionHandler to prevent duplicate responses"
+      },
+      {
+        "action": "Review carstore Command",
+        "description": "Check command execution logic, imports, and error handling"
+      },
+      {
+        "action": "Validate Command Dependencies",
+        "description": "Ensure all required services and handlers are properly initialized"
+      }
+    ]
+  }
+]

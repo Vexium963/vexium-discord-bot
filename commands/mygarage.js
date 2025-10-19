@@ -12,7 +12,7 @@ module.exports = {
         try {
             const userAccount = await storage.getUserByDiscordId(interaction.user.id);
             if (!userAccount) {
-                return await SafeInteractionHandler.reply(interaction, {
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '❌ You need to create an account first! Use `/start` to begin.',
                     ephemeral: true
                 });
@@ -22,7 +22,7 @@ module.exports = {
             const cars = await storage.getUserCars(user.id);
             
             if (cars.length === 0) {
-                return await SafeInteractionHandler.reply(interaction, {
+                return await SafeInteractionHandler.safeReply(interaction, {
                     content: '🚗 Your garage is empty! Visit `/carstore` to purchase your first vehicle!',
                     ephemeral: true
                 });
@@ -61,13 +61,13 @@ module.exports = {
                 .setFooter({ text: '💎 Keep your payments up to date!' })
                 .setTimestamp();
 
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 embeds: [embed],
                 ephemeral: false
             });
         } catch (error) {
             console.error('Error in mygarage command:', error);
-            await SafeInteractionHandler.reply(interaction, {
+            await SafeInteractionHandler.safeReply(interaction, {
                 content: '❌ Failed to load your garage. Please try again.',
                 ephemeral: true
             });
