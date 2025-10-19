@@ -175,20 +175,30 @@ module.exports = {
                                         parseFloat(wallet.balance).toLocaleString() : '0';
                     
                     // Get Credit Score
-                    const creditService = require('../services/CreditService');
-                    const creditScore = await creditService.getCreditScore(user.id);
-                    const creditRating = creditScore >= 750 ? 'Excellent' : creditScore >= 650 ? 'Good' : creditScore >= 550 ? 'Fair' : 'Poor';
+                    const creditService = require('../services/creditService');
+                    let creditScore = 600;
+                    let creditRating = 'Fair';
+                    try {
+                        creditScore = await creditService.getCreditScore(user.id);
+                        creditRating = creditScore >= 750 ? 'Excellent' : creditScore >= 650 ? 'Good' : creditScore >= 550 ? 'Fair' : 'Poor';
+                    } catch (err) {
+                        console.log('Credit score unavailable, using default');
+                    }
                     
                     // Get Vitals Percentage
-                    const vitalityService = require('../services/VitalityService');
-                    let vitalsData;
+                    const vitalityService = require('../services/vitalityService');
+                    let vitalsData = null;
+                    let vitalsAvg = 100;
+                    let vitalsEmoji = '💚';
                     try {
                         vitalsData = await vitalityService.getVitals(user.id);
+                        if (vitalsData) {
+                            vitalsAvg = Math.round((vitalsData.hunger + vitalsData.thirst + vitalsData.sleep + vitalsData.hygiene + vitalsData.mental) / 5);
+                            vitalsEmoji = vitalsAvg >= 80 ? '💚' : vitalsAvg >= 60 ? '💛' : vitalsAvg >= 40 ? '🧡' : '❤️';
+                        }
                     } catch (err) {
-                        vitalsData = null;
+                        console.log('Vitals unavailable, using default 100%');
                     }
-                    const vitalsAvg = vitalsData ? Math.round((vitalsData.hunger + vitalsData.thirst + vitalsData.sleep + vitalsData.hygiene + vitalsData.mental) / 5) : 100;
-                    const vitalsEmoji = vitalsAvg >= 80 ? '💚' : vitalsAvg >= 60 ? '💛' : vitalsAvg >= 40 ? '🧡' : '❤️';
                     
                     // Prestigious Reputation Card
                     const profileEmbed = new EmbedBuilder()
