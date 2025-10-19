@@ -17,11 +17,16 @@
     "@solana/web3.js": "^1.98.4",
     "axios": "^1.10.0",
     "bs58": "^6.0.0",
+    "cookie-parser": "^1.4.7",
     "discord.js": "^14.23.2",
     "dotenv": "^17.2.3",
     "drizzle-kit": "^0.31.4",
     "drizzle-orm": "^0.44.6",
     "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "passport": "^0.7.0",
+    "passport-discord": "^0.1.4",
     "tweetnacl": "^1.0.3",
     "ws": "^8.18.3"
   }

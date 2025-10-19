@@ -1,8 +1,12 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const session = require('express-session');
+const cookieParser = require('cookie-parser');
 const { db } = require('./server/storage');
-const { houses, furnitureCatalog, petSpecies } = require('./shared/schema');
+const { houses, furnitureCatalog, petSpecies, userHouses, userFurnitureInventory, userPets, users } = require('./shared/schema');
+const { passport, ensureAuthenticated } = require('./server/auth');
+const { eq } = require('drizzle-orm');
 
 // Create Express app
 const app = express();
@@ -10,10 +14,54 @@ const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(express.json());
+app.use(cookieParser());
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'vexium-secret-key-change-in-production',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    }
+}));
+app.use(passport.initialize());
+app.use(passport.session());
 app.use(express.static('public'));
 
 // Serve dashboard
 app.use('/dashboard', express.static(path.join(__dirname, 'public/dashboard')));
+
+// Auth Routes
+app.get('/auth/discord', passport.authenticate('discord'));
+
+app.get('/auth/discord/callback', 
+    passport.authenticate('discord', { failureRedirect: '/dashboard' }),
+    (req, res) => {
+        res.redirect('/dashboard');
+    }
+);
+
+app.get('/auth/logout', (req, res) => {
+    req.logout(() => {
+        res.redirect('/dashboard');
+    });
+});
+
+app.get('/auth/user', (req, res) => {
+    if (req.isAuthenticated()) {
+        res.json({
+            authenticated: true,
+            user: {
+                discord_id: req.user.discord_id,
+                username: req.user.username,
+                avatar: req.user.avatar,
+                vexium_balance: req.user.vexium_balance
+            }
+        });
+    } else {
+        res.json({ authenticated: false });
+    }
+});
 
 // API Routes for Housing & Pets Dashboard
 app.get('/api/houses', async (req, res) => {
@@ -43,6 +91,155 @@ app.get('/api/pets', async (req, res) => {
     } catch (error) {
         console.error('Error fetching pets:', error);
         res.status(500).json({ error: 'Failed to fetch pets' });
+    }
+});
+
+app.get('/api/user/houses', ensureAuthenticated, async (req, res) => {
+    try {
+        const ownedHouses = await db.select({
+            userHouse: userHouses,
+            house: houses
+        })
+        .from(userHouses)
+        .innerJoin(houses, eq(userHouses.house_id, houses.id))
+        .where(eq(userHouses.user_id, req.user.id));
+        
+        res.json(ownedHouses);
+    } catch (error) {
+        console.error('Error fetching user houses:', error);
+        res.status(500).json({ error: 'Failed to fetch houses' });
+    }
+});
+
+app.get('/api/user/furniture', ensureAuthenticated, async (req, res) => {
+    try {
+        const furniture = await db.select({
+            inventory: userFurnitureInventory,
+            item: furnitureCatalog
+        })
+        .from(userFurnitureInventory)
+        .innerJoin(furnitureCatalog, eq(userFurnitureInventory.furniture_id, furnitureCatalog.id))
+        .where(eq(userFurnitureInventory.user_id, req.user.id));
+        
+        res.json(furniture);
+    } catch (error) {
+        console.error('Error fetching user furniture:', error);
+        res.status(500).json({ error: 'Failed to fetch furniture' });
+    }
+});
+
+app.get('/api/user/pets', ensureAuthenticated, async (req, res) => {
+    try {
+        const pets = await db.select({
+            userPet: userPets,
+            species: petSpecies
+        })
+        .from(userPets)
+        .innerJoin(petSpecies, eq(userPets.species_id, petSpecies.id))
+        .where(eq(userPets.user_id, req.user.id));
+        
+        res.json(pets);
+    } catch (error) {
+        console.error('Error fetching user pets:', error);
+        res.status(500).json({ error: 'Failed to fetch pets' });
+    }
+});
+
+app.post('/api/purchase/house', ensureAuthenticated, async (req, res) => {
+    const { house_id } = req.body;
+    
+    try {
+        const [house] = await db.select().from(houses).where(eq(houses.id, house_id)).limit(1);
+        if (!house) {
+            return res.status(404).json({ error: 'House not found' });
+        }
+        
+        if (req.user.vexium_balance < parseFloat(house.price)) {
+            return res.status(400).json({ error: 'Insufficient VXM balance' });
+        }
+        
+        const [existing] = await db.select().from(userHouses)
+            .where(eq(userHouses.user_id, req.user.id))
+            .where(eq(userHouses.house_id, house_id))
+            .limit(1);
+        
+        if (existing) {
+            return res.status(400).json({ error: 'You already own this house' });
+        }
+        
+        const [newHouse] = await db.insert(userHouses).values({
+            user_id: req.user.id,
+            house_id: house_id
+        }).returning();
+        
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance - parseFloat(house.price) })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ success: true, house: newHouse });
+    } catch (error) {
+        console.error('Error purchasing house:', error);
+        res.status(500).json({ error: 'Failed to purchase house' });
+    }
+});
+
+app.post('/api/purchase/furniture', ensureAuthenticated, async (req, res) => {
+    const { furniture_id } = req.body;
+    
+    try {
+        const [furniture] = await db.select().from(furnitureCatalog).where(eq(furnitureCatalog.id, furniture_id)).limit(1);
+        if (!furniture) {
+            return res.status(404).json({ error: 'Furniture not found' });
+        }
+        
+        if (req.user.vexium_balance < parseFloat(furniture.price)) {
+            return res.status(400).json({ error: 'Insufficient VXM balance' });
+        }
+        
+        const [newItem] = await db.insert(userFurnitureInventory).values({
+            user_id: req.user.id,
+            furniture_id: furniture_id
+        }).returning();
+        
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance - parseFloat(furniture.price) })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ success: true, item: newItem });
+    } catch (error) {
+        console.error('Error purchasing furniture:', error);
+        res.status(500).json({ error: 'Failed to purchase furniture' });
+    }
+});
+
+app.post('/api/purchase/pet', ensureAuthenticated, async (req, res) => {
+    const { pet_id, gender } = req.body;
+    
+    try {
+        const [pet] = await db.select().from(petSpecies).where(eq(petSpecies.id, pet_id)).limit(1);
+        if (!pet) {
+            return res.status(404).json({ error: 'Pet not found' });
+        }
+        
+        if (req.user.vexium_balance < parseFloat(pet.base_price)) {
+            return res.status(400).json({ error: 'Insufficient VXM balance' });
+        }
+        
+        const [newPet] = await db.insert(userPets).values({
+            user_id: req.user.id,
+            species_id: pet_id,
+            gender: gender || 'male',
+            name: pet.name
+        }).returning();
+        
+        await db.update(users)
+            .set({ vexium_balance: req.user.vexium_balance - parseFloat(pet.base_price) })
+            .where(eq(users.id, req.user.id));
+        
+        res.json({ success: true, pet: newPet });
+    } catch (error) {
+        console.error('Error purchasing pet:', error);
+        res.status(500).json({ error: 'Failed to purchase pet' });
     }
 });
 
